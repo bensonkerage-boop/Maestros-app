@@ -41,6 +41,19 @@ import java.io.OutputStream;
 )
 public class DownloadsPlugin extends Plugin {
 
+    /** Parent/student portal: blocks screenshots, screen recording and the recent-apps thumbnail while on. */
+    @PluginMethod
+    public void setSecure(final PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        getActivity().runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (on) getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                else getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                call.resolve();
+            }
+        });
+    }
+
     @PluginMethod
     public void save(PluginCall call) {
         // Android 10+ writes through MediaStore and needs no permission; 9 and below need storage access.

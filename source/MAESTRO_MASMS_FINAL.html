@@ -3518,6 +3518,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   /* Plain class list (class & stream lists) */
   .plain-list-table th,.plain-list-table td{color:#000;background:transparent;text-transform:none;border:1px solid #000;padding:3px 6px;text-align:left;font-weight:400;height:20px;}
   /* Class list preview modal */
+  @media print{ body.portal-session{display:none !important;} }
   .preview-overlay{
     position:fixed;inset:0;background:rgba(15,23,42,0.55);
     display:flex;align-items:center;justify-content:center;
@@ -6307,7 +6308,7 @@ function completeStaffLogin(u){
   try{ if(u.role === "Teacher" && teacherProfileNeedsWork()) active = "myprofile"; }catch(_e){}
   try{ const k = loginPhoneKey(staffPhoneForUser(u) || u.phone); if(k) myPhoneKey = k; else if(!myPhoneKey && window.__loginPhoneKeyTyped) myPhoneKey = window.__loginPhoneKeyTyped; }catch(_e){}
   if(u.role === "System Developer" || u.role === "Sales Agent") myPhoneKey = "";
-  document.getElementById('portalAppRoot').style.display = "none";
+  document.getElementById('portalAppRoot').style.display = "none"; document.body.classList.remove('portal-session'); portalScreenSecure(false);
   document.getElementById('appWrap').style.display = "";
   renderLoginPage();
   render();
@@ -6643,7 +6644,7 @@ function completeSysDevLogin(){
   active = "sysdev";
   loginError = "";
   pwChangePending = false;
-  document.getElementById('portalAppRoot').style.display = "none";
+  document.getElementById('portalAppRoot').style.display = "none"; document.body.classList.remove('portal-session'); portalScreenSecure(false);
   document.getElementById('appWrap').style.display = "";
   renderLoginPage();
   render();
@@ -6734,7 +6735,7 @@ function portalSessionStart(matchedStudent, admKey, phoneDigits){
   myPhoneKey = phoneDigits ? loginPhoneKey(phoneDigits) : ""; myPortalOpen = false;
   loginError = "";
   document.getElementById('appWrap').style.display = "none";
-  document.getElementById('portalAppRoot').style.display = "";
+  document.getElementById('portalAppRoot').style.display = ""; document.body.classList.add('portal-session'); portalScreenSecure(true);
   renderLoginPage();
   renderPortalApp();
 }
@@ -6786,7 +6787,7 @@ function logout(){
   myPhoneKey = ""; myPortalOpen = false; schoolDropdownOpen = false;
   loginError = "";
   document.getElementById('appWrap').style.display = "none";
-  document.getElementById('portalAppRoot').style.display = "none";
+  document.getElementById('portalAppRoot').style.display = "none"; document.body.classList.remove('portal-session'); portalScreenSecure(false);
   renderLoginPage();
 }
 
@@ -8361,13 +8362,54 @@ function renderWhatsAppBotModal(){
 
 // ---- Portal App (the actual signed-in parent/student view, shown full
 // page in place of the admin shell after a successful portal login) ----
+// Android app: block screenshots / screen recording while a parent or student is signed in.
+// (A website cannot stop a screenshot; the Android app can, via FLAG_SECURE.)
+function portalScreenSecure(on){
+  try{
+    const C = window.Capacitor;
+    if(!C || !(C.isNativePlatform ? C.isNativePlatform() : true)) return;
+    const DL = C.registerPlugin ? C.registerPlugin('Downloads') : (C.Plugins && C.Plugins.Downloads);
+    if(DL && DL.setSecure) DL.setSecure({ enabled: !!on }).catch(function(){});
+  }catch(e){}
+}
 function openPortalReportForm(admissionNumber){
   const i = students.findIndex(s => s.admissionNumber === admissionNumber);
   if(i === -1) return;
   const grade = students[i].grade;
   const exam = effectiveStudentAnalyticsExam(grade);
   if(!exam){ alert("No published exam results yet for this student."); return; }
-  downloadStudentReportForm(i);
+  // Portal users only VIEW the report form on screen. Printing / PDF download is done through the school.
+  const keep = { g:reportFormsGrade, s:reportFormsStream, e:reportFormsExam, a:reportFormsPreviewAdm };
+  let formHtml = '';
+  try{
+    reportFormsGrade = grade; reportFormsStream = students[i].stream || ''; reportFormsExam = exam; reportFormsPreviewAdm = admissionNumber;
+    formHtml = renderReportFormsPreview();
+  } finally {
+    reportFormsGrade = keep.g; reportFormsStream = keep.s; reportFormsExam = keep.e; reportFormsPreviewAdm = keep.a;
+  }
+  const root = document.getElementById('classListPreviewRoot');
+  if(!root) return;
+  root.innerHTML = `
+    <div class="preview-overlay portal-view-only" onclick="if(event.target===this) closePortalReportForm()" oncontextmenu="return false">
+      <div class="preview-modal">
+        <div class="preview-modal-header">
+          <div>
+            <div class="preview-modal-title">Report Form</div>
+            <div class="preview-modal-sub">${fullName(students[i])} &middot; ${exam}</div>
+          </div>
+          <button class="link-btn" onclick="closePortalReportForm()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="preview-modal-body" style="user-select:none;-webkit-user-select:none;">${formHtml}</div>
+        <div class="preview-modal-footer">
+          <div style="font-size:12px;color:var(--muted);margin-right:auto;">View only. For a printed copy, please request one from the school.</div>
+          <button type="button" class="btn-ghost" style="width:auto;padding:10px 18px;" onclick="closePortalReportForm()">Close</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closePortalReportForm(){
+  const root = document.getElementById('classListPreviewRoot');
+  if(root) root.innerHTML = '';
 }
 
 function openPortalExamResults(admissionNumber){
@@ -8397,6 +8439,7 @@ function openPortalExamResults(admissionNumber){
     rows,
     filenameBase: `${student.admissionNumber}_exam_results`,
   });
+  classListPreview.viewerIsPortal = true;
   renderClassListPreviewModal();
 }
 
@@ -8418,6 +8461,7 @@ function openPortalAttendance(admissionNumber){
     filenameBase: `${student.admissionNumber}_attendance`,
     footerNote: `Present ${presentCount} of ${entries.length} recorded day${entries.length===1?'':'s'}.`,
   });
+  classListPreview.viewerIsPortal = true;
   renderClassListPreviewModal();
 }
 
@@ -8439,7 +8483,7 @@ function renderPortalApp(){
         <div style="font-size:13px;color:var(--muted);">Current balance</div>
         <div style="font-size:26px;font-weight:800;color:${balance>0?'var(--rose)':'var(--green)'};">${formatKsh(balance)}</div>
       </div>
-      <div class="portal-card-action"><i class="fa-solid fa-file-pdf"></i> View &amp; download PDF</div>
+      <div class="portal-card-action"><i class="fa-solid fa-eye"></i> View</div>
     </div>` : '';
 
   const examCard = portalFeatures.examResults ? `
@@ -8447,8 +8491,8 @@ function renderPortalApp(){
       <h3><i class="fa-solid fa-file-lines" style="color:var(--purple);margin-right:8px;"></i>Exam Results</h3>
       <p style="font-size:13px;color:var(--muted);margin:6px 0 0;">Published exam results for ${fullName(student)} will appear here once released by the school.</p>
       <div class="portal-card-action" style="justify-content:space-between;">
-        <span><i class="fa-solid fa-file-pdf"></i> View &amp; download PDF</span>
-        <button class="link-btn" style="font-size:12px;" onclick="event.stopPropagation();openPortalReportForm('${student.admissionNumber}')"><i class="fa-solid fa-print"></i> Print Report Form</button>
+        <span><i class="fa-solid fa-eye"></i> View</span>
+        <button class="link-btn" style="font-size:12px;" onclick="event.stopPropagation();openPortalReportForm('${student.admissionNumber}')"><i class="fa-solid fa-eye"></i> View Report Form</button>
       </div>
     </div>` : '';
 
@@ -8456,7 +8500,7 @@ function renderPortalApp(){
     <div class="panel dash2-panel portal-card" onclick="openPortalAttendance('${student.admissionNumber}')" role="button" tabindex="0">
       <h3><i class="fa-solid fa-clipboard-check" style="color:var(--green);margin-right:8px;"></i>Attendance</h3>
       <p style="font-size:13px;color:var(--muted);margin:6px 0 0;">Daily attendance records for ${fullName(student)} will appear here.</p>
-      <div class="portal-card-action"><i class="fa-solid fa-file-pdf"></i> View &amp; download PDF</div>
+      <div class="portal-card-action"><i class="fa-solid fa-eye"></i> View</div>
     </div>` : '';
 
   const msgCard = portalFeatures.messaging ? `
@@ -24347,6 +24391,7 @@ function printPlainClassList(d, esc, profile, fontLinks){
 // the app page behind the modal can never leak into the printout (that
 // leakage is what produced repeated copies when using window.print()).
 function printClassListPreview(){
+  if(isPortalSession) return; // portal is view-only
   const d = classListPreview;
   if(!d) return;
   const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -24582,6 +24627,11 @@ function renderClassListPreviewModal(){
             ${classListPreview.feeStatementFor ? feeStatementSignoffBlockHtml() : ''}
           </div>`}
         </div>
+        ${(classListPreview.viewerIsPortal || isPortalSession) ? `
+        <div class="preview-modal-footer">
+          <div style="font-size:12px;color:var(--muted);margin-right:auto;">View only. For a printed copy, please request one from the school.</div>
+          <button class="btn-ghost" style="width:auto;padding:10px 18px;" onclick="closeClassListPreview()">Close</button>
+        </div>` : `
         <div class="preview-modal-footer" style="flex-direction:column;align-items:stretch;gap:12px;">
           <div class="subbar-tabs" style="justify-content:flex-start;">
             <button class="subbar-tab ${classListPreviewActionTab==='print'?'active':''}" onclick="setClassListPreviewActionTab('print')">
@@ -24626,7 +24676,7 @@ function renderClassListPreviewModal(){
               </div>
             </div>
           ` : ''}
-        </div>
+        </div>`}
       </div>
     </div>
   `;
@@ -24748,6 +24798,7 @@ function renderSmsModal(){
 }
 
 function confirmDownloadClassListPreview(format){
+  if(isPortalSession) return; // portal is view-only
   if(!classListPreview) return;
   if(format === 'pdf'){
     triggerPdfDownload(classListPreview);
@@ -28938,6 +28989,7 @@ function renderStudentAnalyticsPerformanceOverTime(student, grade){
 // currently selected in the analytics modal, reusing the same builder used
 // by the bulk Report Forms export so the layout matches exactly.
 function downloadStudentReportForm(i){
+  if(isPortalSession) return; // portal is view-only
   studentAnalyticsDownloadMenuOpen = false;
   const s = students[i];
   if(!s) return;
