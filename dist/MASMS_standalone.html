@@ -8745,6 +8745,16 @@ function openPortalReportForm(admissionNumber){
   }
   const root = document.getElementById('classListPreviewRoot');
   if(!root) return;
+  // The view is the school's real PDF report form, built in memory and drawn page by page (never saved or offered for download).
+  const stream = students[i].stream || '';
+  const meta = meritDownloadMeta(grade, exam, 'Report Form', stream);
+  meta.bannerText = `ACADEMIC REPORT FORM – ${grade.toUpperCase()} – ${exam.toUpperCase()} – (${studentPerformanceYear} ${meritListTermFor(grade, exam)})`;
+  let pdfDoc = null;
+  try{
+    pdfDoc = triggerReportFormsPdfDownload(meta, [buildReportFormStudentSection(grade, exam, stream, students[i], studentsForGrade(grade, stream))], undefined, { returnDoc:true });
+  }catch(e){ console.error(e); }
+  const pagesId = 'portalReportPages';
+  const pagesHtml = pdfDoc ? `<div id="${pagesId}" style="display:flex;flex-direction:column;align-items:center;gap:14px;background:#e5e7eb;padding:14px;"><div class="empty" style="padding:30px;">Loading report form…</div></div>` : formHtml;
   root.innerHTML = `
     <div class="preview-overlay portal-view-only" onclick="if(event.target===this) closePortalReportForm()" oncontextmenu="return false">
       <div class="preview-modal">
@@ -8755,13 +8765,37 @@ function openPortalReportForm(admissionNumber){
           </div>
           <button class="link-btn" onclick="closePortalReportForm()"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="preview-modal-body" style="user-select:none;-webkit-user-select:none;">${formHtml}</div>
+        <div class="preview-modal-body" style="user-select:none;-webkit-user-select:none;padding:0;">${pagesHtml}</div>
         <div class="preview-modal-footer">
           <div style="font-size:12px;color:var(--muted);margin-right:auto;">View only. For a printed copy, please request one from the school.</div>
           <button type="button" class="btn-ghost" style="width:auto;padding:10px 18px;" onclick="closePortalReportForm()">Close</button>
         </div>
       </div>
     </div>`;
+  if(pdfDoc) portalDrawPdfPages(pdfDoc, pagesId, formHtml);
+}
+async function portalDrawPdfPages(pdfDoc, hostId, fallbackHtml){
+  const host = document.getElementById(hostId);
+  if(!host) return;
+  try{
+    const lib = await qzLoadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(pdfDoc.output('arraybuffer')) }).promise;
+    host.innerHTML = '';
+    for(let n = 1; n <= pdf.numPages; n++){
+      const page = await pdf.getPage(n);
+      const base = page.getViewport({ scale: 1 });
+      const cssW = Math.min(host.clientWidth ? host.clientWidth - 28 : 700, 800);
+      const vp = page.getViewport({ scale: (cssW / base.width) * Math.min(window.devicePixelRatio || 1, 2) });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      cv.style.cssText = `width:${cssW}px;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);pointer-events:none;`;
+      host.appendChild(cv);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }
+  }catch(e){
+    console.error(e);
+    host.innerHTML = fallbackHtml || '<div class="empty" style="padding:30px;">Could not show the report form. Please try again.</div>';
+  }
 }
 function closePortalReportForm(){
   const root = document.getElementById('classListPreviewRoot');
@@ -46235,7 +46269,7 @@ function drawReportFormsFooter(doc, pageWidth, pageHeight, marginLeft, marginRig
   doc.text(verifyText, blockRight, footerY, { align:'right' });
 }
 
-function triggerReportFormsPdfDownload(meta, studentSections, paperSize){
+function triggerReportFormsPdfDownload(meta, studentSections, paperSize, opts){
   const filename = `${meta.filenameBase}.pdf`;
   if(typeof window.jspdf === 'undefined'){
     alert("PDF export isn't available right now (couldn't load the PDF library). Please try Download Excel instead, or check your internet connection.");
@@ -46647,6 +46681,7 @@ function triggerReportFormsPdfDownload(meta, studentSections, paperSize){
     drawReportFormsFooter(doc, pageWidth, pageHeight, marginLeft, marginRight, meta, sec);
   });
 
+  if(opts && opts.returnDoc) return doc;   // portal: render on screen, never save
   doc.save(filename);
 }
 
