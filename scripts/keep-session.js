@@ -140,7 +140,7 @@
     try{ restore(); }catch(e){} unhide(); armed=true; save();
   }
   var L=window.MASMS_LOCAL;
-  if(L&&L.ready&&L.ready.then) L.ready.then(finish,finish);
+  if(L&&(L.dataReady||L.ready)&&(L.dataReady||L.ready).then) (L.dataReady||L.ready).then(finish,finish);   // dataReady: server-first, the data is on screen (or known to be unavailable)
   else if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(finish,0); });
   else setTimeout(finish,0);
 

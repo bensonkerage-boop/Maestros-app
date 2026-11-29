@@ -26,6 +26,27 @@
   var lastHash='', lastObj=null, prevAt=0, hadUnsynced=false, resolveReady;
   var seenEpoch=-1, seenAt=0;   // change-tracker state at the last full serialization
   var readyP=new Promise(function(r){ resolveReady=r; });
+  // Server-first (online-only builds with a cloud sign-in): the server's copy is what the app loads and works from. This device's copy is a
+  // CACHE: it is read at start-up but NOT put on screen, and autosave is held so it cannot be overwritten by an empty/demo screen. It is
+  // used only if the server cannot be reached (applyCache) and is handed back to cloud-sync to merge when this device has changes the
+  // server never received. dataReady resolves once it is known where the data comes from (server, cache, or no sign-in yet).
+  var held=false, cached=null, cacheApplied=false, resolveData, settled=false, holdTimer=null;
+  var dataP=new Promise(function(r){ resolveData=r; });
+  function settle(){ if(!settled){ settled=true; resolveData(); } }
+  function hasToken(){ try{ return !!localStorage.getItem('masmsCloudToken'); }catch(e){ return false; } }
+  function deferApply(){ return !!window.MASMS_ONLINE_ONLY&&hasToken(); }
+  // SERVER-ONLY: on the hosted site and the Android app, once signed in to the school's server, this device keeps NO copy of the school's data.
+  // Nothing is written here (no autosave, no write-after-confirm, none when the app is hidden or closed), the server is the single source of
+  // truth and always wins, and when it cannot be reached the app stops and waits instead of working from a copy (see cloud-sync.js).
+  // Only the standalone offline build, which has no server, still keeps its data on the device.
+  var serverOnly=deferApply;
+  function release(){ held=false; if(holdTimer){ clearTimeout(holdTimer); holdTimer=null; } settle(); }
+  function applyCache(){
+    if(cacheApplied) return true;
+    var ok=false;
+    if(cached&&cached.json){ ok=apply(parse(cached)); if(ok){ cacheApplied=true; lastObj=cached; lastHash=cached.hash||''; } }
+    release(); return ok;
+  }
 
   // same hash + replacer as cloud-sync.js so both sides can compare snapshots
   function hash(s){ var h=5381,i=s.length; while(i) h=(h*33)^s.charCodeAt(--i); return String(h>>>0)+':'+s.length; }
@@ -113,14 +134,33 @@
     return { snap:snap, json:json, h:hash(json) };
   }
 
+  // Write-through: while the device is connected to the server (online-only build, signed in, last upload fine) every change goes to the SERVER
+  // first. This device's copy is then written only AFTER the server confirmed it (commit, called by cloud-sync), so the phone never holds
+  // something the server does not. When the server cannot be reached (offline, error) this device's autosave takes over, as the fallback.
+  function serverMode(){ try{ return !!(window.MASMS_ONLINE_ONLY&&window.MASMS_CLOUD&&window.MASMS_CLOUD.serverMode&&window.MASMS_CLOUD.serverMode()); }catch(e){ return false; } }
+  function commit(json,h){
+    if(serverOnly()) return Promise.resolve();   // server-only: the device never keeps a copy
+    if(stopped||!ready||readFailed||held||window.MASMS_NO_PERSIST||!json) return Promise.resolve();
+    if(busy) return new Promise(function(r){ setTimeout(r,300); }).then(function(){ return commit(json,h); });
+    busy=true;
+    var now=Date.now(), obj={ savedAt:new Date(now).toISOString(), hash:h, json:json };
+    var rotate=(lastObj&&now-prevAt>PREV_EVERY)?put(PREV,lastObj).then(function(){ prevAt=now; }).catch(function(){}):Promise.resolve();
+    return rotate.then(function(){ return put(KEY,obj); }).then(function(){ lastHash=h; lastObj=obj; state='ok'; errMsg=''; })
+      .catch(function(e){ state='err'; errMsg=(e&&e.message)||'could not write to phone storage'; })
+      .then(function(){ busy=false; paint(); });
+  }
+
   // idle=true is the timer path: skip the expensive serialize+hash while nothing has changed.
   var stopped=false;   // set by wipe(): the page is about to reload, nothing may be written back
-  function save(force,idle){
-    if(stopped||!ready||readFailed||busy||window.MASMS_NO_PERSIST) return Promise.resolve();
+  function save(force,idle,safety){
+    if(serverOnly()) return Promise.resolve();   // server-only: nothing is written to this device, not even when the app is closing
+    if(stopped||!ready||readFailed||busy||held||window.MASMS_NO_PERSIST) return Promise.resolve();
+    if(!safety&&serverMode()) return Promise.resolve();   // the server is written first; commit() stores the confirmed copy here afterwards
     if(idle&&!force&&D.epoch===seenEpoch&&Date.now()-seenAt<D.RECHECK) return Promise.resolve();
     var ep=D.epoch, s; try{ s=snapshot(); }catch(e){ return Promise.resolve(); }
     seenEpoch=ep; seenAt=Date.now();
     if(!force&&s.h===lastHash) return Promise.resolve();
+    if(safety&&serverMode()&&s.h===syncedHash()) return Promise.resolve();   // closing the app: only keep what the server has not confirmed
     busy=true; state='saving';
     var now=Date.now(), obj={ savedAt:new Date(now).toISOString(), hash:s.h, json:s.json };   // serialized: the live app objects keep changing
     var rotate=(lastObj&&now-prevAt>PREV_EVERY)?put(PREV,lastObj).then(function(){ prevAt=now; }).catch(function(){}):Promise.resolve();
@@ -132,7 +172,23 @@
     }).then(function(){ busy=false; paint(); });
   }
 
+  // Delete everything this device holds of the school's data (the saved copy, the older copy, the merge base and the synced marker).
+  var purged=false;
+  function del(k){
+    return idb().then(function(db){ return withTimeout(new Promise(function(res,rej){
+      var t=db.transaction(STORE,'readwrite'); t.objectStore(STORE).delete(k);
+      t.oncomplete=function(){ res(); }; t.onerror=function(){ rej(t.error); }; t.onabort=function(){ rej(t.error||new Error('delete aborted')); };
+    }),10000,'IndexedDB delete'); }).catch(function(){}).then(function(){ try{ localStorage.removeItem(lsKey(k)); }catch(e){} });
+  }
+  function purge(){
+    if(purged||!serverOnly()) return Promise.resolve();
+    purged=true; lastObj=null; cached=null; hadUnsynced=false;
+    try{ localStorage.removeItem(SYNCED); }catch(e){}
+    return Promise.all([del(KEY),del(PREV),del('syncBase')]).then(function(){ paint(); });
+  }
+
   function savedLabel(){
+    if(serverOnly()) return 'Stored on the school server only · nothing is saved on this device';
     if(state==='err') return '⚠ Phone storage problem: '+errMsg+' — download a backup now';
     if(state==='load') return 'Checking phone storage…';
     if(readFailed) return '⚠ Could not read phone storage — autosave paused. Download a backup.';
@@ -159,8 +215,15 @@
     return get(KEY).then(function(o){
       readFailed=false; errMsg='';
       if(firstLoad){
-        if(o&&o.json&&apply(parse(o))){
-          lastObj=o; lastHash=o.hash||'';
+        if(deferApply()){
+          // server-first: keep the saved copy aside as a cache; cloud-sync decides what goes on screen
+          // Server-only: an older copy is looked at ONCE, only to rescue changes the server never received (made before this device stopped
+          // keeping copies). A copy the server already has is not kept; every stored copy is deleted once the server has answered (purge).
+          held=true; cached=(o&&o.json&&o.hash&&o.hash!==syncedHash())?o:null;
+          if(cached){ lastObj=o; lastHash=o.hash||''; hadUnsynced=true; }
+          holdTimer=setTimeout(function(){ if(held) release(); },20000);   // safety only: never work from a copy, the server decides what is on screen
+        } else if(o&&o.json&&apply(parse(o))){
+          lastObj=o; lastHash=o.hash||''; cacheApplied=true;
           hadUnsynced=!!o.hash&&o.hash!==syncedHash();
         }
       } else if(o&&o.json){
@@ -169,7 +232,7 @@
         readFailed=true; errMsg='an earlier copy exists on this device; restart the app to load it';
       }
     }).catch(function(e){ readFailed=true; errMsg=(e&&e.message)||''; })
-      .then(function(){ firstLoad=false; ready=true; state=readFailed?'err':'ok'; paint(); resolveReady(); });
+      .then(function(){ firstLoad=false; ready=true; state=readFailed?'err':'ok'; paint(); resolveReady(); if(!held) settle(); });
   }
   // A read problem used to pause autosave until the app was restarted. Now it is retried every half minute,
   // and saving resumes as soon as the stored copy can be read (or is confirmed empty).
@@ -196,22 +259,32 @@
 
   window.MASMS_LOCAL={
     ready:readyP,
+    dataReady:dataP,
+    applyCache:applyCache,
+    release:release,
+    settle:settle,
+    syncedHash:syncedHash,
+    held:function(){ return held; },
+    commit:commit,
+    purge:purge,
+    serverOnly:serverOnly,
     wipe:wipe,
     saveNow:function(){ return save(true); },
     tick:function(){ retryRead(); save(false,true); paint(); },   // what the autosave timer runs
     status:savedLabel,
     restorePrevious:restorePrevious,
     // cloud-sync tells us which snapshot hash the server holds, so we can tell if this device has un-uploaded changes
-    markSynced:function(h){ try{ localStorage.setItem(SYNCED,h||''); }catch(e){} },
+    markSynced:function(h){ if(serverOnly()) return; try{ localStorage.setItem(SYNCED,h||''); }catch(e){} },
     // true once, right after start-up, if the restored data had changes the cloud never received
     takeUnsynced:function(){ var v=hadUnsynced; hadUnsynced=false; return v; },
     // the data as last synced with the cloud: the starting point for combining marks entered here and on another device
-    saveBase:function(json,version){ return put('syncBase',{ json:json, version:version||0 }).catch(function(){}); },
+    saveBase:function(json,version){ if(serverOnly()) return Promise.resolve(); return put('syncBase',{ json:json, version:version||0 }).catch(function(){}); },
     loadBase:function(){ return get('syncBase'); }
   };
 
   document.addEventListener('DOMContentLoaded',init);
   setInterval(function(){ window.MASMS_LOCAL.tick(); },TICK);
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(false); });
-  window.addEventListener('pagehide',function(){ save(false); });
+  // the app is hidden or closing: anything the server has not confirmed yet is kept on this device so it cannot be lost
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(false,false,true); });
+  window.addEventListener('pagehide',function(){ save(false,false,true); });
 })();

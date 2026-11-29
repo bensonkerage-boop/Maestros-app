@@ -8754,7 +8754,15 @@ function openPortalReportForm(admissionNumber){
     pdfDoc = triggerReportFormsPdfDownload(meta, [buildReportFormStudentSection(grade, exam, stream, students[i], studentsForGrade(grade, stream))], undefined, { returnDoc:true });
   }catch(e){ console.error(e); }
   const pagesId = 'portalReportPages';
-  const pagesHtml = pdfDoc ? `<div id="${pagesId}" style="display:flex;flex-direction:column;align-items:center;gap:14px;background:#e5e7eb;padding:14px;"><div class="empty" style="padding:30px;">Loading report form…</div></div>` : formHtml;
+  portalRepZoom = 1;
+  const pagesHtml = pdfDoc ? `<div id="${pagesId}" style="display:flex;flex-direction:column;gap:14px;background:#e5e7eb;padding:14px;width:max-content;min-width:100%;box-sizing:border-box;"><div class="empty" style="padding:30px;margin:0 auto;">Loading report form…</div></div>` : formHtml;
+  // zoom controls (+ / - / fit), also pinch with two fingers and Ctrl + mouse wheel; the page is crisp up to 300%
+  const zoomBar = pdfDoc ? `<div style="display:flex;align-items:center;gap:6px;margin:0 8px 0 auto;" onclick="event.stopPropagation()">
+            <button type="button" class="btn-ghost" style="width:auto;padding:6px 11px;font-weight:700;" onclick="portalReportZoomBy(1/1.25)" aria-label="Zoom out"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+            <span id="portalReportZoomPct" style="font-size:12px;font-weight:700;color:var(--muted);min-width:42px;text-align:center;">100%</span>
+            <button type="button" class="btn-ghost" style="width:auto;padding:6px 11px;font-weight:700;" onclick="portalReportZoomBy(1.25)" aria-label="Zoom in"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+            <button type="button" class="btn-ghost" style="width:auto;padding:6px 11px;font-size:12px;" onclick="portalReportZoomSet(1)">Fit</button>
+          </div>` : '';
   root.innerHTML = `
     <div class="preview-overlay portal-view-only" onclick="if(event.target===this) closePortalReportForm()" oncontextmenu="return false">
       <div class="preview-modal">
@@ -8763,9 +8771,10 @@ function openPortalReportForm(admissionNumber){
             <div class="preview-modal-title">Report Form</div>
             <div class="preview-modal-sub">${fullName(students[i])} &middot; ${exam}</div>
           </div>
+          ${zoomBar}
           <button class="link-btn" onclick="closePortalReportForm()"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="preview-modal-body" style="user-select:none;-webkit-user-select:none;padding:0;">${pagesHtml}</div>
+        <div id="portalReportScroll" class="preview-modal-body" style="user-select:none;-webkit-user-select:none;padding:0;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;">${pagesHtml}</div>
         <div class="preview-modal-footer">
           <div style="font-size:12px;color:var(--muted);margin-right:auto;">View only. For a printed copy, please request one from the school.</div>
           <button type="button" class="btn-ghost" style="width:auto;padding:10px 18px;" onclick="closePortalReportForm()">Close</button>
@@ -8785,17 +8794,49 @@ async function portalDrawPdfPages(pdfDoc, hostId, fallbackHtml){
       const page = await pdf.getPage(n);
       const base = page.getViewport({ scale: 1 });
       const cssW = Math.min(host.clientWidth ? host.clientWidth - 28 : 700, 800);
-      const vp = page.getViewport({ scale: (cssW / base.width) * Math.min(window.devicePixelRatio || 1, 2) });
+      host.dataset.baseW = String(cssW);
+      // drawn at a fixed high resolution (fewer pixels when the form has many pages, to spare phone memory) so zooming in stays sharp
+      const px = pdf.numPages > 2 ? 1400 : 1800;
+      const vp = page.getViewport({ scale: Math.max(px, cssW * Math.min(window.devicePixelRatio || 1, 2)) / base.width });
       const cv = document.createElement('canvas');
       cv.width = vp.width; cv.height = vp.height;
-      cv.style.cssText = `width:${cssW}px;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);pointer-events:none;`;
+      cv.className = 'portal-rep-page';
+      cv.style.cssText = `width:${cssW * portalRepZoom}px;height:auto;margin:0 auto;flex:none;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);pointer-events:none;`;
       host.appendChild(cv);
       await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
     }
+    portalReportBindZoom();
   }catch(e){
     console.error(e);
     host.innerHTML = fallbackHtml || '<div class="empty" style="padding:30px;">Could not show the report form. Please try again.</div>';
   }
+}
+let portalRepZoom = 1;
+function portalReportZoomSet(z, keepCentre){
+  const host = document.getElementById('portalReportPages'), sc = document.getElementById('portalReportScroll');
+  if(!host) return;
+  const old = portalRepZoom;
+  portalRepZoom = Math.max(0.5, Math.min(3, z));
+  const w = Number(host.dataset.baseW) || 700;
+  host.querySelectorAll('canvas.portal-rep-page').forEach(cv => { cv.style.width = (w * portalRepZoom) + 'px'; });
+  const pct = document.getElementById('portalReportZoomPct'); if(pct) pct.textContent = Math.round(portalRepZoom * 100) + '%';
+  if(sc && keepCentre !== false && old){   // keep the part of the page that was in the middle of the screen in the middle
+    const f = portalRepZoom / old;
+    sc.scrollLeft = (sc.scrollLeft + sc.clientWidth / 2) * f - sc.clientWidth / 2;
+    sc.scrollTop = (sc.scrollTop + sc.clientHeight / 2) * f - sc.clientHeight / 2;
+  }
+}
+function portalReportZoomBy(f){ portalReportZoomSet(portalRepZoom * f); }
+function portalReportBindZoom(){
+  const sc = document.getElementById('portalReportScroll');
+  if(!sc || sc.dataset.zoomBound) return;
+  sc.dataset.zoomBound = '1';
+  let d0 = 0, z0 = 1;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  sc.addEventListener('touchstart', e => { if(e.touches.length === 2){ d0 = dist(e.touches); z0 = portalRepZoom; } }, { passive:true });
+  sc.addEventListener('touchmove', e => { if(e.touches.length === 2 && d0){ e.preventDefault(); portalReportZoomSet(z0 * dist(e.touches) / d0); } }, { passive:false });
+  sc.addEventListener('touchend', e => { if(e.touches.length < 2) d0 = 0; }, { passive:true });
+  sc.addEventListener('wheel', e => { if(e.ctrlKey){ e.preventDefault(); portalReportZoomBy(e.deltaY < 0 ? 1.1 : 1/1.1); } }, { passive:false });
 }
 function closePortalReportForm(){
   const root = document.getElementById('classListPreviewRoot');
@@ -10304,7 +10345,16 @@ function qzStem(w){
 }
 // Mathematics-friendly folding, so equivalent working reads the same: 1/2 = 0.5, 5.0 = 5, 1,500 = 1500, x² = x^2, × · = *, 2*x = 2x
 function qzFold(s){
-  return String(s == null ? '' : s).toLowerCase().replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[−–—]/g, '-').replace(/×|·|\\cdot|\\times/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3')
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', FR = { '½':0.5, '¼':0.25, '¾':0.75, '⅓':1/3, '⅔':2/3, '⅕':0.2, '⅛':0.125 };
+  return String(s == null ? '' : s).toLowerCase()
+    .replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080))   // subscripts: H₂O = H2O
+    .replace(/(\d+)\s*([½¼¾⅓⅔⅕⅛])/g, (m, n, f) => String(+(Number(n) + FR[f]).toFixed(6)))   // 1½ = 1.5
+    .replace(/[½¼¾⅓⅔⅕⅛]/g, f => String(+FR[f].toFixed(6)))
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => '^' + SUP.indexOf(c))   // superscripts: x² = x^2
+    .replace(/π/g, ' pi ').replace(/√\s*\(?\s*(\d+(?:\.\d+)?|[a-z])\s*\)?/g, 'sqrt($1)').replace(/√/g, 'sqrt')
+    .replace(/\s*°\s*/g, ' deg ').replace(/\bdegrees?\b/g, 'deg').replace(/\bcelsius\b/g, 'c')
+    .replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/±/g, '+-').replace(/→/g, '->')
+    .replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[−–—]/g, '-').replace(/×|·|\\cdot|\\times/g, '*').replace(/÷/g, '/')
     .replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, (m, a, b) => Number(b) ? String(+(Number(a) / Number(b)).toFixed(6)) : m)
     .replace(/\d+\.\d+/g, m => String(Number(m)));
 }
@@ -11585,12 +11635,59 @@ function qzPick(quizId, qid, optIdx){
   portalQuiz.pending = optIdx;
   const box = document.getElementById('qzActionBox'); if(box) box.innerHTML = qzActionHtml(quizId, qid, a);
 }
+// ---- Learner: typing aids for typed answers ----
+// Answers stay plain text. The toolbar only inserts Unicode symbols at the cursor (the marker folds them, see qzFold), so marking, the
+// server, the teacher's screen, results downloads and AI marking all keep working unchanged. Unsaved text is also kept as a draft on the
+// device (cleared on Save / submit) so it survives the app being closed or reloaded mid-question.
+const QZ_SYM = {
+  math: ['²','³','^','√','π','×','÷','½','¼','≤','≥','±','°'],
+  science: ['₂','₃','₄','²','³','→','°','×','÷','±','π'],
+  list: ['•','1.']
+};
+function qzToolsFor(q){
+  const subj = String(q && q.subject || ''), t = qzType(q);
+  if(/math|statist|account/i.test(subj)) return QZ_SYM.math;
+  if(/physic|chem|biolog|science|agric/i.test(subj)) return QZ_SYM.science;
+  return t === 'structured' ? QZ_SYM.list : [];
+}
+function qzToolbarHtml(q, qid, saved){
+  const tools = qzToolsFor(q); if(!tools.length) return '';
+  return `<div id="qzTools" role="toolbar" aria-label="Symbols" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${tools.map(s =>
+    `<button type="button" class="qz-tool" ${saved ? 'disabled' : ''} title="Insert ${qzEsc(s)}" aria-label="Insert ${qzEsc(s)}" onmousedown="event.preventDefault()" onclick="qzInsert('${q.id}','${qid}',this.textContent)" style="min-width:40px;height:40px;padding:0 10px;font-size:17px;font-family:inherit;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;">${qzEsc(s)}</button>`).join('')}</div>`;
+}
+function qzTaAttrs(q){
+  const short = qzType(q) === 'short', strict = short || !!q.strictTerms;   // autocorrect must not reword key terms
+  return strict ? 'spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"' : 'spellcheck="true" autocapitalize="sentences"';
+}
+function qzCounterHtml(q, v){
+  const max = qzType(q) === 'short' ? 200 : 2000, n = String(v == null ? '' : v).length;
+  return `<div id="qzCounter" aria-live="polite" style="font-size:12px;margin-top:4px;text-align:right;color:${n > max * 0.9 ? 'var(--rose)' : 'var(--muted)'};">${n} / ${max}</div>`;
+}
+function qzInsert(quizId, qid, sym){
+  const ta = document.getElementById('qzTa'); if(!ta || ta.disabled) return;
+  let text = String(sym);
+  if(text === '•' || text === '1.'){   // list marker goes at the start of a line
+    const before = ta.value.slice(0, ta.selectionStart), atStart = !before || /\n$/.test(before);
+    if(text === '1.'){ const nums = before.match(/^(\d+)\. /gm); text = ((nums ? nums.length : 0) + 1) + '. '; } else text = '• ';
+    if(!atStart) text = '\n' + text;
+  }
+  if(ta.maxLength > 0 && ta.value.length - (ta.selectionEnd - ta.selectionStart) + text.length > ta.maxLength) return;
+  ta.focus();
+  let ok = false; try{ ok = document.execCommand('insertText', false, text); }catch(_e){}   // keeps the browser's undo history
+  if(!ok){ ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles:true })); }
+}
+function qzDraftKey(attemptId, qid){ return 'masms_qzdraft_' + attemptId + '_' + qid; }
+function qzDraftGet(attemptId, qid){ try{ return localStorage.getItem(qzDraftKey(attemptId, qid)); }catch(_e){ return null; } }
+function qzDraftSet(attemptId, qid, v){ try{ if(v) localStorage.setItem(qzDraftKey(attemptId, qid), v); else localStorage.removeItem(qzDraftKey(attemptId, qid)); }catch(_e){} }
+function qzDraftClear(attemptId){ try{ const p = 'masms_qzdraft_' + attemptId + '_', ks = []; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf(p) === 0) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); }catch(_e){} }
 // typed answers (short / structured): held as "pending" until Save is pressed, like a ticked option
 function qzTyped(quizId, qid, val){
   if(!portalQuiz || portalQuiz.quizId !== quizId) return;
   const st = studentByAdmissionNumber(currentPortalStudentAdm); const a = st && qzAttempt(quizId, st.admissionNumber);
   if(!a || a.submittedAt || (a.saved && a.saved[qid])) return;
   portalQuiz.pending = String(val).trim() ? String(val) : null;
+  qzDraftSet(a.id, qid, portalQuiz.pending);
+  const q = onlineQuizzes.find(x => x.id === quizId), ctr = document.getElementById('qzCounter'); if(q && ctr) ctr.outerHTML = qzCounterHtml(q, val);
   const box = document.getElementById('qzActionBox'); if(box) box.innerHTML = qzActionHtml(quizId, qid, a);
 }
 // ---- Learner: a photo of written working (structured quizzes whose teacher allows it) ----
@@ -11662,12 +11759,13 @@ function qzSaveAnswer(quizId, qid){
   a.answers[qid] = portalQuiz.pending != null ? portalQuiz.pending : ''; a.saved = a.saved || {}; a.saved[qid] = true;
   if((portalQuiz.photos || []).length){ a.photos = a.photos || {}; a.photos[qid] = portalQuiz.photos.slice(0, QZ_PHOTOS_PER_Q); }
   try{ prDirty(a); }catch(_e){}
+  qzDraftSet(a.id, qid, null);
   portalQuiz.pending = null; portalQuiz.photos = [];
   { const pb = document.getElementById('qzPhotoBox'); if(pb) pb.innerHTML = qzPhotoHtml(quizId, qid, a); }
   const box = document.getElementById('qzActionBox'); if(box) box.innerHTML = qzActionHtml(quizId, qid, a);
   const q = onlineQuizzes.find(x => x.id === quizId), el = document.getElementById('qzCount');
   if(q && el) el.textContent = Object.keys(a.saved).length + '/' + q.questions.length + ' saved';
-  document.querySelectorAll('#qzQuestionBox input, #qzQuestionBox textarea').forEach(r => { r.disabled = true; });
+  document.querySelectorAll('#qzQuestionBox input, #qzQuestionBox textarea, #qzQuestionBox button.qz-tool').forEach(r => { r.disabled = true; });
 }
 function qzNext(quizId){
   const st = studentByAdmissionNumber(currentPortalStudentAdm); const a = st && qzAttempt(quizId, st.admissionNumber);
@@ -11685,7 +11783,7 @@ function qzFinish(quizId, auto){
     const left = q.questions.filter(x => a.answers[x.id] === undefined).length;
     if(!confirm(left ? `You have ${left} unanswered question${left===1?'':'s'}. Submit anyway?` : 'Submit your answers now? You cannot change them afterwards.')) return;
   }
-  a.score = qzScoreAttempt(q, a); a.total = qzTotal(q); a.submittedAt = Date.now(); a.auto = !!auto;
+  a.score = qzScoreAttempt(q, a); a.total = qzTotal(q); a.submittedAt = Date.now(); a.auto = !!auto; qzDraftClear(a.id);
   if(qzType(q) === 'short' || (qzType(q) === 'structured' && q.autoMark && !qzHasPhotos(a))) a._scoring = true;   // the server marks typed answers (it holds the answer keys and marking schemes); the score appears when it replies
   try{ prPush(a); }catch(_e){}
   qzStopTimer();
@@ -11707,7 +11805,7 @@ function qzFinalizeExpired(st){
   qzQuizzesForStudent(st).forEach(q => {
     const a = qzAttempt(q.id, st.admissionNumber);
     if(a && !a.submittedAt && Date.now() >= qzDeadline(q, a)){
-      a.score = qzScoreAttempt(q, a); a.total = qzTotal(q); a.submittedAt = Date.now(); a.auto = true;
+      a.score = qzScoreAttempt(q, a); a.total = qzTotal(q); a.submittedAt = Date.now(); a.auto = true; qzDraftClear(a.id);
       if(qzType(q) === 'short') a._scoring = true;
       try{ prPush(a); }catch(_e){}
     }
@@ -11758,6 +11856,8 @@ function renderPortalQuizBody(st){
     const qid = a.order.qids[a.pos]; const x = q.questions.find(z => z.id === qid);
     if(!x) return `<div class="panel"><div class="empty">Question not found.</div></div>`;
     const isSaved = !!a.saved[qid];
+    let restored = false;
+    if(!isSaved && qzType(q) !== 'mcq' && portalQuiz.pending == null){ const d = qzDraftGet(a.id, qid); if(d && d.trim()){ portalQuiz.pending = d; restored = true; } }
     const sel = isSaved ? a.answers[qid] : portalQuiz.pending;
     qzStopTimer(); _qzTimer = setInterval(qzTick, 1000); setTimeout(qzTick, 50);
     return `<div style="position:sticky;top:0;z-index:5;background:var(--shell-bg);padding:8px 0;">
@@ -11769,13 +11869,13 @@ function renderPortalQuizBody(st){
         <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">QUESTION ${a.pos + 1} OF ${total}</div>
         <div style="font-weight:700;font-size:16px;margin-bottom:12px;">${qzEsc(x.text)}${qzType(q)==='structured' ? ` <span style="font-weight:400;color:var(--muted);font-size:12px;">[${qzQMarks(q, x)} mark${qzQMarks(q, x)===1?'':'s'}]</span>` : ''}</div>
         ${x.image ? `<img src="${qzEsc(x.image)}" alt="Diagram" style="max-width:100%;border:1px solid var(--border);border-radius:6px;margin-bottom:12px;background:#fff;">` : ''}
-        ${qzType(q) !== 'mcq' ? `<textarea rows="${qzType(q)==='short' ? 2 : 7}" maxlength="${qzType(q)==='short' ? 200 : 2000}" placeholder="${qzType(q)==='short' ? 'Type your answer' : 'Write your answer here'}" ${isSaved?'disabled':''} style="width:100%;box-sizing:border-box;padding:10px;font-family:inherit;font-size:15px;" oninput="qzTyped('${q.id}','${qid}',this.value)">${qzEsc(sel == null ? '' : sel)}</textarea>${qzType(q)==='structured' && q.allowPhotos ? `<div id="qzPhotoBox">${qzPhotoHtml(q.id, qid, a)}</div>` : ''}` : a.order.opts[qid].map((oi, k) => `
+        ${qzType(q) !== 'mcq' ? `${qzToolbarHtml(q, qid, isSaved)}<textarea id="qzTa" ${qzTaAttrs(q)} rows="${qzType(q)==='short' ? 2 : 7}" maxlength="${qzType(q)==='short' ? 200 : 2000}" placeholder="${qzType(q)==='short' ? 'Type your answer' : 'Write your answer here'}" ${isSaved?'disabled':''} style="width:100%;box-sizing:border-box;padding:10px;font-family:inherit;font-size:15px;" oninput="qzTyped('${q.id}','${qid}',this.value)">${qzEsc(sel == null ? '' : sel)}</textarea>${isSaved ? '' : qzCounterHtml(q, sel)}${restored ? '<div style="font-size:12px;color:var(--muted);">Draft restored. Press Save to keep it.</div>' : ''}${qzType(q)==='structured' && q.allowPhotos ? `<div id="qzPhotoBox">${qzPhotoHtml(q.id, qid, a)}</div>` : ''}` : a.order.opts[qid].map((oi, k) => `
           <label style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:6px;cursor:${isSaved?'default':'pointer'};${sel===oi?'background:var(--blue-tint);':''}">
             <input type="radio" name="qa_${qzEsc(qid)}" ${sel===oi?'checked':''} ${isSaved?'disabled':''} onchange="qzPick('${q.id}','${qid}',${oi})">
             <span><strong style="color:var(--muted);">${String.fromCharCode(65+k)}.</strong> ${qzEsc(x.options[oi])}</span>
           </label>`).join('')}
       </div>
-      <div id="qzActionBox" style="max-width:760px;">${qzActionHtml(q.id, qid, a)}</div>`;
+      <div id="qzActionBox" style="max-width:760px;position:sticky;bottom:0;background:var(--shell-bg);padding:8px 0;">${qzActionHtml(q.id, qid, a)}</div>`;
   }
   // review / result
   const qt = qzType(q);
@@ -18461,7 +18561,7 @@ function renderKcseDashCards(){
   return Object.keys(kcseResults || {}).sort().reverse().map(y => {
     const rec = kcseResults[y]; if(!rec || !rec.rows || !rec.rows.length) return '';
     if(rec.graduated) return '';
-    if(dashTeacherReleasedOnly() && !dashKcseReleased(y)) return '';
+    if(!dashKcseReleased(y)) return '';   // KCSE cards appear on the dashboard only once released (all roles)
     let a = null; try{ a = kcseAnalysis(rec); }catch(_e){}
     if(!a) return '';
     const exam = 'KCSE ' + y, pctC = a.n ? Math.round(a.cPlus / a.n * 1000) / 10 : 0;
@@ -18521,7 +18621,9 @@ function renderDashAnalysisSummaryCards(opts, extraCards, allTerms){
 function dashAnEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function dashAnJs(s){ return String(s == null ? "" : s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
 // Published exams for a grade, oldest first (the app adds new exams and terms at the front of its lists).
-function dashAnExamsChrono(grade){ return ((meritListAvailableExams()[grade] || []).slice()).reverse(); }
+// Dashboards (every role: teachers, principal, administrators) list an exam only once it is fully RELEASED.
+// Published-but-not-released exams stay in Manage Exams / Reports for the school to review; they are not posted on any dashboard.
+function dashAnExamsChrono(grade){ return ((meritListAvailableExams()[grade] || []).filter(e => dashExamReleased(grade, e)).slice()).reverse(); }
 function dashAnalysisOptions(){
   const map = meritListAvailableExams(), out = [];
   Object.keys(map).sort().forEach(g => dashAnExamsChrono(g).forEach(e => { if(!dashExamGraduated(g, e)) out.push({ grade:g, exam:e, key:g + "||" + e }); }));
@@ -18597,7 +18699,7 @@ function dashAnInsights(a){
 }
 function renderDashExamAnalysis(){
   const teacherView = dashTeacherReleasedOnly();
-  const opts = dashAnalysisOptions().filter(o => !teacherView || dashExamReleased(o.grade, o.exam));
+  const opts = dashAnalysisOptions().filter(o => dashExamReleased(o.grade, o.exam));   // released only, for every role
   const head = (body, sel) => `
     <div class="panel dash2-panel dash2-analysis">
       <div class="panel-header">
@@ -18615,7 +18717,7 @@ function renderDashExamAnalysis(){
     </div>${renderDashFullReportModal()}${renderKcseModal()}`;
   const kcseCards = renderKcseDashCards();
   if(!opts.length && kcseCards) return `<div class="dash2-an-sum">${kcseCards}</div>${renderKcseModal()}`;
-  if(!opts.length) return head(`<div class="empty" style="padding:28px 0;">${teacherView ? 'No exam has been released yet.' : 'No published exam results yet. Publish an exam to see its analysis here.'}</div>`, null);
+  if(!opts.length) return head(`<div class="empty" style="padding:28px 0;">No exam has been released yet. Release a published exam to see its analysis here.</div>`, null);
   if(!dashAnalysisOpen) return renderDashAnalysisSummaryCards(opts, kcseCards, teacherView) + renderKcseModal();
   const sel = opts.find(o => o.key === dashAnalysisSel) || opts[0];
   let a = null;
@@ -63978,6 +64080,22 @@ if(isLoggedIn){
   var lastHash='', lastObj=null, prevAt=0, hadUnsynced=false, resolveReady;
   var seenEpoch=-1, seenAt=0;   // change-tracker state at the last full serialization
   var readyP=new Promise(function(r){ resolveReady=r; });
+  // Server-first (online-only builds with a cloud sign-in): the server's copy is what the app loads and works from. This device's copy is a
+  // CACHE: it is read at start-up but NOT put on screen, and autosave is held so it cannot be overwritten by an empty/demo screen. It is
+  // used only if the server cannot be reached (applyCache) and is handed back to cloud-sync to merge when this device has changes the
+  // server never received. dataReady resolves once it is known where the data comes from (server, cache, or no sign-in yet).
+  var held=false, cached=null, cacheApplied=false, resolveData, settled=false, holdTimer=null;
+  var dataP=new Promise(function(r){ resolveData=r; });
+  function settle(){ if(!settled){ settled=true; resolveData(); } }
+  function hasToken(){ try{ return !!localStorage.getItem('masmsCloudToken'); }catch(e){ return false; } }
+  function deferApply(){ return !!window.MASMS_ONLINE_ONLY&&hasToken(); }
+  function release(){ held=false; if(holdTimer){ clearTimeout(holdTimer); holdTimer=null; } settle(); }
+  function applyCache(){
+    if(cacheApplied) return true;
+    var ok=false;
+    if(cached&&cached.json){ ok=apply(parse(cached)); if(ok){ cacheApplied=true; lastObj=cached; lastHash=cached.hash||''; } }
+    release(); return ok;
+  }
 
   // same hash + replacer as cloud-sync.js so both sides can compare snapshots
   function hash(s){ var h=5381,i=s.length; while(i) h=(h*33)^s.charCodeAt(--i); return String(h>>>0)+':'+s.length; }
@@ -64065,14 +64183,31 @@ if(isLoggedIn){
     return { snap:snap, json:json, h:hash(json) };
   }
 
+  // Write-through: while the device is connected to the server (online-only build, signed in, last upload fine) every change goes to the SERVER
+  // first. This device's copy is then written only AFTER the server confirmed it (commit, called by cloud-sync), so the phone never holds
+  // something the server does not. When the server cannot be reached (offline, error) this device's autosave takes over, as the fallback.
+  function serverMode(){ try{ return !!(window.MASMS_ONLINE_ONLY&&window.MASMS_CLOUD&&window.MASMS_CLOUD.serverMode&&window.MASMS_CLOUD.serverMode()); }catch(e){ return false; } }
+  function commit(json,h){
+    if(stopped||!ready||readFailed||held||window.MASMS_NO_PERSIST||!json) return Promise.resolve();
+    if(busy) return new Promise(function(r){ setTimeout(r,300); }).then(function(){ return commit(json,h); });
+    busy=true;
+    var now=Date.now(), obj={ savedAt:new Date(now).toISOString(), hash:h, json:json };
+    var rotate=(lastObj&&now-prevAt>PREV_EVERY)?put(PREV,lastObj).then(function(){ prevAt=now; }).catch(function(){}):Promise.resolve();
+    return rotate.then(function(){ return put(KEY,obj); }).then(function(){ lastHash=h; lastObj=obj; state='ok'; errMsg=''; })
+      .catch(function(e){ state='err'; errMsg=(e&&e.message)||'could not write to phone storage'; })
+      .then(function(){ busy=false; paint(); });
+  }
+
   // idle=true is the timer path: skip the expensive serialize+hash while nothing has changed.
   var stopped=false;   // set by wipe(): the page is about to reload, nothing may be written back
-  function save(force,idle){
-    if(stopped||!ready||readFailed||busy||window.MASMS_NO_PERSIST) return Promise.resolve();
+  function save(force,idle,safety){
+    if(stopped||!ready||readFailed||busy||held||window.MASMS_NO_PERSIST) return Promise.resolve();
+    if(!safety&&serverMode()) return Promise.resolve();   // the server is written first; commit() stores the confirmed copy here afterwards
     if(idle&&!force&&D.epoch===seenEpoch&&Date.now()-seenAt<D.RECHECK) return Promise.resolve();
     var ep=D.epoch, s; try{ s=snapshot(); }catch(e){ return Promise.resolve(); }
     seenEpoch=ep; seenAt=Date.now();
     if(!force&&s.h===lastHash) return Promise.resolve();
+    if(safety&&serverMode()&&s.h===syncedHash()) return Promise.resolve();   // closing the app: only keep what the server has not confirmed
     busy=true; state='saving';
     var now=Date.now(), obj={ savedAt:new Date(now).toISOString(), hash:s.h, json:s.json };   // serialized: the live app objects keep changing
     var rotate=(lastObj&&now-prevAt>PREV_EVERY)?put(PREV,lastObj).then(function(){ prevAt=now; }).catch(function(){}):Promise.resolve();
@@ -64111,8 +64246,13 @@ if(isLoggedIn){
     return get(KEY).then(function(o){
       readFailed=false; errMsg='';
       if(firstLoad){
-        if(o&&o.json&&apply(parse(o))){
-          lastObj=o; lastHash=o.hash||'';
+        if(deferApply()){
+          // server-first: keep the saved copy aside as a cache; cloud-sync decides what goes on screen
+          held=true; cached=(o&&o.json)?o:null;
+          if(cached){ lastObj=o; lastHash=o.hash||''; hadUnsynced=!!o.hash&&o.hash!==syncedHash(); }
+          holdTimer=setTimeout(function(){ if(held) applyCache(); },20000);   // safety: the server never answered, so work from this device's copy
+        } else if(o&&o.json&&apply(parse(o))){
+          lastObj=o; lastHash=o.hash||''; cacheApplied=true;
           hadUnsynced=!!o.hash&&o.hash!==syncedHash();
         }
       } else if(o&&o.json){
@@ -64121,7 +64261,7 @@ if(isLoggedIn){
         readFailed=true; errMsg='an earlier copy exists on this device; restart the app to load it';
       }
     }).catch(function(e){ readFailed=true; errMsg=(e&&e.message)||''; })
-      .then(function(){ firstLoad=false; ready=true; state=readFailed?'err':'ok'; paint(); resolveReady(); });
+      .then(function(){ firstLoad=false; ready=true; state=readFailed?'err':'ok'; paint(); resolveReady(); if(!held) settle(); });
   }
   // A read problem used to pause autosave until the app was restarted. Now it is retried every half minute,
   // and saving resumes as soon as the stored copy can be read (or is confirmed empty).
@@ -64148,6 +64288,13 @@ if(isLoggedIn){
 
   window.MASMS_LOCAL={
     ready:readyP,
+    dataReady:dataP,
+    applyCache:applyCache,
+    release:release,
+    settle:settle,
+    syncedHash:syncedHash,
+    held:function(){ return held; },
+    commit:commit,
     wipe:wipe,
     saveNow:function(){ return save(true); },
     tick:function(){ retryRead(); save(false,true); paint(); },   // what the autosave timer runs
@@ -64164,8 +64311,9 @@ if(isLoggedIn){
 
   document.addEventListener('DOMContentLoaded',init);
   setInterval(function(){ window.MASMS_LOCAL.tick(); },TICK);
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(false); });
-  window.addEventListener('pagehide',function(){ save(false); });
+  // the app is hidden or closing: anything the server has not confirmed yet is kept on this device so it cannot be lost
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(false,false,true); });
+  window.addEventListener('pagehide',function(){ save(false,false,true); });
 })();
 </script>
 <script>/* MASMS keep-session: a reload/refresh (including the Android app) used to drop the user back on the
@@ -64310,7 +64458,7 @@ if(isLoggedIn){
     try{ restore(); }catch(e){} unhide(); armed=true; save();
   }
   var L=window.MASMS_LOCAL;
-  if(L&&L.ready&&L.ready.then) L.ready.then(finish,finish);
+  if(L&&(L.dataReady||L.ready)&&(L.dataReady||L.ready).then) (L.dataReady||L.ready).then(finish,finish);   // dataReady: server-first, the data is on screen (or known to be unavailable)
   else if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(finish,0); });
   else setTimeout(finish,0);
 

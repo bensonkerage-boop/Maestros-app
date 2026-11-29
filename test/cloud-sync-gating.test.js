@@ -47,3 +47,34 @@ test('idle upload ticks do not serialize; a change uploads once; a failed upload
   await jest.advanceTimersByTimeAsync(3000); await flush();
   expect(t.calls.put).toBe(3);                                   // and then quiet again
 });
+
+test('an edit uploads immediately (no debounce); an edit made during an upload goes out right after it finishes', async () => {
+  const t = setup();
+  await jest.advanceTimersByTimeAsync(10); await flush();
+  expect(t.calls.put).toBe(1);
+  await jest.advanceTimersByTimeAsync(6000); await flush();
+
+  // hold the next upload open so a second edit lands while it is running
+  let release; const real = window.fetch;
+  window.fetch = jest.fn((url, opt) => {
+    if (/\/data$/.test(url) && opt && opt.method === 'PUT') { t.calls.put++; return new Promise(res => { release = () => res({ ok: true, status: 200, json: () => Promise.resolve({ version: 10 }) }); }); }
+    return real(url, opt);
+  });
+
+  window.eval(`students.push({name:'One'}); render();`);
+  document.body.dispatchEvent(new Event('input', { bubbles: true }));
+  await jest.advanceTimersByTimeAsync(0); await flush();         // 0 ms, not 700 ms
+  expect(t.calls.put).toBe(2);
+
+  window.eval(`students.push({name:'Two'}); render();`);         // edited while upload #2 is still running
+  document.body.dispatchEvent(new Event('input', { bubbles: true }));
+  await jest.advanceTimersByTimeAsync(0); await flush();
+  expect(t.calls.put).toBe(2);                                   // not sent concurrently
+
+  window.fetch = jest.fn((url, opt) => {
+    if (/\/data$/.test(url) && opt && opt.method === 'PUT') { t.calls.put++; return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ version: 11 }) }); }
+    return real(url, opt);
+  });
+  release(); await flush();                                      // upload #2 finishes ...
+  expect(t.calls.put).toBe(3);                                   // ... and the queued edit follows at once, without waiting for a timer
+});

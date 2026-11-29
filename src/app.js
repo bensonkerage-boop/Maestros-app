@@ -13,6 +13,7 @@ const { findStaffLogin, findAgentLogin } = require('./staff');
 const crypto = require('crypto');
 const { pwHash } = require('./recover');
 const { getStore, bus } = require('./store');
+const Patch = require('../scripts/patch');   // the same module the device uses to build patches (see POST /api/data/patch)
 
 const app = express();
 const SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? null : 'dev-only-secret');
@@ -686,6 +687,43 @@ app.put('/api/data', auth, wrap(async (req, res) => {
     if (r2.ok) { st.rememberSnapshot(key, { data, version: r2.version, updatedAt: r2.updatedAt, updatedBy: req.user.username }); await saveDir(st, req.user.tenant, data).catch(() => {}); return res.json({ version: r2.version, updatedAt: r2.updatedAt, merged: true }); }
   }
   return res.status(409).json({ error: 'Data changed elsewhere — reload before saving' });
+}));
+
+// Patch upload. A device that changed a little sends only what changed (scripts/patch.js) instead of the whole school's data. The patch
+// was built against the copy of one exact version; it is accepted only when this server holds that same version, that same content
+// (baseHash) and applying it gives exactly the content the device expects (hash). In every other case the answer is { sendFull: true }
+// and the device uploads everything with PUT /api/data as before, which keeps all the conflict handling in one place. A patch never
+// asks anyone to choose between copies and never merges: if anything else saved since, it is simply "stale" and the full path decides.
+const hashMemo = new Map();   // snapshot key -> { version, hash }: the hash of the copy at that version, worked out once per version
+function hashAt(key, snap) {
+  const m = hashMemo.get(key);
+  if (m && m.version === snap.version) return m.hash;
+  const hash = Patch.hash(snap.data);
+  rememberHash(key, snap.version, hash);
+  return hash;
+}
+function rememberHash(key, version, hash) { hashMemo.delete(key); hashMemo.set(key, { version, hash }); while (hashMemo.size > 50) hashMemo.delete(hashMemo.keys().next().value); }
+app.post('/api/data/patch', auth, wrap(async (req, res) => {
+  const { baseVersion, baseHash, hash, patch } = req.body || {};
+  const bv = Number(baseVersion);
+  if (!(bv > 0) || typeof baseHash !== 'string' || typeof hash !== 'string' || !patch || typeof patch !== 'object' || Array.isArray(patch))
+    return res.status(400).json({ error: 'Body must be { baseVersion, baseHash, hash, patch }' });
+  const sendFull = reason => { res.set('Cache-Control', 'no-store'); return res.json({ sendFull: true, reason }); };
+  const st = await getStore(), key = snapKey(req.user.tenant);
+  const cur = await st.getSnapshotShared(key);   // the read-only cached copy: applying never writes into it
+  if (!cur || !cur.data) return sendFull('none');
+  if (cur.version !== bv) return sendFull('stale');                       // someone saved since the device last synced
+  if (hashAt(key, cur) !== baseHash) return sendFull('base');             // same version number, different content: do not build on it
+  let next;
+  try { next = Patch.apply(cur.data, patch); } catch (e) { return sendFull('apply'); }
+  if (!Array.isArray(next.schools) || !next.schoolData || typeof next.schoolData !== 'object' || Array.isArray(next.schoolData)) return sendFull('shape');
+  if (Patch.hash(next) !== hash) return sendFull('hash');                 // the result is not what the device meant
+  const r = await st.saveSnapshot(key, next, bv, req.user.username);
+  if (!r.ok) return sendFull('stale');                                    // another save won the race
+  rememberHash(key, r.version, hash);
+  st.rememberSnapshot(key, { data: next, version: r.version, updatedAt: r.updatedAt, updatedBy: req.user.username });
+  await saveDir(st, req.user.tenant, next).catch(() => {});
+  res.json({ version: r.version, updatedAt: r.updatedAt });
 }));
 
 // Copy quiz attempts that learners saved (in `from`) into the staff copy (`into`): a finished attempt beats an unfinished one,

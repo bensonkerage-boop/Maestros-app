@@ -131,13 +131,79 @@ test('empty fields are stopped without asking the server', async () => {
   expect(error()).toMatch(/Enter your username and password/);
 });
 
-test('a device that IS signed in to the cloud signs in as before, without asking the portal', async () => {
+// Server-first: a device that is already connected no longer signs people in from its own copy of the data alone.
+// It uploads its latest changes, then the SERVER must confirm the typed details (same check as a brand-new device).
+const withStaff = (accept, calls) => {
+  const base = window.fetch;
+  window.fetch = jest.fn((url, opt) => {
+    if (calls) calls.push((opt && opt.method || 'GET') + ' ' + url.replace(/^.*\/api/, ''));
+    if (/\/staff\/login$/.test(url)) {
+      const b = JSON.parse(opt.body);
+      return accept(b) ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ token: 'RENEWED', user: { tenant: 'A' } }) })
+        : Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({ error: 'Incorrect username or password.' }) });
+    }
+    return base(url, opt);
+  });
+};
+
+test('a connected device signs in only after the server confirms the details, and does not ask the portal', async () => {
   setup({ cloudToken: 't' });
+  withStaff(b => b.username === 'janekamau@school' && b.password === 'welcome');
   await jest.advanceTimersByTimeAsync(10); await flush();
   type('janekamau@school', 'welcome');
   await submit();
+  await jest.advanceTimersByTimeAsync(200); await flush(200);
   expect(entered()).toEqual(['janekamau@school']);
   expect(window.fetch.mock.calls.some(c => /portal\/login/.test(c[0]))).toBe(false);
+});
+
+test('a connected device does NOT let someone in whom the server does not know, even if this device\'s own copy has them', async () => {
+  setup({ cloudToken: 't' });
+  withStaff(() => false);                       // the server holds no such staff account
+  await jest.advanceTimersByTimeAsync(10); await flush();
+  type('0723754574', 'secret-pass');
+  await submit();
+  await jest.advanceTimersByTimeAsync(200); await flush(200);
+  expect(entered()).toEqual([]);
+  expect(error()).toMatch(/server does not have these sign-in details/);
+  expect(error()).toMatch(/\[staff 401, learner 401\]/);
+});
+
+test('a connected device asks the server to confirm only after it has sent its own latest data', async () => {
+  setup({ cloudToken: 't' });
+  const calls = []; withStaff(() => true, calls);
+  await jest.advanceTimersByTimeAsync(10); await flush();
+  calls.length = 0;
+  type('janekamau@school', 'welcome');
+  await submit();
+  await jest.advanceTimersByTimeAsync(200); await flush(200);
+  const iVer = calls.findIndex(x => /\/data(\/version)?$/.test(x)), iStaff = calls.findIndex(x => /staff\/login/.test(x));
+  expect(iVer).toBeGreaterThan(-1);
+  expect(iStaff).toBeGreaterThan(iVer);        // loaded the server's data first, then asked the server about the person
+  expect(entered()).toEqual(['janekamau@school']);
+});
+
+test('fingerprint sign-in (nothing typed) on a connected device still works: there is no password for the server to check', async () => {
+  setup({ cloudToken: 't' });
+  const calls = []; withStaff(() => false, calls);
+  await jest.advanceTimersByTimeAsync(10); await flush();
+  type('', '');
+  await submit();
+  await jest.advanceTimersByTimeAsync(200); await flush(200);
+  expect(calls.some(x => /staff\/login/.test(x))).toBe(false);
+  expect(entered()).toEqual(['']);
+});
+
+test('the platform owner\'s device is not a school account: it is not sent to the staff check', async () => {
+  setup({ cloudToken: 't' });
+  const base = window.fetch, calls = [];
+  window.fetch = jest.fn((url, opt) => { calls.push(url); return /\/auth\/me$/.test(url) ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ username: 'owner', tenant: 'default', platform: true }) }) : base(url, opt); });
+  await jest.advanceTimersByTimeAsync(10); await flush();
+  type('janekamau@school', 'welcome');
+  await submit();
+  await jest.advanceTimersByTimeAsync(200); await flush(200);
+  expect(calls.some(x => /staff\/login/.test(x))).toBe(false);
+  expect(entered()).toEqual(['janekamau@school']);
 });
 
 // An app installed with no server address (built without API_BASE) talks to its own built-in web server, which answers every

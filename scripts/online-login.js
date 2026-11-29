@@ -89,7 +89,7 @@
       .then(function(r){
         return r.json().then(function(j){
           j = (j && typeof j === 'object') ? j : {};
-          return { status: r.status, token: (r.status === 200 && typeof j.token === 'string') ? j.token : null, error: typeof j.error === 'string' ? j.error : '' };
+          return { status: r.status, token: (r.status === 200 && typeof j.token === 'string') ? j.token : null, error: typeof j.error === 'string' ? j.error : '', tenant: (j.user && typeof j.user.tenant === 'string') ? j.user.tenant : '' };
         }, function(){ return { status: r.status }; });
       });
   }
@@ -110,6 +110,43 @@
       var u = document.getElementById('login_username'), p = document.getElementById('login_password');
       return !!u && !!p && u.value.trim().toLowerCase() === SYSDEV_USERNAME.toLowerCase() && p.value.trim() === SYSDEV_PASSWORD;
     }catch(e){ return false; }
+  }
+
+  // What to do with the server's answer to the typed staff details. signedIn = this device already holds a school's cloud sign-in.
+  // The server decides: a device that is already connected is no longer let in just because ITS OWN copy of the data knows the person.
+  function staffAnswer(r, fail, go, signedIn){
+    var c = window.MASMS_CLOUD;
+    if(r.token){
+      // same school as this device is already connected to: just keep the renewed token (no restart of the sync)
+      if(signedIn && c.tenant && r.tenant && c.tenant() === r.tenant){ if(c.setToken) c.setToken(r.token); checking = false; stamp(); go(); return; }
+      if(c.connect){
+        var tu = document.getElementById('login_username').value, tp = document.getElementById('login_password').value;
+        return c.connect(r.token).then(function(){
+          var u1 = document.getElementById('login_username'), p1 = document.getElementById('login_password');
+          if(u1) u1.value = tu; if(p1) p1.value = tp;
+          checking = false; stamp(); go();
+        });
+      }
+    }
+    if(r.status === 400) return fail('Enter your username and password. (A fingerprint works once this device has signed in with a password.)');
+    if((r.status === 409 || r.status === 403) && r.error) return fail(r.error);
+    // A sales agent (kept in the System Developer's roster, not in a school): the server checks the details and sends the agent's own data.
+    var agentP = (window.MASMS_AGENT && MASMS_AGENT.login && r.status !== 429) ? (function(){ var u2 = document.getElementById('login_username'), p2 = document.getElementById('login_password'); return MASMS_AGENT.login(u2 ? u2.value.trim() : '', p2 ? p2.value.trim() : ''); })() : Promise.resolve({ ok: false });
+    return agentP.then(function(ag){
+      if(ag && ag.ok){ checking = false; stamp(); go(); return; }
+      if(ag && ag.status === 409 && ag.error) return fail(ag.error);
+      return learnerAccepted().then(function(ok){
+        if(ok){ checking = false; go(); return; }
+        if(r.status === 429 || lastLearnerStatus === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
+        var code = ' [staff ' + (r.status || '?') + ', learner ' + lastLearnerStatus + ']';
+        // Sales agents are kept only in the System Developer's platform data, which a school phone does not hold, so the server cannot
+        // check them. Say that instead of "incorrect password" when the typed name looks like an agent's (name@maestro).
+        try{ var typed = (document.getElementById('login_username').value || '').trim().toLowerCase();
+          if(/@maestro$/.test(typed)) return fail('Incorrect username or password for a sales agent account. Use the phone number or your name followed by @maestro, with your password (the welcome password if you have not chosen one). If it still fails, ask the System Developer to check that your account is Active.' + code); }catch(e){}
+        if(signedIn) return fail('The school\'s server does not have these sign-in details. The server holds the school\'s main data, so every device signs in against it. This device has just tried to send its latest data: wait until the cloud shows "saved", then try again. If it still fails, check the user name and password with the school administrator.' + code);
+        fail('Incorrect username or password. If your details are right, your school\'s records may not have reached the server yet: ask the school to open MASMS online and wait until the cloud shows "saved".' + code);
+      });
+    });
   }
 
   // Run `go` only when the server can be reached and the cloud sign-in is valid; otherwise explain and stay on the login page.
@@ -142,39 +179,25 @@
             return fail(r.error || 'Could not connect this device to the MASMS server. Check the connection and try again.');
           }, function(){ fail('No internet connection. Connect to the internet to sign in.'); });
         }
-        staffConnect().then(function(r){
-          if(r.token && c.connect){
-            var tu = document.getElementById('login_username').value, tp = document.getElementById('login_password').value;
-            return c.connect(r.token).then(function(){
-              var u1 = document.getElementById('login_username'), p1 = document.getElementById('login_password');
-              if(u1) u1.value = tu; if(p1) p1.value = tp;
-              checking = false; stamp(); go();
-            });
-          }
-          if(r.status === 400) return fail('Enter your username and password. (A fingerprint works once this device has signed in with a password.)');
-          if((r.status === 409 || r.status === 403) && r.error) return fail(r.error);
-          // A sales agent (kept in the System Developer's roster, not in a school): the server checks the details and sends the agent's own data.
-          var agentP = (window.MASMS_AGENT && MASMS_AGENT.login && r.status !== 429) ? (function(){ var u2 = document.getElementById('login_username'), p2 = document.getElementById('login_password'); return MASMS_AGENT.login(u2 ? u2.value.trim() : '', p2 ? p2.value.trim() : ''); })() : Promise.resolve({ ok: false });
-          return agentP.then(function(ag){
-            if(ag && ag.ok){ checking = false; stamp(); go(); return; }
-            if(ag && ag.status === 409 && ag.error) return fail(ag.error);
-            return learnerAccepted().then(function(ok){
-            if(ok){ checking = false; go(); return; }
-            if(r.status === 429 || lastLearnerStatus === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
-            var code = ' [staff ' + (r.status || '?') + ', learner ' + lastLearnerStatus + ']';
-            // Sales agents are kept only in the System Developer's platform data, which a school phone does not hold, so the server cannot
-            // check them. Say that instead of "incorrect password" when the typed name looks like an agent's (name@maestro).
-            try{ var typed = (document.getElementById('login_username').value || '').trim().toLowerCase();
-              if(/@maestro$/.test(typed)) return fail('Incorrect username or password for a sales agent account. Use the phone number or your name followed by @maestro, with your password (the welcome password if you have not chosen one). If it still fails, ask the System Developer to check that your account is Active.' + code); }catch(e){}
-            fail('Incorrect username or password. If your details are right, your school\'s records may not have reached the server yet: ask the school to open MASMS online and wait until the cloud shows "saved".' + code); });
-          });
-        }, function(){ fail('No internet connection. Connect to the internet to sign in.'); });
+        staffConnect().then(function(r){ return staffAnswer(r, fail, go, false); }, function(){ fail('No internet connection. Connect to the internet to sign in.'); });
         return;
       }
-      // bring the user list up to date first, so a removed or suspended person cannot get in with an old copy (max ~8s)
+      // Server-first. This device already holds a school's cloud sign-in. First send this device's latest changes and load the server's
+      // newest data (max ~8s), then have the SERVER confirm the typed details, exactly as on a device that has never signed in. A person
+      // known only to this device's own copy of the data is no longer let in. The platform owner's device and the System Developer's own
+      // sign-in are not school accounts, so they carry on as before.
       var done = false, proceed = function(){ if(done) return; done = true; checking = false; stamp(); go(); };
-      setTimeout(proceed, 8000);
-      Promise.resolve().then(function(){ return c.syncNow(); }).then(proceed, proceed);
+      var skipVerify = false; try{
+        var tu0 = document.getElementById('login_username'), tp0 = document.getElementById('login_password');
+        var typedNothing = !(tu0 && tu0.value.trim() && tp0 && tp0.value.trim());   // fingerprint sign-in: no password was typed, so there is nothing for the server to check
+        skipVerify = typedSysDev() || typedNothing || !!(c.isPlatform && c.isPlatform());
+      }catch(e){}
+      var fail2 = function(msg){ checking = false; say(msg); };
+      var synced = Promise.resolve().then(function(){ return c.syncNow(); }).then(function(){}, function(){});
+      var limit = new Promise(function(res){ setTimeout(res, 8000); });
+      if(skipVerify){ Promise.race([synced, limit]).then(proceed); return; }
+      Promise.race([synced, limit]).then(function(){ return staffConnect(); }).then(function(r){ return staffAnswer(r, fail2, proceed, true); },
+        function(){ fail2('No internet connection. Connect to the internet to sign in.'); });
     });
   }
 

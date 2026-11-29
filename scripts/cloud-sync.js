@@ -4,8 +4,12 @@
 (function(){
   var TOKEN_KEY='masmsCloudToken', TENANT_KEY='masmsCloudTenant', API=(window.MASMS_API_BASE||'')+'/api';
   var me=null, token=null, version=0, lastHash='', ready=false, busy=false, pulling=false, state='off';
+  var upPct=-1, PROG_MIN=50000;   // upload progress (0-100) of a big save in flight, -1 = none: shown as a ring and a percentage on the cloud button
   var seenEpoch=-1, seenAt=0;   // MASMS_DIRTY (local-store.js) state at the last full serialization
   var baseStr=null, lastSnapStr=null;   // baseStr = text of the data as last synced with the cloud (the common starting point for merging marks)
+  // The copy the server last confirmed, for patch uploads (scripts/patch.js, POST /api/data/patch): baseVer = the server version it is a copy of
+  // (-1 = not known to match: no patch is built on it), baseObj / baseHashV = its parsed form and hash, kept so each save only parses the new copy.
+  var baseVer=-1, baseObj=null, baseHashV=null, patchMiss=0, patchOffUntil=0, PATCH_MIN=20000;
   try{ token=localStorage.getItem(TOKEN_KEY); }catch(e){}
 
   function hash(s){ var h=5381,i=s.length; while(i) h=(h*33)^s.charCodeAt(--i); return String(h>>>0)+':'+s.length; }
@@ -15,10 +19,24 @@
     if(typeof CompressionStream!=='function'||typeof Response!=='function'||typeof Blob!=='function') return Promise.resolve(null);
     try{ return new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){ return b; },function(){ return null; }); }catch(e){ return Promise.resolve(null); }
   }
-  function api(method,path,body){
+  // onProg(percent): only for big uploads. fetch() cannot report upload progress, so those go through XMLHttpRequest (same headers, same errors).
+  function xhrSend(method,path,headers,payload,onProg){
+    return new Promise(function(res,rej){
+      var x=new XMLHttpRequest(); x.open(method,API+path);
+      Object.keys(headers).forEach(function(k){ x.setRequestHeader(k,headers[k]); });
+      x.upload.onprogress=function(e){ if(e.lengthComputable&&e.total) onProg(Math.min(99,Math.floor(e.loaded*100/e.total))); };
+      x.onload=function(){ var j={}; try{ j=JSON.parse(x.responseText); }catch(e){}
+        if(x.status<200||x.status>=300){ var er=new Error(j.error||('HTTP '+x.status)); er.status=x.status; rej(er); return; }
+        onProg(100); res(j); };
+      x.onerror=x.ontimeout=x.onabort=function(){ rej(new Error('Network error')); };
+      x.send(payload);
+    });
+  }
+  function api(method,path,body,onProg){
     var headers=Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{});
     var text=body?JSON.stringify(body):undefined;
     var prep=(text&&text.length>20000)?gzipText(text).then(function(z){ if(z&&z.byteLength<text.length*0.9){ headers['Content-Encoding']='gzip'; return z; } return text; }):Promise.resolve(text);
+    if(onProg&&typeof XMLHttpRequest==='function'&&!window.MASMS_NO_XHR) return prep.then(function(payload){ return xhrSend(method,path,headers,payload,onProg); });
     return prep.then(function(payload){ return fetch(API+path,{method:method,headers:headers,body:payload}); })
       .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ if(!r.ok){ var e=new Error(j.error||('HTTP '+r.status)); e.status=r.status; throw e; } return j; }); });
   }
@@ -57,10 +75,16 @@
   pill.style.cssText='display:none;position:fixed;left:10px;bottom:10px;z-index:2147483000;border:0;border-radius:999px;padding:6px 12px;font:600 12px Inter,sans-serif;cursor:pointer;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)';
   function paint(){
     var m={off:['#6b7a99','Cloud: sign in'],ok:['#1a9b5a','Cloud: saved'],sync:['#e0900b','Cloud: syncing…'],err:['#d63a3a','Cloud: error — retry']}[state];
-    pill.style.background=m[0]; pill.textContent='☁ '+m[1].replace('Cloud: ','');
+    pill.style.background=m[0];
+    if(state==='sync'&&upPct>=0){
+      // circular progress: a ring filled to the percentage (its hole is the button's own colour), then the number
+      pill.innerHTML='<span style="display:inline-block;width:15px;height:15px;border-radius:50%;margin-right:7px;vertical-align:-3px;background:radial-gradient(closest-side,'+m[0]+' 58%,transparent 62%),conic-gradient(#fff '+upPct+'%,rgba(255,255,255,.3) 0)"></span>Saving '+upPct+'%';
+      pill.setAttribute('aria-label','Saving '+upPct+' percent');
+    } else { pill.removeAttribute('aria-label'); pill.textContent='☁ '+m[1].replace('Cloud: ',''); }
   }
-  function setState(s){ state=s; paint(); try{ window.dispatchEvent(new Event('masms-cloud')); }catch(e){} }
-  function signOut(){ token=null; ready=false; me=null; try{localStorage.removeItem(TOKEN_KEY);}catch(e){} setState('off'); }
+  function setPct(p){ upPct=p; paint(); }
+  function setState(s){ state=s; if(s!=='sync') upPct=-1; paint(); try{ window.dispatchEvent(new Event('masms-cloud')); }catch(e){} }
+  function signOut(){ token=null; ready=false; me=null; try{localStorage.removeItem(TOKEN_KEY);}catch(e){} setState('off'); try{ setNetDown(false); }catch(e){} }
   // Only the System Developer connects the device to the cloud (once, from the login page or the top bar) and manages it afterwards;
   // nobody else is offered the cloud sign-in, sign-out or account screens. A connected device stays connected (the token renews itself).
   var setupOpen=false, afterSetup=null;
@@ -71,7 +95,7 @@
   };
 
   // used by the top-bar / mobile menu "cloud" link
-  window.MASMS_CLOUD={ click:function(){ pill.onclick(); }, label:function(){ return {off:'Sign in to cloud',ok:'Cloud: saved',sync:'Cloud: syncing…',err:'Cloud: error – retry'}[state]; }, signedIn:function(){ return !!token; }, setup:function(cb){ if(token){ if(cb) cb(); return; } setupOpen=true; afterSetup=cb||null; openDialog(); }, isSysDev:isSysDev, connect:function(t){ token=t; try{ localStorage.setItem(TOKEN_KEY,t); }catch(e){} return Promise.resolve(start()); }, linkSchools:function(){ return linkSchools(); }, removeSchool:removeSchool, pullAgentChanges:pullAgentChanges, setToken:function(t){ if(t&&t!==token){ token=t; try{ localStorage.setItem(TOKEN_KEY,t); }catch(e){} } }, syncNow:function(){ return pull(true).then(function(){ save(); }); }, api:function(m,path,body){ return api(m,path,body); } };
+  window.MASMS_CLOUD={ click:function(){ pill.onclick(); }, label:function(){ return {off:'Sign in to cloud',ok:'Cloud: saved',sync:'Cloud: syncing…',err:'Cloud: error – retry'}[state]; }, signedIn:function(){ return !!token; }, setup:function(cb){ if(token){ if(cb) cb(); return; } setupOpen=true; afterSetup=cb||null; openDialog(); }, isSysDev:isSysDev, connect:function(t){ token=t; try{ localStorage.setItem(TOKEN_KEY,t); }catch(e){} return Promise.resolve(start()); }, linkSchools:function(){ return linkSchools(); }, removeSchool:removeSchool, pullAgentChanges:pullAgentChanges, setToken:function(t){ if(t&&t!==token){ token=t; try{ localStorage.setItem(TOKEN_KEY,t); }catch(e){} } }, syncNow:function(){ return (ready?Promise.resolve():Promise.resolve(start())).then(function(){ return pull(true); }).then(function(){ save(); }); }, tenant:function(){ return me&&me.tenant||''; }, isPlatform:function(){ return !!(me&&me.platform); }, state:function(){ return state; }, serverMode:function(){ return !!token&&ready&&state!=='err'; }, accountsSaved:function(){ try{ return !!lastDirHash&&lastDirHash===hash(JSON.stringify(signInDirectory(collectBackupData()))); }catch(e){ return false; } }, unsaved:function(){ return unsavedNow(); }, api:function(m,path,body){ return api(m,path,body); } };
 
   function openDialog(){
     api('GET','/auth/status').catch(function(){return {};}).then(function(st){
@@ -90,9 +114,36 @@
 
   function localReady(){ return (window.MASMS_LOCAL&&MASMS_LOCAL.ready)?MASMS_LOCAL.ready:Promise.resolve(); }
   function markSynced(h){ try{ if(window.MASMS_LOCAL) MASMS_LOCAL.markSynced(h); }catch(e){} }
+  // The server has confirmed this exact copy: only now is it written to this device (write-through, see local-store.js).
+  function commitLocal(str,h){ try{ if(window.MASMS_LOCAL&&MASMS_LOCAL.commit&&str) MASMS_LOCAL.commit(str,h); }catch(e){} }
+  // SERVER-ONLY (hosted site / Android app, signed in): the school's server holds the only copy and always wins. This device keeps nothing
+  // (see local-store.js). When the server cannot be reached the app stops behind a "cannot reach the server" screen instead of working from a
+  // stored copy, and resumes by itself the moment the server answers. Standalone offline builds are not affected.
+  function serverOnly(){ return !!window.MASMS_ONLINE_ONLY&&!!token; }
+  function purgeLocal(){ try{ if(window.MASMS_LOCAL&&MASMS_LOCAL.purge) MASMS_LOCAL.purge(); }catch(e){} }
+  var netDown=false, gate=null;
+  function paintGate(){
+    var on=serverOnly()&&netDown;
+    if(!on){ if(gate) gate.style.display='none'; return; }
+    if(!gate){
+      gate=document.createElement('div'); gate.setAttribute('role','alert');
+      gate.style.cssText='display:none;position:fixed;inset:0;z-index:2147483200;background:rgba(10,20,40,.78);align-items:center;justify-content:center;padding:16px;font-family:Inter,sans-serif';
+      gate.innerHTML='<div style="background:#fff;color:#152c58;border-radius:14px;padding:22px;width:360px;max-width:100%;display:grid;gap:10px;text-align:center"><b style="font-size:17px">Cannot reach the school\'s server</b><div style="font-size:14px;line-height:1.5">Your data lives on the server, not on this phone, so the app waits until the connection is back. Nothing you already saved is lost. It carries on by itself when the server answers.</div><button type="button" class="r" style="padding:9px 14px;border:0;background:#1a1aff;color:#fff;border-radius:8px;cursor:pointer;font:600 13px Inter,sans-serif">Try again now</button></div>';
+      document.body.appendChild(gate);
+      gate.querySelector('.r').onclick=function(){ retryNow(); };
+    }
+    try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){}   // no typing behind the screen
+    gate.style.display='flex';
+  }
+  function setNetDown(v){ if(netDown===v) return; netDown=v; paintGate(); }
+  function retryNow(){
+    if(ready){ seenEpoch=-1; save(); }
+    else if(token){ if(retryTimer){ clearTimeout(retryTimer); retryTimer=null; } start(); }
+  }
+  window.addEventListener('online',function(){ if(netDown) retryNow(); });
   function skipExp(k,v){ return k==='exportedAt'?undefined:v; }
   function snapHash(){ lastSnapStr=JSON.stringify(collectBackupData(),skipExp); return hash(lastSnapStr); }
-  function setBase(str,ver){ baseStr=str; try{ if(window.MASMS_LOCAL&&MASMS_LOCAL.saveBase) MASMS_LOCAL.saveBase(str,ver); }catch(e){} }
+  function setBase(str,ver,obj,hv){ baseStr=str; baseVer=ver; baseObj=obj||null; baseHashV=hv||null; try{ if(window.MASMS_LOCAL&&MASMS_LOCAL.saveBase) MASMS_LOCAL.saveBase(str,ver); }catch(e){} }
   // Re-apply this device's marks changes (since the last sync) on top of the cloud copy `r`. Returns the merged data, or null.
   function mergeOnto(base,r){
     var M=window.MASMS_MERGE; if(!M||!base||!r||!r.data) return null;
@@ -101,7 +152,7 @@
   // Load a merged copy: the screen shows everyone's marks and the next save uploads the combined result.
   function adoptMerged(r,merged){
     var cloudStr=JSON.stringify(r.data,skipExp);
-    apply(merged,true); version=r.version||version; lastHash=hash(cloudStr); setBase(cloudStr,version); seenEpoch=-1;
+    apply(merged,true); version=r.version||version; lastHash=hash(cloudStr); dirtySince=Date.now(); setBase(cloudStr,version); seenEpoch=-1;
     setState('ok'); toast('Your changes were combined with changes from another device');
     var notes=(window.MASMS_MERGE&&MASMS_MERGE.apply.notes)||[]; if(notes.length){ try{ alert(notes.join('\n')); }catch(e){} }
     setTimeout(save,0);
@@ -208,25 +259,61 @@
     return chain.then(function(){ flushing=false; setPending(left); if(left.length) setTimeout(flushDeletes,15000); });
   }
 
+  // Server-first start-up. The server's copy is loaded and put on screen; this device's saved copy is only a cache (see local-store.js).
+  // If the server cannot be reached (no signal, too slow, error) the cache is used so work can continue, and start-up is retried every 15s
+  // until the server answers; changes made meanwhile are then combined with the server's data (or the person chooses), never lost.
+  var offlineApplied=false, retryTimer=null, startP=null, REQ_LIMIT=15000;
+  function withLimit(p,ms){
+    return new Promise(function(res,rej){
+      var t=setTimeout(function(){ var e=new Error('The server did not answer in time'); e.offline=true; rej(e); },ms);
+      p.then(function(v){ clearTimeout(t); res(v); },function(e){ clearTimeout(t); rej(e); });
+    });
+  }
+  function LS(){ return window.MASMS_LOCAL||null; }
+  function localRelease(){ try{ var l=LS(); if(l&&l.release) l.release(); }catch(e){} }
+  function localSettle(){ try{ var l=LS(); if(l&&l.settle) l.settle(); }catch(e){} }
   function start(){
-    if(!token) return setState('off');
+    if(startP) return startP;
+    startP=doStart().then(function(){ startP=null; },function(){ startP=null; });
+    return startP;
+  }
+  function doStart(){
+    if(!token){ localSettle(); setState('off'); return Promise.resolve(); }
+    if(retryTimer){ clearTimeout(retryTimer); retryTimer=null; }
     setState('sync');
-    return localReady().then(function(){ if(lastPub===null) lastPub=pubSet(); }).then(checkSchool).then(function(){ try{ pullTerms(); }catch(e){} return api('GET','/data'); }).then(function(r){
-      version=r.version||0;
-      // data restored from this device that the cloud never received (e.g. entered offline): combine marks if that is all that
-      // changed, otherwise let the user choose
-      var unsynced=!!(window.MASMS_LOCAL&&MASMS_LOCAL.takeUnsynced())&&r.data;
-      var baseP=(unsynced&&MASMS_LOCAL.loadBase)?MASMS_LOCAL.loadBase().catch(function(){ return null; }):Promise.resolve(null);
+    return localReady().then(function(){ if(lastPub===null) lastPub=pubSet(); }).then(checkSchool).then(function(){ try{ pullTerms(); }catch(e){} return withLimit(api('GET','/data'),REQ_LIMIT); }).then(function(r){
+      version=r.version||0; setNetDown(false);
+      var L=LS();
+      // changes this device holds that the server never received: from the saved copy, or made while the server could not be reached
+      var unsynced=!!(L&&L.takeUnsynced())&&r.data;
+      if(!unsynced&&offlineApplied&&r.data&&L&&L.syncedHash){ try{ unsynced=snapHash()!==L.syncedHash(); }catch(e){} }
+      if(unsynced&&L&&L.applyCache) L.applyCache();   // merging (or asking) needs this device's copy in memory; a no-op if it already is
+      var baseP=(unsynced&&L&&L.loadBase)?L.loadBase().catch(function(){ return null; }):Promise.resolve(null);
       return baseP.then(function(b){
         var merged=unsynced&&b&&b.json?mergeOnto(b.json,r):null;
-        if(merged){ ready=true; adoptMerged(r,merged); linkSchools(); return; }
+        offlineApplied=false;
+        if(merged){ ready=true; adoptMerged(r,merged); localRelease(); linkSchools(); return; }
         var keepLocal=unsynced&&
           confirm('This device has changes that were never uploaded to the school\'s server.\n\nOK = keep this device\'s data and upload it\nCancel = replace it with the copy on the server');
-        if(r.data&&!keepLocal){ apply(r.data); lastHash=snapHash(); markSynced(lastHash); setBase(lastSnapStr,version); ready=true; setState('ok'); }
-        else { ready=true; lastHash=''; save(); }
+        if(r.data&&!keepLocal){ apply(r.data); lastHash=snapHash(); dirtySince=0; markSynced(lastHash); commitLocal(lastSnapStr,lastHash); setBase(lastSnapStr,version); ready=true; setState('ok'); }
+        else { if(!r.data&&L&&L.applyCache) L.applyCache(); ready=true; lastHash=''; save(); }
+        localRelease();
+        if(r.data&&!keepLocal) commitLocal(lastSnapStr,lastHash);   // no-op when server-only; the standalone build still stores it
+        if(!unsynced) purgeLocal();   // server-only: nothing from an earlier visit stays on this device (a rescue upload purges after it succeeds)
         linkSchools(); setTimeout(listen,0);
       });
-    }).catch(function(e){ if(e.status===401){ token=null; try{localStorage.removeItem(TOKEN_KEY);}catch(_){} setState('off'); } else if(e.status===403){ setState('err'); alert(e.message); } else setState('err'); });
+    }).catch(function(e){
+      if(e.status===401){ token=null; try{localStorage.removeItem(TOKEN_KEY);}catch(_){} setState('off'); localSettle(); }
+      else if(e.status===403){ setState('err'); localSettle(); alert(e.message); }
+      else {
+        // the server cannot be reached. Server-only: stop behind the "cannot reach the server" screen (no stored copy to work from) and keep trying.
+        // Otherwise (standalone/offline build): carry on from this device's saved copy.
+        setState('err');
+        if(serverOnly()){ localSettle(); setNetDown(true); }
+        else { try{ var l=LS(); if(l&&l.applyCache&&l.applyCache()) offlineApplied=true; else localSettle(); }catch(_){ localSettle(); } }
+        if(token&&!retryTimer) retryTimer=setTimeout(function(){ retryTimer=null; start(); },15000);
+      }
+    });
   }
 
 
@@ -251,7 +338,9 @@
       var dirty; try{ dirty=snapHash()!==lastHash; }catch(e){ dirty=false; }
       if(!dirty&&!force&&editing()) return;               // don't redraw the screen under someone who is typing; retry next check
       if(dirty&&!force&&/^portal:/.test(m.updatedBy||'')){ seenEpoch=-1; setTimeout(save,0); return; }   // only learners saved quiz attempts: upload ours; the server keeps both
-      var attempt=Promise.resolve(false);
+      var attempt=Promise.resolve(false), replacedMine=false;
+      // Server-only: the server always wins. Nothing is merged and nobody is asked; a change made here that the server did not get yet is replaced.
+      if(dirty&&serverOnly()){ dirty=false; replacedMine=true; }
       if(dirty&&baseStr&&window.MASMS_MERGE){
         // combine this device's changes with the other device's data instead of asking which copy to keep
         if(editing()) return;   // not under someone who is typing; the next check retries
@@ -272,8 +361,8 @@
       setState('sync');
       return api('GET','/data').then(function(r){
         if(!r.data) return;
-        apply(r.data,true); version=r.version||m.version; lastHash=snapHash(); markSynced(lastHash); setBase(lastSnapStr,version); seenEpoch=-1;
-        setState('ok'); toast('Updated with the latest saved data'+(r.updatedBy?' (saved by '+r.updatedBy+')':''));
+        apply(r.data,true); version=r.version||m.version; lastHash=snapHash(); dirtySince=0; markSynced(lastHash); commitLocal(lastSnapStr,lastHash); setBase(lastSnapStr,version); seenEpoch=-1;
+        setState('ok'); toast(replacedMine?'Another device saved first. Your last change here was not kept: please check and enter it again.':'Updated with the latest saved data'+(r.updatedBy?' (saved by '+r.updatedBy+')':''));
       });
       });
     }).catch(function(e){
@@ -291,7 +380,52 @@
   function slimList(l){ return (Array.isArray(l)?l:[]).map(slimRec).filter(Boolean); }
   function signInDirectory(snap){ var out={ schools:snap.schools||[], schoolData:{}, platform:{ sdSchools:slimList(snap.platform&&snap.platform.sdSchools), saAgents:slimList(snap.platform&&snap.platform.saAgents) } };
     Object.keys(snap.schoolData||{}).forEach(function(n){ var d=snap.schoolData[n]||{}; out.schoolData[n]={ systemUsers:slimList(d.systemUsers), teachersList:slimList(d.teachersList), staffList:slimList(d.staffList), students:slimList(d.students) }; }); return out; }
+  // Accounts are saved on the server AT ONCE and on their own: a new user, a changed password or phone number, a new learner. The small
+  // sign-in directory is sent as soon as it changes (in parallel with, and not waiting for, the school's big data upload), so the person can
+  // sign in from any device the moment the server has it. If the send fails it is retried at the next check until the server confirms.
+  var lastDirHash='', dirBusy=false;
+  function ensureDirectory(snap){
+    if(!token||!ready||dirBusy) return;
+    var d, dh; try{ d=signInDirectory(snap); dh=hash(JSON.stringify(d)); }catch(e){ return; }
+    if(dh===lastDirHash) return;
+    dirBusy=true;
+    api('PUT','/directory',{data:d}).then(function(){ lastDirHash=dh; },function(){ seenEpoch=-1; })   // not confirmed: look again next tick
+      .then(function(){ dirBusy=false; });
+  }
   function sendDirectory(snap){ try{ return api('PUT','/directory',{data:signInDirectory(snap)}).catch(function(){}); }catch(_){ return Promise.resolve(); } }
+
+  // Server-first: the school's server holds the main copy and this device only keeps a cache. If changes made here have not reached the
+  // server for a while (no signal, server error, data too big), say so on screen so nobody assumes the work is safe on the server.
+  var dirtySince=0, warnBar=null, WARN_AFTER=20000;
+  function unsavedNow(){ return !!(token&&ready&&((dirtySince&&Date.now()-dirtySince>WARN_AFTER)||(state==='err'&&dirtySince))); }
+  function paintWarn(){
+    var on=unsavedNow();
+    if(!on){ if(warnBar) warnBar.style.display='none'; return; }
+    if(!warnBar){
+      warnBar=document.createElement('div'); warnBar.setAttribute('role','alert');
+      warnBar.style.cssText='display:none;position:fixed;left:0;right:0;bottom:0;z-index:2147482500;background:#b42318;color:#fff;padding:8px 12px 8px 130px;font:600 12.5px Inter,sans-serif;text-align:center';
+      warnBar.textContent='Your latest changes have NOT reached the school\'s server yet. Stay online and keep this page open until the cloud shows "saved".';
+      document.body.appendChild(warnBar);
+    }
+    warnBar.style.display='block';
+  }
+  setInterval(paintWarn,4000);
+
+  // Patch upload: when the school's data is big and little changed, send only the difference against the copy the server last confirmed.
+  // Returns { body, next } or null (no patch module, nothing to build on, small data, or the patch is not much smaller than the data).
+  // The server answers { sendFull: true } whenever it cannot apply the patch to exactly that copy; save() then uploads everything.
+  function patchPlan(str){
+    var P=window.MASMS_PATCH, min=window.MASMS_PATCH_MIN!=null?window.MASMS_PATCH_MIN:PATCH_MIN;
+    if(!P||!baseStr||baseVer!==version||!(version>0)||str.length<min||Date.now()<patchOffUntil) return null;
+    try{
+      if(!baseObj) baseObj=JSON.parse(baseStr);
+      if(!baseHashV) baseHashV=P.hash(baseObj);
+      var next=JSON.parse(str), node=P.diff(baseObj,next);
+      var body={ baseVersion:version, baseHash:baseHashV, hash:P.hash(next), patch:node===undefined?{}:node };
+      if(JSON.stringify(body).length>str.length*0.5) return null;
+      return { body:body, next:next };
+    }catch(e){ return null; }
+  }
 
   // idle=true is the timer path: skip the expensive serialize+hash while nothing has changed since the last check.
   function save(idle){
@@ -301,16 +435,34 @@
     var ep=D?D.epoch:-1, snap; try{ snap=collectBackupData(); }catch(e){ return; }
     var str=JSON.stringify(snap,skipExp), h=hash(str);
     seenEpoch=ep; seenAt=Date.now();
-    if(h===lastHash) return;
+    ensureDirectory(snap);   // accounts first: do not wait for the big upload
+    if(h===lastHash){ dirtySince=0; return; }
+    if(!dirtySince) dirtySince=Date.now();   // this device holds changes the server has not received yet
     busy=true; setState('sync');
-    var base=version;
-    api('PUT','/data',{data:snap,baseVersion:version}).then(function(r){ version=r.merged?base:r.version; lastHash=h; markSynced(h); if(!r.merged) setBase(str,version); setState('ok'); linkSchools(); })   // merged: the server added learners' attempts, so the next check loads them
+    var base=version, uploaded=false, plan=patchPlan(str);
+    var full=function(){ var big=str.length>=PROG_MIN; if(big) setPct(0); return api('PUT','/data',{data:snap,baseVersion:version},big?setPct:undefined); };
+    var sent=plan?api('POST','/data/patch',plan.body).then(function(r){
+      if(r&&!r.sendFull&&typeof r.version==='number'){ patchMiss=0; r.patched=true; return r; }
+      if(++patchMiss>=3){ patchMiss=0; patchOffUntil=Date.now()+600000; }   // the server keeps refusing patches (e.g. its copy differs): stop trying for 10 min
+      return full();   // sendFull: the server could not apply it to its copy (someone saved since, other content): upload everything, as before
+    },function(e){
+      if(e.status===404||e.status===405) patchOffUntil=Date.now()+3600000;    // an older server without the patch route
+      if(e.status===400||e.status===404||e.status===405||e.status===413||e.status===422) return full();
+      throw e;   // no signal / server error / signed out: handled below exactly like a failed full upload
+    }):full();
+    sent.then(function(r){ uploaded=true; setNetDown(false); purgeLocal(); version=r.merged?base:r.version; lastHash=h; dirtySince=0; markSynced(h); if(r.merged) baseVer=-1; else { setBase(str,version,r.patched?plan.next:null,r.patched?plan.body.hash:null); commitLocal(str,h); } setState('ok'); linkSchools(); })   // merged: the server added learners' attempts (its copy no longer equals ours: no patch on it), so the next check loads them
       .catch(function(e){
         seenEpoch=-1;   // upload failed: retry on the next tick even if nothing else changes
         if(e.status===409){ busy=false; pull(true); }   // another device saved first: pull() loads it or lets the user choose
         else if(e.status===401){ token=null; setState('off'); }
-        else{ setState('err'); sendDirectory(snap); if(e.status===413&&!window.__tooBigShown){ window.__tooBigShown=1; try{ toast('The school data is too big to upload (server limit 4 MB), so other devices will not get the full records yet. Sign-in still works. Remove or shrink photos, then the data uploads by itself.'); }catch(_){} } }
-      }).then(function(){ busy=false; });
+        else{ setState('err'); if(!(e.status>=400&&e.status<500)) setNetDown(true);   /* no signal / server error only: a refused request (too big, suspended) is not a lost connection */ sendDirectory(snap); if(e.status===413&&!window.__tooBigShown){ window.__tooBigShown=1; try{ toast('The school data is too big to upload (server limit 4 MB), so other devices will not get the full records yet. Sign-in still works. Remove or shrink photos, then the data uploads by itself.'); }catch(_){} } }
+      }).then(function(){
+        busy=false;
+        // An edit was made while this upload was running: send it right now instead of waiting for the next timer tick.
+        // Only after a successful upload; on failure the 3s timer retries, so an outage is not hammered.
+        var again=resave; resave=false;
+        if(again&&uploaded&&!document.hidden){ seenEpoch=-1; save(true); }
+      });
   }
 
 
@@ -412,9 +564,15 @@
       w.__pubWrapped=true; w.__dirtyWrapped=r.__dirtyWrapped; window.render=w;
     }
   })();
-  // any other change: upload about 0.7s after the last edit (typing keeps pushing it back)
-  var quickT=null;
-  function quickSave(){ if(quickT) clearTimeout(quickT); quickT=setTimeout(function(){ quickT=null; if(!document.hidden) save(true); },700); }
+  // any other change: upload immediately. The listener runs in the capture phase, i.e. before the app's own handler has applied the
+  // edit, so the save is deferred to the next task (setTimeout 0), and the events of one gesture share a single save. If an upload is
+  // already running, the edit is remembered (resave) and goes out as soon as that upload finishes.
+  var quickT=null, resave=false;
+  function quickSave(){
+    if(busy){ resave=true; return; }
+    if(quickT) return;
+    quickT=setTimeout(function(){ quickT=null; if(document.hidden) return; if(busy){ resave=true; return; } save(true); },0);
+  }
   ['input','change','click','keyup'].forEach(function(t){ document.addEventListener(t,quickSave,true); });
   setInterval(function(){ if(!document.hidden) save(true); },3000);       // upload this device's changes (cheap when nothing changed: see MASMS_DIRTY)
   // Weak or metered connection (Data Saver on, or 2G): every periodic check runs half as often. Saving the person's own work is never delayed.
@@ -466,7 +624,7 @@
   window.addEventListener('online',pullTerms);
   setTimeout(pullTerms,3000);
   window.MASMS_PULL_TERMS=pullTerms;
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); else { pull(); listen(); } });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); else { if(!ready&&token) start(); pull(); listen(); } });
   window.addEventListener('focus',function(){ pull(); });
-  window.addEventListener('online',function(){ pull(true).then(function(){ save(); }); });
+  window.addEventListener('online',function(){ if(!ready&&token){ start(); return; } pull(true).then(function(){ save(); }); });
 })();
