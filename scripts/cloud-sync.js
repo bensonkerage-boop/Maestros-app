@@ -26,11 +26,15 @@
   // and a release made here is uploaded at once (no waiting for the next timer tick), so admins' and teachers' dashboards update in seconds.
   function pubSet(){
     var o={};
-    try{ examTerms.forEach(function(t){ (t.groups||[]).forEach(function(g){ (g.rows||[]).forEach(function(r){ if(r&&r.published) o[t.term+'||'+g.exam+'||'+r.class]=1; }); }); }); }catch(e){}
+    try{ examTerms.forEach(function(t){ (t.groups||[]).forEach(function(g){ (g.rows||[]).forEach(function(r){ if(r&&r.published) o[t.term+'||'+g.exam+'||'+r.class]=(r.released?'R':'P'); }); }); }); }catch(e){}
     return o;
   }
   var lastPub=null;
   function newlyPublished(before,after){ return Object.keys(after).filter(function(k){ return !before[k]; }); }
+  // an exam only counts as announced once it is RELEASED (published-but-held exams must not be announced)
+  function newlyReleased(before,after){ return Object.keys(after).filter(function(k){ return after[k]==='R' && before[k]!=='R'; }); }
+  // publish, release, unlock or unpublish on this device: any change of an exam's state is uploaded at once
+  function pubChanged(a,b){ var ka=Object.keys(a), kb=Object.keys(b); if(ka.length!==kb.length) return true; return kb.some(function(k){ return a[k]!==b[k]; }); }
   function apply(data,announce){
     var before=announce?pubSet():null;
     if(Array.isArray(data.schools)) schools=data.schools;
@@ -39,7 +43,7 @@
     try{ applyPlatformData(data); }catch(e){ console.warn('platform data',e); }
     currentSchool=(typeof data.currentSchool==='string' && schools.indexOf(data.currentSchool)>-1)?data.currentSchool:schools[0];
     loadSchoolData(currentSchool);
-    var after=pubSet(), fresh=before?newlyPublished(before,after):[];
+    var after=pubSet(), fresh=before?newlyReleased(before,after):[];
     lastPub=after;
     try{ render(); }catch(e){ console.warn('render after cloud load',e); }
     if(fresh.length){
@@ -177,7 +181,7 @@
       return done.then(function(){ if(linkNeeded) setTimeout(linkSchools,0); });
     }).catch(function(){}).then(function(){ agentBusy=false; });
   }
-  setInterval(function(){ pullAgentChanges(); },30000);
+  setInterval(function(){ if(!document.hidden) pullAgentChanges(); },30000);
 
   // A school deleted in the System Developer dashboard is deleted from the server too (its users, saved data and sign-in directory).
   // The deletion is kept in a short list on this device and retried until the server confirms, so one made offline still happens later.
@@ -238,10 +242,11 @@
 
   // Check whether another device saved newer data; if so load it (or ask, when this device has unsaved changes too).
   // force=true skips the "user is typing" delay.
-  function pull(force){
+  function pull(force,known){
     if(!ready||!token||busy||pulling) return Promise.resolve();
     pulling=true;
-    return api('GET','/data/version').then(function(m){
+    // known = the version answer the instant-update listener just received: use it instead of asking the server for it a second time
+    return (known&&known.version>0?Promise.resolve(known):api('GET','/data/version')).then(function(m){
       if(!m||!(m.version>version)) return;
       var dirty; try{ dirty=snapHash()!==lastHash; }catch(e){ dirty=false; }
       if(!dirty&&!force&&editing()) return;               // don't redraw the screen under someone who is typing; retry next check
@@ -400,7 +405,7 @@
         try{
           var now=pubSet();
           if(lastPub===null) lastPub=now;
-          else if(newlyPublished(lastPub,now).length||Object.keys(lastPub).length!==Object.keys(now).length){ lastPub=now; if(ready&&token){ seenEpoch=-1; setTimeout(function(){ save(); },0); } }
+          else if(pubChanged(lastPub,now)){ lastPub=now; if(ready&&token){ seenEpoch=-1; setTimeout(function(){ save(); },0); } }
         }catch(e){}
         return out;
       };
@@ -412,7 +417,16 @@
   function quickSave(){ if(quickT) clearTimeout(quickT); quickT=setTimeout(function(){ quickT=null; if(!document.hidden) save(true); },700); }
   ['input','change','click','keyup'].forEach(function(t){ document.addEventListener(t,quickSave,true); });
   setInterval(function(){ if(!document.hidden) save(true); },3000);       // upload this device's changes (cheap when nothing changed: see MASMS_DIRTY)
-  setInterval(function(){ if(!document.hidden) pull(); },15000);          // safety net: download other devices' changes
+  // Weak or metered connection (Data Saver on, or 2G): every periodic check runs half as often. Saving the person's own work is never delayed.
+  function slowNet(){ try{ var c=navigator.connection; return !!(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||''))); }catch(e){ return false; } }
+  var listenOkAt=0, pullTick=0;
+  setInterval(function(){                                                  // safety net: download other devices' changes
+    if(document.hidden) return;
+    // the instant-update listener below is answering normally, so it already delivers other devices' changes: skip the redundant check
+    if(Date.now()-listenOkAt<45000) return;
+    if(slowNet()&&(pullTick++&1)) return;
+    pull();
+  },15000);
   // Instant updates: keep one request open to the server (/api/data/wait). The moment the live page, the app or any other device saves,
   // the answer comes back and this device loads the change at once. If the server has no such route or the connection drops, the
   // 15s poll above keeps working and this loop backs off and retries.
@@ -431,8 +445,9 @@
       })
       .then(function(m){
         listenFails=0;
+        if(Date.now()-t0>=800) listenOkAt=Date.now();   // only a request the server really held open proves instant updates work (a proxy that answers at once does not)
         if(m&&m.version>version){
-          return pull().then(function(){ return m.version>version?new Promise(function(res){ setTimeout(res,3000); }):0; });   // still behind (someone is typing): wait before asking again
+          return pull(false,m).then(function(){ return m.version>version?new Promise(function(res){ setTimeout(res,3000); }):0; });   // still behind (someone is typing): wait before asking again
         }
         // answered at once with nothing new (a proxy that does not hold requests open): do not spin, ask again in a few seconds
         if(Date.now()-t0<800) return new Promise(function(res){ setTimeout(res,5000); });
@@ -447,7 +462,7 @@
     if(!token) return;
     api('GET','/platform/terms').then(function(t){ if(t&&t.termDates&&typeof applyPlatformTerms==='function') applyPlatformTerms(t.termDates); }).catch(function(){});
   }
-  setInterval(function(){ if(!document.hidden) pullTerms(); },60000);
+  setInterval(function(){ if(!document.hidden) pullTerms(); },300000);   // the term calendar rarely changes: every 5 min (it is also fetched at start-up and when the connection returns)
   window.addEventListener('online',pullTerms);
   setTimeout(pullTerms,3000);
   window.MASMS_PULL_TERMS=pullTerms;

@@ -225,7 +225,8 @@ describe('teachers without an account can sign in with the welcome password', ()
       'const SUPER_ADMIN_RESPONSIBILITIES = ["Principal"];',
       'function teacherFullName(t){ return t.name; }',
       'function teacherHasSuperAdminResponsibility(n){ return teachersList.some(t => t.name === n && SUPER_ADMIN_RESPONSIBILITIES.includes(t.responsibility)); }',
-      ...['userFirstName', 'loginPhoneKey', 'teacherWelcomeCandidate'].map(fnSrc),
+      'let currentSchool = "Test School";',
+      ...['loginWords', 'loginSchoolSuffix', 'userLoginName', 'loginNameMatches', 'userFirstName', 'loginPhoneKey', 'teacherWelcomeCandidate'].map(fnSrc),
       'this.out = teacherWelcomeCandidate(' + JSON.stringify(uname) + ', ' + JSON.stringify(pw) + ');',
     ].join('\n'), ctx);
     return ctx.out;
@@ -240,9 +241,10 @@ describe('teachers without an account can sign in with the welcome password', ()
     expect(run([], [jane], '0711111111', 'welcome')).toBeNull();
     expect(run([{ name: 'Jane Wanjiku', email: 'j' }], [jane], '0700000001', 'welcome')).toBeNull();
   });
-  test('first name works only when exactly one teacher has it; Principal becomes Super Admin', () => {
-    expect(run([], [jane], 'Jane', 'welcome')).not.toBeNull();
-    expect(run([], [jane, { name: 'Jane Otieno', phone: '0722222222' }], 'Jane', 'welcome')).toBeNull();
+  test('the generated login name (name@school) works only when exactly one teacher has it; Principal becomes Super Admin', () => {
+    expect(run([], [jane], 'janewanjiku@testsenior', 'welcome')).not.toBeNull();       // a first name alone no longer signs anyone in
+    expect(run([], [jane], 'Jane', 'welcome')).toBeNull();
+    expect(run([], [jane, { name: 'Jane Wanjiku', phone: '0722222222' }], 'janewanjiku@testsenior', 'welcome')).toBeNull();   // two teachers with that name: ambiguous
     expect(run([], [{ name: 'Paul Kamau', phone: '0733333333', responsibility: 'Principal' }], '0733333333', 'welcome').role).toBe('Super Admin');
   });
 });

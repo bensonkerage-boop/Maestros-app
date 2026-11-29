@@ -11,7 +11,10 @@
     "standalone": "node scripts/standalone.js",
     "build:android": "NATIVE_APP=1 node scripts/build.js && cap sync android",
     "apk": "npm run build:android && cd android && ./gradlew assembleDebug",
-    "landing:css": "node scripts/landing-css.js"
+    "landing:css": "node scripts/landing-css.js",
+    "check:size": "node scripts/check-size.js",
+    "release": "npm run build && npm run standalone && npm run check:size",
+    "release:android": "npm run build:android && npm run standalone && npm run check:size"
   },
   "engines": {
     "node": ">=18"

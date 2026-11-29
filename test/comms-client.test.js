@@ -30,7 +30,7 @@ test('credits needed uses 160/153 segments; spend clamps at 0', () => {
 test('blocked message tells signed-out users to sign in', () => {
   const c = make(async () => ({}));
   c.window.MASMS_CLOUD.signedIn = () => false;
-  expect(c.commsBlockedMessage('sms')).toMatch(/Sign in/);
+  expect(c.commsBlockedMessage('sms')).toMatch(/could not be reached.*log in again/);   // nobody is asked to sign in to a cloud account any more
   c.window.MASMS_CLOUD.signedIn = () => true;
   expect(c.commsBlockedMessage('mpesa')).toMatch(/MPESA_/);
 });

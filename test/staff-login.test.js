@@ -63,7 +63,17 @@ test('a suspended school cannot be signed in to, and a device already connected 
 test('the working copy of a platform owner that holds several schools is never a school\'s cloud space', async () => {
   const many = { schools: ['A', 'B'], currentSchool: 'A', schoolData: { A: seedFor('A', '0701 010 101').schoolData, B: seedFor('B', '0702 020 202').schoolData } };
   expect((await call('PUT', '/api/data', { data: many, baseVersion: 0 }, owner)).s).toBe(200);
-  expect((await call('POST', '/api/staff/login', { username: '0701 010 101', password: 'welcome' })).s).toBe(401);
+  const r = await call('POST', '/api/staff/login', { username: '0701 010 101', password: 'welcome' });
+  expect(r.s).toBe(403); expect(r.j.code).toBe('school_not_linked');   // refused: the schools in a working copy are not in the registry, so none of them is a cloud space
+});
+// (runs before the next test, which saves a platform registry that lists only the Gamma and Dormant schools and so drops Alpha from the registry)
+test('a staff token is renewed like any device token', async () => {
+  const jwt = require('jsonwebtoken');
+  const t = (await call('POST', '/api/staff/login', { username: '0712 345 678', password: 'welcome' })).j.token, c = jwt.decode(t);
+  expect(Math.round((c.exp - c.iat) / 86400)).toBe(180); expect(c.staff).toBe(true);
+  const old = jwt.sign({ sub: c.sub, username: c.username, role: c.role, tenant: c.tenant, platform: false, staff: true, iat: c.iat - 3 * 86400 }, process.env.JWT_SECRET || 'dev-only-secret', { expiresIn: '180d' });
+  const r = await call('GET', '/api/auth/me', null, old);
+  expect(r.s).toBe(200); expect(jwt.decode(r.j.token).staff).toBe(true);
 });
 test('a registered school that never got linked is linked by its first sign-in, from any browser, with nothing to connect', async () => {
   const sd = seedFor('Gamma Junior School', '0755 123 456'), rec = { ...sd.sdRecord, id: 7, level: 'Junior' };
@@ -87,12 +97,4 @@ test('a registered school that never got linked is linked by its first sign-in, 
   expect(dormant.s).toBe(403); expect(dormant.j.error).toMatch(/switched off/);
   expect((await call('POST', '/api/staff/login', { username: '0701 999 999', password: 'wrong' })).s).toBe(401);   // wrong details learn nothing
   expect((await call('POST', '/api/staff/login', { username: '0755 123 456', password: 'wrong' })).s).toBe(401);
-});
-test('a staff token is renewed like any device token', async () => {
-  const jwt = require('jsonwebtoken');
-  const t = (await call('POST', '/api/staff/login', { username: '0712 345 678', password: 'welcome' })).j.token, c = jwt.decode(t);
-  expect(Math.round((c.exp - c.iat) / 86400)).toBe(180); expect(c.staff).toBe(true);
-  const old = jwt.sign({ sub: c.sub, username: c.username, role: c.role, tenant: c.tenant, platform: false, staff: true, iat: c.iat - 3 * 86400 }, process.env.JWT_SECRET || 'dev-only-secret', { expiresIn: '180d' });
-  const r = await call('GET', '/api/auth/me', null, old);
-  expect(r.s).toBe(200); expect(jwt.decode(r.j.token).staff).toBe(true);
 });

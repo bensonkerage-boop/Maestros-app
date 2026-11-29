@@ -30,7 +30,7 @@ afterEach(() => { jest.useRealTimers(); document.body.innerHTML = ''; });
 
 test('an exam released on another device is shown and announced', async () => {
   const remoteData = { schools: ['A'], currentSchool: 'A', schoolProfiles: {}, schoolData: { A: {} },
-    examTerms: [{ term: 'Term 1', groups: [{ exam: 'Mid', rows: [{ class: 'Grade 7', published: true }] }] }] };
+    examTerms: [{ term: 'Term 1', groups: [{ exam: 'Mid', rows: [{ class: 'Grade 7', published: true, released: true }] }] }] };   // announced only once RELEASED (published-but-held exams are not announced)
   let useRemote = false;
   const c = setup(() => (useRemote ? remoteData : null));
   await jest.advanceTimersByTimeAsync(10); await flush();

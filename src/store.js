@@ -26,7 +26,7 @@ const snapshotSchema = new mongoose.Schema({
 const txSchema = new mongoose.Schema({ id: { type: String, required: true, unique: true }, data: mongoose.Schema.Types.Mixed }, { timestamps: true });
 
 class MongoStore {
-  constructor() { this.User = mongoose.models.User || mongoose.model('User', userSchema); this.Snapshot = mongoose.models.Snapshot || mongoose.model('Snapshot', snapshotSchema); this.Tx = mongoose.models.Tx || mongoose.model('Tx', txSchema); this.Tenant = mongoose.models.Tenant || mongoose.model('Tenant', tenantSchema); }
+  constructor() { this.shared = new Map(); this.User = mongoose.models.User || mongoose.model('User', userSchema); this.Snapshot = mongoose.models.Snapshot || mongoose.model('Snapshot', snapshotSchema); this.Tx = mongoose.models.Tx || mongoose.model('Tx', txSchema); this.Tenant = mongoose.models.Tenant || mongoose.model('Tenant', tenantSchema); }
   async saveTx(id, data) { await this.Tx.updateOne({ id }, { $set: { data } }, { upsert: true }); }
   async getTx(id) { const t = await this.Tx.findOne({ id }).lean(); return t ? t.data : null; }
   async listTx(limit = 200) { return (await this.Tx.find({}).sort({ createdAt: -1 }).limit(limit).lean()).map(t => t.data); }
@@ -50,6 +50,19 @@ class MongoStore {
   async deleteTx(id) { return (await this.Tx.deleteOne({ id })).deletedCount > 0; }
   async getSnapshot(key) { const s = await this.Snapshot.findOne({ key }).lean(); return s && { data: s.data, version: s.version, staffVersion: s.staffVersion, updatedAt: s.updatedAt, updatedBy: s.updatedBy }; }
   async getSnapshotMeta(key) { const s = await this.Snapshot.findOne({ key }).select('version updatedAt updatedBy').lean(); return s && { version: s.version, updatedAt: s.updatedAt, updatedBy: s.updatedBy }; }
+  // READ-ONLY copy of the latest snapshot for GET /api/data (callers must not change it). After one device saves, every other device downloads
+  // the same copy: the first read loads it from MongoDB, the rest are served from memory. Each call first asks the cheap version query,
+  // so a copy that another server (or a learner's quiz save) has replaced is never served.
+  rememberSnapshot(key, rec) { this.shared.delete(key); this.shared.set(key, rec); while (this.shared.size > 4) this.shared.delete(this.shared.keys().next().value); }
+  async getSnapshotShared(key) {
+    const m = await this.getSnapshotMeta(key);
+    if (!m) return null;
+    const hit = this.shared.get(key);
+    if (hit && hit.version === m.version) return hit;
+    const s = await this.getSnapshot(key);
+    if (s) this.rememberSnapshot(key, { data: s.data, version: s.version, updatedAt: s.updatedAt, updatedBy: s.updatedBy });
+    return s;
+  }
   // portal=true marks a save made by a learner's quiz attempt, so staff devices can tell their own saves from those.
   async saveSnapshot(key, data, baseVersion, by, portal) {
     if (baseVersion == null || baseVersion === 0) {
@@ -57,7 +70,7 @@ class MongoStore {
       catch (e) { if (e.code === 11000) return { ok: false }; throw e; }
     }
     const set = portal ? { data, updatedBy: by } : { data, updatedBy: by, staffVersion: baseVersion + 1 };
-    const s = await this.Snapshot.findOneAndUpdate({ key, version: baseVersion }, { $set: set, $inc: { version: 1 } }, { new: true }).lean();
+    const s = await this.Snapshot.findOneAndUpdate({ key, version: baseVersion }, { $set: set, $inc: { version: 1 } }, { new: true, projection: { version: 1, updatedAt: 1 } }).lean();   // projection: do not send the whole record back just to read its version
     return s ? { ok: true, version: s.version, updatedAt: s.updatedAt } : { ok: false };
   }
 }
@@ -87,6 +100,8 @@ class MemoryStore {
   async deleteTx(id) { return this.txs.delete(id); }
   async getSnapshot(key) { return this.snaps.get(key) || null; }
   async getSnapshotMeta(key) { const s = this.snaps.get(key); return s && { version: s.version, updatedAt: s.updatedAt, updatedBy: s.updatedBy }; }
+  async getSnapshotShared(key) { return this.getSnapshot(key); }
+  rememberSnapshot() {}
   async saveSnapshot(key, data, baseVersion, by, portal) {
     const cur = this.snaps.get(key);
     if (!cur) { if (baseVersion) return { ok: false }; } else if (cur.version !== baseVersion) return { ok: false };

@@ -635,7 +635,7 @@ async function signInSources(s, t) {
 }
 
 app.get('/api/data', auth, wrap(async (req, res) => {
-  const snap = await (await getStore()).getSnapshot(snapKey(req.user.tenant));
+  const snap = await (await getStore()).getSnapshotShared(snapKey(req.user.tenant));   // read-only copy, served from memory when nothing changed since the last download
   res.set('Cache-Control', 'no-store');
   res.json(snap ? { version: snap.version, updatedAt: snap.updatedAt, updatedBy: snap.updatedBy, data: snap.data } : { version: 0, data: null });
 }));
@@ -676,14 +676,14 @@ app.put('/api/data', auth, wrap(async (req, res) => {
     return res.status(400).json({ error: 'Body must be { data: <MASMS backup object>, baseVersion }' });
   const st = await getStore(), key = snapKey(req.user.tenant), base = Number(baseVersion) || 0;
   const r = await st.saveSnapshot(key, data, base, req.user.username);
-  if (r.ok) { await saveDir(st, req.user.tenant, data).catch(() => {}); return res.json({ version: r.version, updatedAt: r.updatedAt }); }
+  if (r.ok) { st.rememberSnapshot(key, { data, version: r.version, updatedAt: r.updatedAt, updatedBy: req.user.username }); await saveDir(st, req.user.tenant, data).catch(() => {}); return res.json({ version: r.version, updatedAt: r.updatedAt }); }   // the copy just saved is what every other device will download next
   // Learners saving quiz attempts move the version too. If every save since this device last synced came from learners,
   // keep this device's changes AND the learners' attempts instead of making the teacher choose between them.
   const cur = base > 0 ? await st.getSnapshot(key) : null;
   if (cur && typeof cur.staffVersion === 'number' && cur.staffVersion <= base && cur.version > base) {
     mergeAttempts(data, cur.data);
     const r2 = await st.saveSnapshot(key, data, cur.version, req.user.username);
-    if (r2.ok) { await saveDir(st, req.user.tenant, data).catch(() => {}); return res.json({ version: r2.version, updatedAt: r2.updatedAt, merged: true }); }
+    if (r2.ok) { st.rememberSnapshot(key, { data, version: r2.version, updatedAt: r2.updatedAt, updatedBy: req.user.username }); await saveDir(st, req.user.tenant, data).catch(() => {}); return res.json({ version: r2.version, updatedAt: r2.updatedAt, merged: true }); }
   }
   return res.status(409).json({ error: 'Data changed elsewhere — reload before saving' });
 }));
@@ -773,7 +773,16 @@ function qzStem(w){
 }
 // Mathematics-friendly folding, so equivalent working reads the same: 1/2 = 0.5, 5.0 = 5, 1,500 = 1500, x² = x^2, × · = *, 2*x = 2x
 function qzFold(s){
-  return String(s == null ? '' : s).toLowerCase().replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[−–—]/g, '-').replace(/×|·|\\cdot|\\times/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3')
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', FR = { '½':0.5, '¼':0.25, '¾':0.75, '⅓':1/3, '⅔':2/3, '⅕':0.2, '⅛':0.125 };
+  return String(s == null ? '' : s).toLowerCase()
+    .replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080))   // subscripts: H₂O = H2O
+    .replace(/(\d+)\s*([½¼¾⅓⅔⅕⅛])/g, (m, n, f) => String(+(Number(n) + FR[f]).toFixed(6)))   // 1½ = 1.5
+    .replace(/[½¼¾⅓⅔⅕⅛]/g, f => String(+FR[f].toFixed(6)))
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => '^' + SUP.indexOf(c))   // superscripts: x² = x^2
+    .replace(/π/g, ' pi ').replace(/√\s*\(?\s*(\d+(?:\.\d+)?|[a-z])\s*\)?/g, 'sqrt($1)').replace(/√/g, 'sqrt')
+    .replace(/\s*°\s*/g, ' deg ').replace(/\bdegrees?\b/g, 'deg').replace(/\bcelsius\b/g, 'c')
+    .replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/±/g, '+-').replace(/→/g, '->')
+    .replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[−–—]/g, '-').replace(/×|·|\\cdot|\\times/g, '*').replace(/÷/g, '/')
     .replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, (m, a, b) => Number(b) ? String(+(Number(a) / Number(b)).toFixed(6)) : m)
     .replace(/\d+\.\d+/g, m => String(Number(m)));
 }

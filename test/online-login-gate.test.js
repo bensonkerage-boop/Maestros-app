@@ -154,6 +154,7 @@ test('an HTML page answering with 200 (the app\'s own files, a Wi-Fi login page)
 
 test('an installed app with no server address says it is not linked, and nobody signs in', async () => {
   setup();
+  await jest.advanceTimersByTimeAsync(10); await flush();   // let the sign-in gate install itself (it starts on the next tick) before anyone signs in
   window.Capacitor = {}; window.MASMS_API_BASE = '';
   type('4501', 'welcome');
   await submit();

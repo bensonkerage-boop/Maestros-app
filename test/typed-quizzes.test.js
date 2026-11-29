@@ -99,3 +99,80 @@ describe('structured quiz with a marking scheme', () => {
     expect(r.j.attempt).toMatchObject({ marked: false, score: 0, total: 6 }); expect(r.j.attempt.marks).toBeUndefined();
   });
 });
+
+// ---- notation typed with the toolbar must mark the same as plain keyboard spelling ----
+describe('marker understands toolbar symbols', () => {
+  const m = (pts, ans, max = 2) => markFn.qzMarkTyped({ points: pts }, ans, max).marks;
+  test('subscripts and superscripts equal plain digits', () => {
+    expect(m([{ text: 'Water is H2O', alt: [], marks: 1 }], 'water is H₂O', 1)).toBe(1);
+    expect(m([{ text: 'Carbon dioxide is CO₂', alt: [], marks: 1 }], 'carbon dioxide is CO2', 1)).toBe(1);
+    expect(m([{ text: 'Area = r^2', alt: [], marks: 2 }], 'area = r²')).toBe(2);
+    expect(m([{ text: 'x^4', alt: [], marks: 2 }], 'x⁴')).toBe(2);
+  });
+  test('pi, square roots, fractions, degrees and comparison signs', () => {
+    expect(m([{ text: 'A = pi r^2', alt: [], marks: 2 }], 'A = πr²')).toBe(2);
+    expect(m([{ text: 'sqrt(16) = 4', alt: [], marks: 2 }], '√16 = 4')).toBe(2);
+    expect(m([{ text: 'sqrt(16) = 4', alt: [], marks: 2 }], '√(16) = 4')).toBe(2);
+    expect(m([{ text: 'The answer is 0.5', alt: [], marks: 2 }], 'The answer is ½')).toBe(2);
+    expect(m([{ text: 'The answer is 1.5', alt: [], marks: 2 }], 'The answer is 1½')).toBe(2);
+    expect(m([{ text: 'Angle = 90 degrees', alt: [], marks: 2 }], 'Angle = 90°')).toBe(2);
+    expect(m([{ text: 'x >= 3', alt: [], marks: 2 }], 'x ≥ 3')).toBe(2);
+  });
+  test('symbols never turn a wrong answer into a right one', () => {
+    expect(m([{ text: 'The answer is 0.5', alt: [], marks: 2 }], 'The answer is ¼')).toBe(0);
+    expect(m([{ text: 'Water is H2O', alt: [], marks: 1 }], 'water is H₃O', 1)).toBe(0);
+    expect(m([{ text: 'sqrt(16) = 4', alt: [], marks: 2 }], '√25 = 5')).toBe(0);
+  });
+});
+
+// ---- learner typing aids (client helpers, run against a fake DOM) ----
+describe('learner typing aids', () => {
+  const src = clientSrc.slice(clientSrc.indexOf('// ---- Learner: typing aids'), clientSrc.indexOf('// typed answers (short / structured): held as "pending"'));
+  const mk = (store = {}) => {
+    const ta = { disabled: false, value: '', selectionStart: 0, selectionEnd: 0, maxLength: 2000, focus() {}, dispatchEvent() {},
+      setRangeText(t, s, e) { this.value = this.value.slice(0, s) + t + this.value.slice(e); this.selectionStart = this.selectionEnd = s + t.length; } };
+    const document = { getElementById: id => id === 'qzTa' ? ta : null, execCommand: () => false };
+    const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; }, get length() { return Object.keys(store).length; }, key: i => Object.keys(store)[i] || null };
+    const g = new Function('document', 'localStorage', 'Event', 'qzEsc', 'qzType', src + '; return { qzToolsFor, qzToolbarHtml, qzTaAttrs, qzCounterHtml, qzInsert, qzDraftGet, qzDraftSet, qzDraftClear };')(
+      document, localStorage, function Event() {}, s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), q => (q.type === 'short' || q.type === 'structured') ? q.type : 'mcq');
+    return { g, ta, store };
+  };
+  test('toolbar is chosen by subject and quiz type', () => {
+    const { g } = mk();
+    expect(g.qzToolsFor({ subject: 'Mathematics', type: 'short' })).toContain('√');
+    expect(g.qzToolsFor({ subject: 'Chemistry', type: 'structured' })).toContain('₂');
+    expect(g.qzToolsFor({ subject: 'English', type: 'structured' })).toEqual(['•', '1.']);
+    expect(g.qzToolsFor({ subject: 'English', type: 'short' })).toEqual([]);
+    expect(g.qzToolbarHtml({ id: 'q', subject: 'English', type: 'short' }, 'a', false)).toBe('');
+    expect(g.qzToolbarHtml({ id: 'q', subject: 'Mathematics', type: 'short' }, 'a', true)).toContain('disabled');   // saved answers are locked
+  });
+  test('inserting symbols respects the cursor, the length limit and list numbering', () => {
+    const { g, ta } = mk();
+    ta.value = 'area = r'; ta.selectionStart = ta.selectionEnd = 8; g.qzInsert('q', 'a', '²'); expect(ta.value).toBe('area = r²');
+    ta.value = 'ab'; ta.selectionStart = 0; ta.selectionEnd = 2; g.qzInsert('q', 'a', 'π'); expect(ta.value).toBe('π');   // replaces the selection
+    ta.maxLength = 3; ta.value = 'abc'; ta.selectionStart = ta.selectionEnd = 3; g.qzInsert('q', 'a', '²'); expect(ta.value).toBe('abc');   // never beyond the limit
+    ta.maxLength = 2000; ta.value = ''; ta.selectionStart = ta.selectionEnd = 0; g.qzInsert('q', 'a', '1.'); expect(ta.value).toBe('1. ');
+    ta.value = '1. one'; ta.selectionStart = ta.selectionEnd = 6; g.qzInsert('q', 'a', '1.'); expect(ta.value).toBe('1. one\n2. ');
+    ta.value = 'x'; ta.selectionStart = ta.selectionEnd = 1; g.qzInsert('q', 'a', '•'); expect(ta.value).toBe('x\n• ');
+    ta.disabled = true; ta.value = 'x'; g.qzInsert('q', 'a', '²'); expect(ta.value).toBe('x');   // locked after Save
+  });
+  test('keyboard attributes: no autocorrect for short answers or strict-spelling quizzes, spellcheck for essays', () => {
+    const { g } = mk();
+    expect(g.qzTaAttrs({ type: 'short' })).toContain('autocorrect="off"');
+    expect(g.qzTaAttrs({ type: 'structured', strictTerms: true })).toContain('spellcheck="false"');
+    expect(g.qzTaAttrs({ type: 'structured' })).toContain('spellcheck="true"');
+  });
+  test('counter shows the limit for the quiz type', () => {
+    const { g } = mk();
+    expect(g.qzCounterHtml({ type: 'short' }, 'abc')).toContain('3 / 200');
+    expect(g.qzCounterHtml({ type: 'structured' }, '')).toContain('0 / 2000');
+  });
+  test('drafts are kept per attempt and question, and cleared for the whole attempt', () => {
+    const { g, store } = mk();
+    g.qzDraftSet('A1', 'q1', 'half-written'); g.qzDraftSet('A1', 'q2', 'more'); g.qzDraftSet('A2', 'q1', 'other learner');
+    expect(g.qzDraftGet('A1', 'q1')).toBe('half-written');
+    g.qzDraftSet('A1', 'q2', null); expect(g.qzDraftGet('A1', 'q2')).toBeNull();   // emptied answer drops its draft
+    g.qzDraftClear('A1'); expect(g.qzDraftGet('A1', 'q1')).toBeNull(); expect(g.qzDraftGet('A2', 'q1')).toBe('other learner');
+    expect(Object.keys(store)).toEqual(['masms_qzdraft_A2_q1']);
+  });
+});

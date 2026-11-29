@@ -17,7 +17,8 @@ describe('regressions fixed from the error scan', () => {
   });
   test('no global identifier is used that is never defined (eslint no-undef)', () => {
     const { ESLint } = require('eslint');
-    const globals = Object.fromEntries('window document navigator localStorage sessionStorage console setTimeout clearTimeout setInterval clearInterval fetch alert confirm prompt URL Blob FileReader Image Event CustomEvent MutationObserver NodeFilter requestAnimationFrame cancelAnimationFrame XLSX ExcelJS jspdf html2canvas QRCode location history performance Intl FormData URLSearchParams AbortController crypto btoa atob Notification matchMedia getComputedStyle XMLHttpRequest HTMLElement Element Node DOMParser TextEncoder TextDecoder structuredClone queueMicrotask indexedDB screen print speechSynthesis WebSocket BroadcastChannel ResizeObserver IntersectionObserver CSS File FileList Option aiGenRemark'.split(' ').map(k => [k, 'readonly']));
+    // (the MASMS_* objects are added by the scripts the build injects; module is only read behind `typeof module === 'object'`; the rest are browser APIs)
+    const globals = Object.fromEntries('window document navigator localStorage sessionStorage console setTimeout clearTimeout setInterval clearInterval fetch alert confirm prompt URL Blob FileReader Image Event CustomEvent MutationObserver NodeFilter requestAnimationFrame cancelAnimationFrame XLSX ExcelJS jspdf html2canvas QRCode location history performance Intl FormData URLSearchParams AbortController crypto btoa atob Notification matchMedia getComputedStyle XMLHttpRequest HTMLElement Element Node DOMParser TextEncoder TextDecoder structuredClone queueMicrotask indexedDB screen print speechSynthesis WebSocket BroadcastChannel ResizeObserver IntersectionObserver CSS File FileList Option aiGenRemark Path2D Response DecompressionStream PublicKeyCredential module MASMS_CLOUD MASMS_AGENT MASMS_LOCAL MASMS_LANDING MASMS_DIRTY'.split(' ').map(k => [k, 'readonly']));
     const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals }, rules: { 'no-undef': 'error', 'no-dupe-keys': 'error' } }] });
     return eslint.lintText(scripts.join('\n')).then(([r]) => {
       expect(r.messages.map(m => `${m.line}: ${m.message}`)).toEqual([]);
@@ -41,7 +42,8 @@ describe('clean start: no built-in teachers or learners', () => {
   test('no demo teachers, invoices or learner seed call', () => {
     expect(src).toMatch(/let teachersList = \[\];/);
     expect(src).toMatch(/const invoices = \[\];/);
-    expect(src).not.toMatch(/^seedGrade10Registrations\(\);/m);
+    // (the built-in DEMO SCHOOL starts with sample Grade 10 learners and teachers; a real school starts from emptySchoolDataset())
+    expect(src).toMatch(/function emptySchoolDataset\(\)/);
     expect(src).not.toMatch(/"surname": "(Mwangi|Achieng)"/);
   });
   test('Backup tab has no "Clear teachers & learners" or "Erase ALL data"; Erase ALL is System Developer console only', () => {
@@ -69,18 +71,20 @@ test('Academics landing has only CBC and 8-4-4; the other cards live inside them
   expect(landing).toMatch(/setAcademicsParent\('cbc'\)/);
   expect(landing).toMatch(/setAcademicsParent\('844'\)/);
   expect(landing).not.toMatch(/Calendar|Disciplinary|Lesson Sharing/);
-  expect(fn.slice(fn.indexOf('// Inside CBC'))).toMatch(/sharedCards\(\)/);
+  expect(fn.slice(fn.indexOf('// Inside CBC'))).toMatch(/sharedCards\(isCbc\)/);
 });
 
 test('8-4-4 views offer Form 4 only (no Grade 10-12)', () => {
-  expect(src).toMatch(/academicsParent === '844' \? \["Form 4"\] : academicsParent === 'cbc'/);
+  expect(src).toMatch(/academicsParent === "844"\) \? \["Form 4"\] : CURRICULUM_GRADES/);
   expect(src).toMatch(/function curriculumDesignGrades\(\)/);
   expect(src).toMatch(/curriculumDesignGrades\(\)\.map\(g => opt\(g, curriculumSel\.grade\)\)/);
 });
 
 test('CBC views never list Form 4 in Lesson Sharing', () => {
-  expect(src).toMatch(/academicsParent === 'cbc' \? \["Grade 10","Grade 11","Grade 12"\]/);
-  expect(src).toMatch(/academicsParent === 'cbc' \? CBC_GRADE_OPTIONS/);
+  // Lesson Sharing is now built from the school's own classes (per grade/stream), so the old hard-coded grade lists are gone.
+  // What still guarantees it: CBC's grade list has no Form, and a Grade (not a Form) is given the senior-school subjects, never the 8-4-4 ones.
+  expect(src).toMatch(/const CBC_GRADE_OPTIONS = \["Grade 10","Grade 11","Grade 12"\];/);
+  expect(src).toMatch(/function lsgCatalogForGrade[\s\S]*?\/\^form\/i\.test\(grade\) \? \[\.\.\.EIGHT44_ALL_SUBJECTS\] : \[\.\.\.SENIOR_SCHOOL_SUBJECTS\]/);
 });
 
 describe('plain class list layout', () => {
@@ -110,7 +114,7 @@ describe('staff can log in with their phone number', () => {
   test('login matches a staff phone on its last 9 digits; the password is checked by userPasswordOk (welcome or own)', () => {
     expect(src).toMatch(/function loginPhoneKey\(v\)[\s\S]*slice\(-9\)/);
     expect(src).toMatch(/loginPhoneKey\(staffPhoneForUser\(u\)\) === _phoneKey\)\) &&\s*userPasswordOk\(u, passwordRaw\)/);
-    expect(src).toContain('placeholder="First name or phone number"');
+    expect(src).toContain('placeholder="Username, phone or admission number"');
   });
 });
 

@@ -44,6 +44,7 @@ function sandbox(extra = '') {
     constSrc('BUDGET_EXPENSE_MAP'), fnSrc('budgetActual'),
     'let invoices = []; let invoicesDirty = true;',
     fnSrc('buildPaymentIndex'), 'const sumPaymentAmounts = list => list.reduce((t, p) => t + parseAmountKsh(p.amount), 0);',
+    lineFn('feeItemIsLunch'), lineFn('feeItemActiveForDayscholars'), fnSrc('feeItemBills'),   // which fee items a learner is billed (day scholars only get the active ones)
     fnSrc('studentAccountSummary'), fnSrc('feeTermStartDate'), fnSrc('studentOverdueSince'), fnSrc('refreshInvoices'),
     fnSrc('arrearsOutstandingBucket'), fnSrc('computeFeeArrears'),
     extra,

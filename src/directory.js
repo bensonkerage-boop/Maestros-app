@@ -32,10 +32,18 @@ function buildDirectory(data) {
   return out;
 }
 const dirKey = code => 'dir:' + String(code).toLowerCase();
+// Every full save rebuilds this small directory. Most saves (marks, exam release, attendance...) change nothing in it, so the database
+// write is skipped when it is identical to what this process wrote in the last minute (it is still refreshed at least once a minute).
+const lastDir = new Map();
+const DIR_SKIP_MS = 60000;
+function quickHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return h + ':' + str.length; }
 async function saveDirectory(store, code, data) {
   const d = buildDirectory(data);
   if (!d) return false;
-  await store.saveTx(dirKey(code), { savedAt: new Date().toISOString(), data: d });
+  const key = dirKey(code), h = quickHash(JSON.stringify(d)), prev = lastDir.get(key);
+  if (prev && prev.h === h && Date.now() - prev.at < DIR_SKIP_MS) return true;
+  await store.saveTx(key, { savedAt: new Date().toISOString(), data: d });
+  lastDir.set(key, { h, at: Date.now() });
   return true;
 }
 async function getDirectory(store, code) { const r = await store.getTx(dirKey(code)); return r && r.data ? r.data : null; }

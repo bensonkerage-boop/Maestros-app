@@ -47,8 +47,8 @@ test('a school account\'s cloud token lasts about 180 days; a token older than a
   expect(me.j.token).toBeUndefined();                                    // fresh: nothing to renew
   const c = jwt.decode(staff);
   const platformDays = Math.round((c.exp - c.iat) / 86400);
-  expect(platformDays).toBe(7);                                          // the platform owner's own token is shorter
-  const old = jwt.sign({ sub: c.sub, username: c.username, role: c.role, tenant: c.tenant, platform: c.platform, iat: c.iat - 3 * 86400 }, process.env.JWT_SECRET || 'dev-only-secret', { expiresIn: '7d' });
+  expect(platformDays).toBe(90);                                         // the platform owner's own token is shorter than a school's 180 days (PLATFORM_TOKEN_DAYS)
+  const old = jwt.sign({ sub: c.sub, username: c.username, role: c.role, tenant: c.tenant, platform: c.platform, iat: c.iat - 3 * 86400 }, process.env.JWT_SECRET || 'dev-only-secret', { expiresIn: '90d' });
   const r = await call('GET', '/api/auth/me', null, old);
   expect(r.s).toBe(200); expect(typeof r.j.token).toBe('string');
   expect((await call('GET', '/api/auth/me', null, r.j.token)).s).toBe(200);
