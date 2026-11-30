@@ -11,7 +11,7 @@
      (user removed / school suspended) signs them out at the next check.
    Only active where cloud-sync.js is present (the hosted site and the Android app), not the single-file offline build. */
 (function(){
-  var OFFLINE_LIMIT_MIN = 30, CHECK_MS = 60000, PING_TIMEOUT = 10000, STAMP_KEY = 'masmsOnlineAt', TOKEN_KEY = 'masmsCloudToken';
+  var OFFLINE_LIMIT_MIN = 30, CHECK_MS = 15000, PING_TIMEOUT = 10000, STAMP_KEY = 'masmsOnlineAt', TOKEN_KEY = 'masmsCloudToken';
   var API = (window.MASMS_API_BASE || '') + '/api';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
@@ -214,6 +214,63 @@
     window[name] = fn;
   }
 
+  // ---- No printing or downloading while offline ----
+  // A class list, report, mark sheet or backup is made from data that may be out of date when the server cannot be reached,
+  // so while a signed-in person is offline every print and download is stopped with one message. "Offline" is what the real
+  // server check (check() below, every 15 s and when the connection changes) last found, never navigator.onLine alone.
+  var offlineNow = false, noteT = null;
+  function blocked(){ return active() && signedInStaff() && offlineNow; }
+  function notice(){
+    try{
+      var t = document.getElementById('masmsOfflineNote');
+      if(!t){
+        t = document.createElement('div'); t.id = 'masmsOfflineNote'; t.setAttribute('role', 'alert');
+        t.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#b91c1c;color:#fff;padding:10px 16px;font:600 13px/1.35 Inter,sans-serif;z-index:2147483647;max-width:88vw;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.35);border-radius:8px';
+        t.textContent = 'No internet access. Connect to internet and try again.';
+        document.body.appendChild(t);
+      }
+      t.style.display = 'block';
+      clearTimeout(noteT); noteT = setTimeout(function(){ t.style.display = 'none'; }, 3500);
+    }catch(e){ try{ alert('No internet access. Connect to internet and try again.'); }catch(e2){} }
+  }
+  function isDownloadLink(a){ return !!(a && a.hasAttribute && a.hasAttribute('download')); }
+  function installOfflineGuards(){
+    var origPrint = window.print;
+    window.print = function(){ if(blocked()){ notice(); return; } return origPrint.apply(this, arguments); };
+    window.masmsGuardPrint = function(w){ if(blocked()){ notice(); return; } return w.print(); };   // used by the app's print-frame code
+    var origOpen = window.open;
+    window.open = function(url){
+      var u = String(url == null ? '' : url);
+      if(blocked() && (!u || /^(about:blank|blob:|data:)/i.test(u))){   // the app opens blank/blob windows to print or save documents
+        notice();
+        return { closed: false, focus: function(){}, close: function(){}, print: function(){}, document: { write: function(){}, writeln: function(){}, close: function(){}, open: function(){} } };
+      }
+      return origOpen.apply(window, arguments);
+    };
+    var origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function(){
+      if(blocked() && isDownloadLink(this)){ notice(); return; }
+      return origClick.apply(this, arguments);
+    };
+    var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+    HTMLAnchorElement.prototype.dispatchEvent = function(ev){
+      if(ev && ev.type === 'click' && blocked() && isDownloadLink(this)){ notice(); return true; }
+      return origDispatch.apply(this, arguments);
+    };
+    window.addEventListener('click', function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+      if(a && blocked()){ e.preventDefault(); e.stopImmediatePropagation(); notice(); }
+    }, true);
+    if(navigator.share){
+      var origShare = navigator.share.bind(navigator);
+      navigator.share = function(d){
+        if(blocked() && d && d.files){ notice(); return Promise.resolve(); }
+        return origShare(d);
+      };
+    }
+  }
+  installOfflineGuards();
+
   // ---- "offline" banner while signed in ----
   var bar = null;
   function showBar(on){
@@ -229,9 +286,10 @@
   function signedInStaff(){ try{ return !!isLoggedIn; }catch(e){ return false; } }
 
   function check(){
-    if(!active() || !signedInStaff()) { showBar(false); return; }
+    if(!active() || !signedInStaff()) { offlineNow = false; showBar(false); return; }
     ping().then(function(st){
-      if(!signedInStaff()) return;
+      if(!signedInStaff()){ offlineNow = false; return; }
+      offlineNow = (st !== 'ok' && st !== 'rejected');
       if(st === 'ok'){ stamp(); showBar(false); return; }
       if(st === 'rejected'){
         showBar(false);
@@ -257,7 +315,7 @@
     wrap('fpSignIn');
     setInterval(check, CHECK_MS);
     window.addEventListener('online', check);
-    window.addEventListener('offline', check);
+    window.addEventListener('offline', function(){ offlineNow = true; check(); });
     setTimeout(check, 4000);
   }
   window.MASMS_ONLINE_LOGIN = { ping: ping, gate: gate, check: check, OFFLINE_LIMIT_MIN: OFFLINE_LIMIT_MIN };

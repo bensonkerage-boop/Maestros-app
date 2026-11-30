@@ -128,7 +128,7 @@
     if(!gate){
       gate=document.createElement('div'); gate.setAttribute('role','alert');
       gate.style.cssText='display:none;position:fixed;inset:0;z-index:2147483200;background:rgba(10,20,40,.78);align-items:center;justify-content:center;padding:16px;font-family:Inter,sans-serif';
-      gate.innerHTML='<div style="background:#fff;color:#152c58;border-radius:14px;padding:22px;width:360px;max-width:100%;display:grid;gap:10px;text-align:center"><b style="font-size:17px">Cannot reach the school\'s server</b><div style="font-size:14px;line-height:1.5">Your data lives on the server, not on this phone, so the app waits until the connection is back. Nothing you already saved is lost. It carries on by itself when the server answers.</div><button type="button" class="r" style="padding:9px 14px;border:0;background:#1a1aff;color:#fff;border-radius:8px;cursor:pointer;font:600 13px Inter,sans-serif">Try again now</button></div>';
+      gate.innerHTML='<div style="background:#fff;color:#152c58;border-radius:14px;padding:22px;width:360px;max-width:100%;display:grid;gap:10px;text-align:center"><b style="font-size:17px">No internet access</b><div style="font-size:14px;line-height:1.5">Connect to internet and try again.</div><button type="button" class="r" style="padding:9px 14px;border:0;background:#1a1aff;color:#fff;border-radius:8px;cursor:pointer;font:600 13px Inter,sans-serif">Try again now</button></div>';
       document.body.appendChild(gate);
       gate.querySelector('.r').onclick=function(){ retryNow(); };
     }

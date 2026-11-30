@@ -62,7 +62,7 @@ test('online: the screen shows the SERVER\'s data, not this device\'s older save
 });
 
 const stored = () => localStorage.getItem('masmsLocal:snapshot');
-const gateShown = () => { const g = [...document.querySelectorAll('[role=alert]')].find(e => /Cannot reach the school/.test(e.textContent)); return !!g && g.style.display !== 'none'; };
+const gateShown = () => { const g = [...document.querySelectorAll('[role=alert]')].find(e => /No internet access/.test(e.textContent)); return !!g && g.style.display !== 'none'; };
 
 test('the app waits for the server: the demo screen stays, no stored copy is ever put on screen, and the "cannot reach" screen appears', async () => {
   seedCache(['Old-on-phone']);

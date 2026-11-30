@@ -4554,6 +4554,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     padding:38px 46px 32px;
     box-shadow:0 40px 90px rgba(0,0,0,0.45);
     position:relative;
+    container-type:inline-size;box-sizing:border-box;
   }
   .login-cert-title{
     font-family:'Bernard MT Condensed','Anton','Oswald',var(--font-heading),sans-serif;   /* Bernard MT Condensed where installed (Windows/Office); Anton elsewhere */
@@ -4607,6 +4608,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     transition:filter .15s,transform .15s;
   }
   .lgr-card.lgr-card-wide{flex:1.45 1 0;}
+  .lgr-row.lgr-picked{margin-bottom:18px;}
+  .lgr-row.lgr-picked .lgr-card,.lgr-row.lgr-picked .lgr-card.lgr-card-wide{flex:0 1 auto;width:min(100%,320px);}
   .lgr-card:hover,.lgr-card:focus-visible{filter:brightness(1.12);transform:translateY(-2px);outline:none;}
   .lgr-name{display:block;font-size:13px;font-size:clamp(10px,2.8cqi,18px);}   /* text sizes itself to the card width */
   .lgr-back{background:none;border:0;padding:0;margin:0 0 10px;color:#475569;font-size:13.5px;font-family:inherit;cursor:pointer;}
@@ -4733,7 +4736,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   .login-cert-submit:hover{background:#1414c4;}
   .login-cert-footnote{margin-top:16px;font-size:11.5px;color:#94a3b8;text-align:center;}
-  @media(max-width:420px){ .login-cert-title{font-size:9vw;} }   /* keep MAESTRO-MASMS on one line on small phones */
+  .login-cert-title{font-size:clamp(16px,9.5cqi,44px);}   /* title always fits the card, whatever the phone width or fallback font */
+  @media(max-width:420px){ .login-cert-title{font-size:clamp(16px,9.5cqi,44px);} }   /* keep MAESTRO-MASMS on one line on small phones */
   @media(max-width:560px){
     .login-cert-frame{padding:28px 22px 24px;}
     .login-cert-field{flex-direction:column;align-items:flex-start;gap:6px;}
@@ -6346,19 +6350,26 @@ function chooseLoginRole(key){
   if(!LOGIN_ROLES[key]) return;
   loginRole = key; loginError = "";
   renderLoginPage();
+  try{ var u = document.getElementById('login_username'); if(u) u.focus(); }catch(e){}
 }
 function backToLoginRoles(){
   loginRole = null; loginError = "";
   renderLoginPage();
 }
 function loginRoleChooserHtml(){
-  return `<div class="lgr-intro">Select how you want to log in</div>
-        <div class="lgr-row">
-          <button type="button" class="lgr-card" onclick="chooseLoginRole('sysadmin')"><span class="lgr-name">System Admin</span></button>
-          <button type="button" class="lgr-card lgr-card-wide" onclick="chooseLoginRole('staff')"><span class="lgr-name">School<br>Admin, Teacher &amp; Staff</span></button>
-          <button type="button" class="lgr-card" onclick="chooseLoginRole('learner')"><span class="lgr-name">Student/Parents</span></button>
+  // The three cards stay on the page. Once one is chosen the other two are hidden and the sign-in fields open right under it.
+  const cards = {
+    sysadmin: `<button type="button" class="lgr-card" onclick="CLICK('sysadmin')"><span class="lgr-name">System Admin</span></button>`,
+    staff:    `<button type="button" class="lgr-card lgr-card-wide" onclick="CLICK('staff')"><span class="lgr-name">School<br>Admin, Teacher &amp; Staff</span></button>`,
+    learner:  `<button type="button" class="lgr-card" onclick="CLICK('learner')"><span class="lgr-name">Student/Parents</span></button>`
+  };
+  const keys = loginRole ? [loginRole] : ['sysadmin', 'staff', 'learner'];
+  const row = keys.map(k => cards[k].replace("CLICK('" + k + "')", loginRole ? "backToLoginRoles()" : "chooseLoginRole('" + k + "')")).join('\n          ');
+  return `${loginRole ? '' : '<div class="lgr-intro">Select how you want to log in</div>'}
+        <div class="lgr-row${loginRole ? ' lgr-picked' : ''}">
+          ${row}
         </div>
-        ${loginError ? `<div class="login-error-banner" style="margin-top:18px;"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}`;
+        ${!loginRole && loginError ? `<div class="login-error-banner" style="margin-top:18px;"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}`;
 }
 
 function renderLoginPage(){
@@ -6370,11 +6381,12 @@ function renderLoginPage(){
   root.innerHTML = `
     <div class="login-page">
       ${window.MASMS_LANDING ? `<button type="button" class="login-back" aria-label="Back to home page" title="Back to home page" onclick="MASMS_LANDING.home()"><i class="fa-solid fa-arrow-left"></i><span>Home</span></button>` : ''}
-      <div class="login-cert-frame${_pick ? ' lgr-frame' : ''}">
+      <div class="login-cert-frame lgr-frame">
         <div class="login-cert-title">MAESTRO-MASMS</div>
         <div class="login-cert-rule"></div>
 
-        ${_pick ? loginRoleChooserHtml() : `<form onsubmit="submitLogin(event)">
+        ${loginRoleChooserHtml()}
+        ${_pick ? '' : `<form onsubmit="submitLogin(event)">
           <button type="button" class="lgr-back" onclick="backToLoginRoles()"><i class="fa-solid fa-arrow-left"></i> Back</button>
           <h2 class="lgr-title" id="login_role_title">${_role.title}</h2>
           <div class="login-cert-fields">
@@ -24960,7 +24972,7 @@ function printPlainClassList(d, esc, profile, fontLinks){
   const go = () => {
     if(printed) return; printed = true;
     printPageNumbersIfMultiPage(iframe, d.orientation === 'landscape', 12);
-    try{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }catch(e){ window.print(); }
+    try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
   };
   const ready = (iframe.contentDocument && iframe.contentDocument.fonts && iframe.contentDocument.fonts.ready) || Promise.resolve();
@@ -25080,7 +25092,7 @@ ${profile.watermark ? '<div class="wm"></div>' : ''}
     if(printed) return;
     printed = true;
     printPageNumbersIfMultiPage(iframe, landscape, 14);
-    try{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }catch(e){ window.print(); }
+    try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
   };
   const ready = (iframe.contentDocument && iframe.contentDocument.fonts && iframe.contentDocument.fonts.ready) || Promise.resolve();
@@ -25094,6 +25106,7 @@ ${profile.watermark ? '<div class="wm"></div>' : ''}
 // hidden iframe together with the app's stylesheets, so nothing from the page
 // behind the modal can leak in and repeat (window.print() on the whole app
 // produced several copies).
+window.masmsGuardPrint=window.masmsGuardPrint||function(w){return w.print()};
 function printDocFrame(frameEl){
   const frame = (typeof frameEl === 'string') ? document.querySelector(frameEl) : frameEl;
   if(!frame){ window.print(); return; }
@@ -25129,7 +25142,7 @@ ${styles}
   const go = () => {
     if(printed) return;
     printed = true;
-    try{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }catch(e){ window.print(); }
+    try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
   };
   const ready = (iframe.contentDocument && iframe.contentDocument.fonts && iframe.contentDocument.fonts.ready) || Promise.resolve();
