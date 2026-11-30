@@ -114,7 +114,9 @@ describe('staff can log in with their phone number', () => {
   test('login matches a staff phone on its last 9 digits; the password is checked by userPasswordOk (welcome or own)', () => {
     expect(src).toMatch(/function loginPhoneKey\(v\)[\s\S]*slice\(-9\)/);
     expect(src).toMatch(/loginPhoneKey\(staffPhoneForUser\(u\)\) === _phoneKey\)\) &&\s*userPasswordOk\(u, passwordRaw\)/);
-    expect(src).toContain('placeholder="Username, phone or admission number"');
+    // the user name box hint now depends on the login card chosen (see LOGIN_ROLES); staff are told a phone number works
+    expect(src).toContain('hint: "Phone number or username"');
+    expect(src).toContain('placeholder="${_role.hint}"');
   });
 });
 

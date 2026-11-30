@@ -172,12 +172,15 @@ test('a copy from an earlier version that the server never received is rescued o
   expect(stored()).toBeNull();
 });
 
-test('no cloud sign-in on this device: the saved copy loads straight away as before', async () => {
+test('no cloud sign-in on this device (online-only build): the old saved copy is NOT put on screen and nothing new is written to the phone', async () => {
   seedCache(['Old-on-phone']);
+  const before = stored();
   boot({ token: false });
   await run(10);
-  expect(names()).toEqual(['Old-on-phone']);
-  expect(window.MASMS_LOCAL.held()).toBe(false);
+  expect(names()).not.toContain('Old-on-phone');
+  window.eval("schoolData.A.students.push({name:'Typed'})"); document.body.click();
+  await run(12000);
+  expect(stored()).toBe(before);   // unchanged: no autosave while signed out or before sign-in
 });
 
 test('the offline single-file build (no MASMS_ONLINE_ONLY): the saved copy loads straight away and is still saved on the device', async () => {

@@ -23,8 +23,8 @@ const RUNTIME = `(function(){
   function ss(){try{return window.sessionStorage}catch(e){return null}}
   function ls(){try{return window.localStorage}catch(e){return null}}
   function ok(raw,idleMs){try{var o=JSON.parse(raw||'null');return !!(o&&o.name&&o.role&&(!idleMs||(o.ts&&Date.now()-o.ts<idleMs)))}catch(e){return false}}
-  // same two places keep-session.js saves "who is signed in" (tab copy, and on-device copy with an 8 hour idle limit)
-  function signedIn(){var s=ss(),l=ls();return !!((s&&ok(s.getItem('masmsSession')))||(l&&ok(l.getItem('masmsSessionL'),8*3600*1000)))}
+  // same two places keep-session.js saves "who is signed in" (tab copy, and on-device copy with an 30 minute idle limit)
+  function signedIn(){var s=ss(),l=ls();return !!((s&&ok(s.getItem('masmsSession')))||(l&&ok(l.getItem('masmsSessionL'),30*60*1000)))}
   function seen(v){var s=ss();if(!s)return false;try{if(v===undefined)return s.getItem('masms_landing_seen')==='1';if(v)s.setItem('masms_landing_seen','1');else s.removeItem('masms_landing_seen')}catch(e){}return false}
   function show(){
     if(!loaded){f.srcdoc=window.__MASMS_LANDING_HTML__;loaded=true}

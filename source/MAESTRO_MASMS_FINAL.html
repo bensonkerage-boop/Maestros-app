@@ -4490,12 +4490,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     position:relative;
   }
   .login-cert-title{
-    font-family:'Anton','Oswald',var(--font-heading),sans-serif;
+    font-family:'Bernard MT Condensed','Anton','Oswald',var(--font-heading),sans-serif;   /* Bernard MT Condensed where installed (Windows/Office); Anton elsewhere */
     font-weight:400;
     color:#1c1cf0;
     text-transform:uppercase;
     text-align:center;
-    font-size:clamp(24px,4.4vw,38px);
+    white-space:nowrap;
+    font-size:44px;
     line-height:1.18;
     letter-spacing:0.5px;
     margin:0 0 22px;
@@ -4518,13 +4519,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     background:#eceef0;color:var(--text);
   }
   .login-cert-field input:focus{outline:2px solid var(--blue);outline-offset:1px;background:#fff;}
-  .login-cert-pwwrap{flex:1;display:flex;align-items:stretch;width:100%;min-width:0;}
-  .login-cert-pwwrap input{flex:1;min-width:0;}
+  /* one password field; the show/hide eye sits INSIDE it (right edge), not as a second box beside it */
+  .login-cert-pwwrap{flex:1;display:flex;align-items:stretch;width:100%;min-width:0;position:relative;}
+  .login-cert-pwwrap input{flex:1;min-width:0;padding-right:46px;}
+  .login-cert-pwwrap input::-ms-reveal,.login-cert-pwwrap input::-ms-clear{display:none;}   /* Edge's own eye would double it */
   .login-cert-eye{
-    flex:0 0 auto;width:44px;display:flex;align-items:center;justify-content:center;
-    background:#f3f4f6;border:1px solid #6b7280;border-left:0;border-radius:0;cursor:pointer;color:var(--text);font-size:15px;
+    position:absolute;top:0;right:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center;
+    background:transparent;border:0;border-radius:0;cursor:pointer;color:#475569;font-size:15px;padding:0;
   }
-  .login-cert-eye:hover{background:#e5e7eb;}
+  .login-cert-eye:hover{color:var(--text);}
+  .login-cert-eye:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;}
+  /* login role cards (three blue buttons) and the "Login as ..." heading */
+  .login-cert-frame.lgr-frame{background:#fbe4d5;}
+  .lgr-intro{text-align:center;color:#475569;font-size:14px;margin:0 0 20px;}
+  .lgr-row{container-type:inline-size;display:flex;justify-content:center;align-items:stretch;gap:5%;}
+  .lgr-card{
+    flex:1 1 0;min-width:0;min-height:64px;padding:10px 6px;
+    background:#4472c4;border:1px solid #2f528f;border-radius:0;color:#fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-family:inherit;text-transform:uppercase;line-height:1.35;
+    transition:filter .15s,transform .15s;
+  }
+  .lgr-card.lgr-card-wide{flex:1.45 1 0;}
+  .lgr-card:hover,.lgr-card:focus-visible{filter:brightness(1.12);transform:translateY(-2px);outline:none;}
+  .lgr-name{display:block;font-size:13px;font-size:clamp(10px,2.8cqi,18px);}   /* text sizes itself to the card width */
+  .lgr-back{background:none;border:0;padding:0;margin:0 0 10px;color:#475569;font-size:13.5px;font-family:inherit;cursor:pointer;}
+  .lgr-back:hover{color:var(--text);text-decoration:underline;}
+  .lgr-title{margin:0 0 18px;text-align:center;color:#1c1cf0;font-size:clamp(16px,4.2vw,21px);font-weight:800;font-family:var(--font-heading);}
+  @media(max-width:560px){
+    .lgr-row{flex-direction:column;gap:12px;}
+    .lgr-card,.lgr-card.lgr-card-wide{flex:none;width:100%;}
+    .lgr-name{font-size:14px;font-size:clamp(12px,6.5cqi,18px);}
+  }
   .login-cert-forgot-row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 20px;}
   .login-cert-remember{
     display:flex;align-items:center;gap:6px;
@@ -4641,6 +4667,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   .login-cert-submit:hover{background:#1414c4;}
   .login-cert-footnote{margin-top:16px;font-size:11.5px;color:#94a3b8;text-align:center;}
+  @media(max-width:420px){ .login-cert-title{font-size:9vw;} }   /* keep MAESTRO-MASMS on one line on small phones */
   @media(max-width:560px){
     .login-cert-frame{padding:28px 22px 24px;}
     .login-cert-field{flex-direction:column;align-items:flex-start;gap:6px;}
@@ -5448,6 +5475,17 @@ html.is-mobile .app-footer{display:none;}
 @media(max-width:1180px){.hm-stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:900px){.hm-charts{grid-template-columns:1fr;}}
 @media(max-width:520px){.hm-stats{grid-template-columns:1fr;} .hm-val{font-size:24px;}}
+/* ---- Dashboard text: Arial Narrow, titles on ONE line on phones ----
+   Arial Narrow is an Office font (Windows/Mac); on Android and elsewhere the closest narrow system font is used (Roboto Condensed, Liberation Sans Narrow...),
+   so the text stays narrow everywhere. Icons (Font Awesome) are left alone. */
+.dash-narrow{--dash-font:"Arial Narrow","Arial Nova Condensed","Helvetica Neue Condensed","Roboto Condensed","sans-serif-condensed","Liberation Sans Narrow","Nimbus Sans Narrow",Arial,sans-serif;font-family:var(--dash-font);font-stretch:condensed;}
+.dash-narrow :is(h1,h2,h3,h4,h5,h6,p,span,div,a,b,strong,small,label,li,td,th,button,input,select,textarea,text,tspan):not([class*="fa-"]){font-family:var(--dash-font) !important;}
+@media(max-width:700px){
+  .dash-narrow :is(h1,h2,h3,h4,.hm-label,.hm-val,.hm-delta,.hm-link,.dash2-title,.dash2-sub,.dash2-fee-label,.dash2-fee-val,.dash2-fee-note,.dash2-event-title,.dash2-an-tile-label,.hm-legend-row .nm){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dash-narrow :is(.hm-card-head,.panel-header) > h3{flex:1 1 0;min-width:0;}
+}
+html.is-mobile .dash-narrow :is(h1,h2,h3,h4,.hm-label,.hm-val,.hm-delta,.hm-link,.dash2-title,.dash2-sub,.dash2-fee-label,.dash2-fee-val,.dash2-fee-note,.dash2-event-title,.dash2-an-tile-label,.hm-legend-row .nm){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html.is-mobile .dash-narrow :is(.hm-card-head,.panel-header) > h3{flex:1 1 0;min-width:0;}
 /* dark mode: the page is colour-inverted, so the dark frame is pre-inverted to stay navy */
 html[data-theme="dark"]:not(.is-mobile) .app-wrap{background:#f7f9ff;}
 html[data-theme="dark"]:not(.is-mobile) .app{background:#f1f2f6;}
@@ -5774,6 +5812,9 @@ function setLang(v){ currentLang = v; render(); }
 // both case-insensitive. e.g. "John Doe" -> john / doe, or 0712345678 / doe
 let isLoggedIn = false;
 let loginError = "";
+// Login role cards: the sign-in page first asks who is signing in. null = the three cards are showing;
+// "sysadmin" | "staff" | "learner" = the form for that card. Cleared on logout and once a sign-in succeeds.
+let loginRole = null;
 let currentUserRole = "Administrator";
 let isPortalSession = false; // true when the logged-in party is a parent/student, not staff
 let currentPortalStudentAdm = null; // admission number of the student a portal session belongs to
@@ -5924,22 +5965,66 @@ function fpIconClick(){
   else setTimeout(run, 400);
 })();
 
+// ---- Login role cards ----------------------------------------------------------
+// The sign-in page opens on three cards (System Admin / School Admin, Teacher & Staff / Student-Parents). The card picked
+// sets the heading ("Login as ...") and the hint in the user name box, and the account that signs in must belong to that
+// card: System Developer and Sales Agents are "sysadmin", learners and parents are "learner", every school user is "staff".
+const LOGIN_ROLES = {
+  sysadmin: { who: "SYSTEM ADMIN", title: "Login as SYSTEM ADMIN", hint: "Username" },
+  staff:    { who: "SCHOOL ADMIN, TEACHER & STAFF", title: "Login as SCHOOL ADMIN, TEACHER & STAFF", hint: "Phone number or username" },
+  learner:  { who: "STUDENT/PARENTS", title: "Login as STUDENT/PARENTS", hint: "Admission number or guardian's phone" }
+};
+function loginRoleKind(role){
+  return (role === "System Developer" || role === "Sales Agent") ? "sysadmin" : (role === "Parent/Student" ? "learner" : "staff");
+}
+// true = this account does not belong to the chosen card, so the sign-in is stopped (nothing is opened).
+// keep = false clears the choice once the sign-in is allowed, so a later switch inside the app is never blocked.
+function loginRoleGate(kind, keep){
+  if(!loginRole || loginRole === kind){ if(!keep) loginRole = null; return false; }
+  loginError = "These details belong to the " + LOGIN_ROLES[kind].who + " login. Tap Back and choose that card to sign in.";
+  pwChangePending = false;
+  renderLoginPage();
+  return true;
+}
+function chooseLoginRole(key){
+  if(!LOGIN_ROLES[key]) return;
+  loginRole = key; loginError = "";
+  renderLoginPage();
+}
+function backToLoginRoles(){
+  loginRole = null; loginError = "";
+  renderLoginPage();
+}
+function loginRoleChooserHtml(){
+  return `<div class="lgr-intro">Select how you want to log in</div>
+        <div class="lgr-row">
+          <button type="button" class="lgr-card" onclick="chooseLoginRole('sysadmin')"><span class="lgr-name">System Admin</span></button>
+          <button type="button" class="lgr-card lgr-card-wide" onclick="chooseLoginRole('staff')"><span class="lgr-name">School<br>Admin, Teacher &amp; Staff</span></button>
+          <button type="button" class="lgr-card" onclick="chooseLoginRole('learner')"><span class="lgr-name">Student/Parents</span></button>
+        </div>
+        ${loginError ? `<div class="login-error-banner" style="margin-top:18px;"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}`;
+}
+
 function renderLoginPage(){
   const root = document.getElementById('loginPageRoot');
   if(!root) return;
   if(isLoggedIn){ root.innerHTML = ""; return; }
+  const _pick = !loginRole;
+  const _role = LOGIN_ROLES[loginRole] || null;
   root.innerHTML = `
     <div class="login-page">
       ${window.MASMS_LANDING ? `<button type="button" class="login-back" aria-label="Back to home page" title="Back to home page" onclick="MASMS_LANDING.home()"><i class="fa-solid fa-arrow-left"></i><span>Home</span></button>` : ''}
-      <div class="login-cert-frame">
-        <div class="login-cert-title">Maestro Advanced School<br>Management System</div>
+      <div class="login-cert-frame${_pick ? ' lgr-frame' : ''}">
+        <div class="login-cert-title">MAESTRO-MASMS</div>
         <div class="login-cert-rule"></div>
 
-        <form onsubmit="submitLogin(event)">
+        ${_pick ? loginRoleChooserHtml() : `<form onsubmit="submitLogin(event)">
+          <button type="button" class="lgr-back" onclick="backToLoginRoles()"><i class="fa-solid fa-arrow-left"></i> Back</button>
+          <h2 class="lgr-title" id="login_role_title">${_role.title}</h2>
           <div class="login-cert-fields">
             <div class="login-cert-field">
               <label for="login_username">User Name:</label>
-              <input id="login_username" type="text" placeholder="Username, phone or admission number" autocomplete="username">
+              <input id="login_username" type="text" placeholder="${_role.hint}" autocomplete="username">
             </div>
             <div class="login-cert-field">
               <label for="login_password">Password:</label>
@@ -5966,7 +6051,7 @@ function renderLoginPage(){
             New here?
             <button type="button" class="login-cert-signup" disabled aria-disabled="true">Sign Up</button>
           </div>
-        </form>
+        </form>`}
         <div class="login-cert-footnote">© MASMS 2026</div>
       </div>
     </div>
@@ -6295,6 +6380,7 @@ function teacherWelcomeCandidate(usernameRaw, passwordRaw){
   return { name, email: t.email || String(t.phone || "").replace(/\s+/g, ""), role: teacherHasSuperAdminResponsibility(name) ? "Super Admin" : "Teacher", status: "Active" };
 }
 function completeStaffLogin(u){
+  if(loginRoleGate(loginRoleKind(u.role))) return;   // the account must belong to the login card that was chosen
   isLoggedIn = true;
   isPortalSession = false;
   currentPortalStudentAdm = null;
@@ -6321,6 +6407,7 @@ function closeForcedPasswordChange(){
 }
 // opts (learner / parent portal): { portal:true, onSave(pw) -> Promise<{ok,error}>, what:'default' }. The card is the same one teachers see.
 function openForcedPasswordChange(user, loginName, opts){
+  if(loginRoleGate((opts && opts.portal) ? "learner" : loginRoleKind(user && user.role), true)) return;   // wrong card: no password change either
   closeForcedPasswordChange();
   pwChangePending = true;
   opts = opts || {};
@@ -6634,6 +6721,7 @@ function staffPhoneForUser(u){
 // Platform-level System Developer sign-in (password or fingerprint). The
 // fingerprint note is only ever written after a successful password login.
 function completeSysDevLogin(){
+  if(loginRoleGate("sysadmin")) return;
   const sysDevUser = systemUsers.find(u => u.role === "System Developer") || { name: "System Developer", role: "System Developer" };
   isLoggedIn = true;
   isPortalSession = false;
@@ -6715,6 +6803,7 @@ function submitLoginCore0(e){
   if(!prStaffCloudIn() && usernameRaw && passwordRaw && typeof fetch === 'function'){
     prLogin(usernameRaw, passwordRaw).then(r => {
       if(r && r.ok){
+        if(loginRoleGate("learner", true)) return;   // a learner/parent account on the wrong card: stop before the server session starts
         const go = () => { prBegin(r.data); const stu = studentByAdmissionNumber(String(r.data.student.admissionNumber).trim()); if(stu){ portalSessionStart(stu, usernameRaw.toLowerCase(), digitsOnly(usernameRaw)); return true; } return false; };
         if(r.data.mustChange){ portalForcePassword(r.data.student, r.data.who, usernameRaw, pw => prSetPassword(r.data.token, pw).then(x => { if(x.ok) go(); return x; })); return; }
         if(go()) return;
@@ -6727,6 +6816,7 @@ function submitLoginCore0(e){
   loginLearnerLocal(usernameRaw);
 }
 function portalSessionStart(matchedStudent, admKey, phoneDigits){
+  if(loginRoleGate("learner")) return;
   isLoggedIn = true;
   isPortalSession = true;
   currentPortalStudentAdm = matchedStudent.admissionNumber;
@@ -6785,7 +6875,7 @@ function logout(){
   currentPortalStudentAdm = null;
   portalQuiz = null; try{ qzStopTimer(); }catch(_e){}
   myPhoneKey = ""; myPortalOpen = false; schoolDropdownOpen = false;
-  loginError = "";
+  loginError = ""; loginRole = null;   // back to the three login cards
   document.getElementById('appWrap').style.display = "none";
   document.getElementById('portalAppRoot').style.display = "none"; document.body.classList.remove('portal-session'); portalScreenSecure(false);
   renderLoginPage();
@@ -60321,7 +60411,7 @@ function renderMedicalAlerts(){
 
 function renderPage(){
   if(currentUserRole === "Sales Agent" && !canAccessModule(active)) active = "dashboard";   // a Sales Agent only ever sees the Dashboard and My Schools
-  if(active === "dashboard") return teacherProfileBanner() + renderDashboard();
+  if(active === "dashboard") return `<div class="dash-narrow">${teacherProfileBanner() + renderDashboard()}</div>`;   // dash-narrow: Arial Narrow text, one-line titles on phones
   let body;
   switch(active){
     case "academics": body = renderAcademicsPage(); break;
@@ -63693,6 +63783,39 @@ if(isLoggedIn){
   ["openTtSubjectLessons","closeTtSubjectLessons","openTtClassLessons","closeTtClassLessons","openTtTeacherLessons","closeTtTeacherLessons","openStreamSubjects","closeStreamSubjects","setTimetableView"].forEach(function(n){
     var f=window[n]; if(typeof f!=="function") return;
     window[n]=function(){ window.__noScrollRestore=true; return f.apply(this,arguments); };
+  });
+})();
+</script>
+<script>
+/* Dashboard auto-fit (phones): a title or figure that is too long for its box gets a smaller font until it fits on ONE line (never below 9px).
+   Runs after every page draw and on resize; on wide screens it puts the original sizes back. */
+(function(){
+  var SEL = '.dash-narrow :is(h1,h2,h3,h4,.hm-label,.hm-val,.hm-delta,.hm-link,.dash2-title,.dash2-sub,.dash2-fee-label,.dash2-fee-val,.dash2-fee-note,.dash2-event-title,.dash2-an-tile-label,.hm-legend-row .nm)';
+  var MIN = 9, timer = 0;
+  function phone(){ return window.innerWidth <= 700 || document.documentElement.classList.contains('is-mobile'); }
+  function fitOne(el, on){
+    if(el.dataset.fitOrig === undefined) el.dataset.fitOrig = el.style.fontSize || '';
+    el.style.fontSize = el.dataset.fitOrig;                       // start from the original size every time
+    if(!on || el.clientWidth === 0) return;
+    if(el.scrollWidth <= el.clientWidth + 1) return;
+    var fs = parseFloat(getComputedStyle(el).fontSize) || 14;
+    while(fs > MIN && el.scrollWidth > el.clientWidth + 1){ fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  }
+  function run(){
+    timer = 0;
+    var els; try{ els = document.querySelectorAll(SEL); }catch(e){ return; }
+    var on = phone();
+    for(var i = 0; i < els.length; i++){ try{ fitOne(els[i], on); }catch(e){} }
+  }
+  function soon(){ if(!timer) timer = setTimeout(run, 60); }
+  window.dashFitNow = run;
+  window.addEventListener('resize', soon);
+  window.addEventListener('orientationchange', soon);
+  document.addEventListener('DOMContentLoaded', function(){
+    var c = document.getElementById('content');
+    if(c && window.MutationObserver) new MutationObserver(soon).observe(c, { childList:true, subtree:true });
+    soon();
+    try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(soon); }catch(e){}
   });
 })();
 </script>

@@ -39,6 +39,10 @@ test('the app shows the teacher\'s card to learners/parents, the sign-in card is
   const app = fs.readFileSync(path.join(__dirname, '..', 'source', 'MAESTRO_MASMS_FINAL.html'), 'utf8');
   expect(app).toMatch(/portalForcePassword\(r\.data\.student, r\.data\.who/);
   expect(app).toContain('openForcedPasswordChange(user, loginName, { portal:true, onSave })');
-  expect(app).toContain('Maestro Advanced School<br>Management System');
-  expect(app).not.toMatch(/login-cert-role|Portal Sign In|LOGIN_ROLES/);
+  expect(app).toContain('<div class="login-cert-title">MAESTRO-MASMS</div>');
+  expect(app).not.toMatch(/login-cert-role|Portal Sign In/);
+  // the sign-in page opens on three login cards; the card chosen sets the "Login as ..." heading
+  expect(app).toContain('Login as SYSTEM ADMIN');
+  expect(app).toContain('Login as SCHOOL ADMIN, TEACHER & STAFF');
+  expect(app).toContain('Login as STUDENT/PARENTS');
 });

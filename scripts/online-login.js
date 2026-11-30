@@ -6,12 +6,12 @@
    - Once signed in, the person keeps working even if the signal drops. Marks and everything else are saved on the
      phone and uploaded automatically (cloud-sync.js) when the connection returns, so a DOS elsewhere sees them.
    - Every minute the app checks in with the server. A successful check renews the session. If the phone stays
-     offline for more than OFFLINE_LIMIT_HOURS the person is signed out and must connect to sign in again; their
+     offline for more than OFFLINE_LIMIT_MIN the person is signed out and must connect to sign in again; their
      saved work stays on the phone and is uploaded the next time it is online. A rejected cloud sign-in
      (user removed / school suspended) signs them out at the next check.
    Only active where cloud-sync.js is present (the hosted site and the Android app), not the single-file offline build. */
 (function(){
-  var OFFLINE_LIMIT_HOURS = 12, CHECK_MS = 60000, PING_TIMEOUT = 10000, STAMP_KEY = 'masmsOnlineAt', TOKEN_KEY = 'masmsCloudToken';
+  var OFFLINE_LIMIT_MIN = 30, CHECK_MS = 60000, PING_TIMEOUT = 10000, STAMP_KEY = 'masmsOnlineAt', TOKEN_KEY = 'masmsCloudToken';
   var API = (window.MASMS_API_BASE || '') + '/api';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
@@ -220,7 +220,7 @@
     if(!bar){
       bar = document.createElement('div');
       bar.style.cssText = 'display:none;position:fixed;left:0;right:0;top:0;z-index:2147482000;background:#b45309;color:#fff;padding:6px 12px;font:600 12.5px Inter,sans-serif;text-align:center';
-      bar.textContent = 'You are offline. Your work is saved on this phone and uploads automatically when you reconnect. Reconnect within ' + OFFLINE_LIMIT_HOURS + ' hours to stay signed in.';
+      bar.textContent = 'You are offline. Your work is saved on this phone and uploads automatically when you reconnect. Reconnect within ' + OFFLINE_LIMIT_MIN + ' minutes to stay signed in.';
       document.body.appendChild(bar);
     }
     bar.style.display = on ? 'block' : 'none';
@@ -242,11 +242,11 @@
       showBar(true);   // offline: keep working, saved locally
       var last = parseInt(lsGet(STAMP_KEY) || '0', 10);
       if(!last){ stamp(); return; }
-      if(Date.now() - last > OFFLINE_LIMIT_HOURS * 3600 * 1000){
+      if(Date.now() - last > OFFLINE_LIMIT_MIN * 60 * 1000){
         try{ if(window.MASMS_LOCAL) MASMS_LOCAL.saveNow(); }catch(e){}   // make sure everything entered is on the phone
         showBar(false);
         try{ logout(); }catch(e){}
-        say('You were offline for more than ' + OFFLINE_LIMIT_HOURS + ' hours, so you were signed out. Your saved work will upload when you reconnect. Connect to the internet to sign in again.');
+        say('You were offline for more than ' + OFFLINE_LIMIT_MIN + ' minutes, so you were signed out. Your saved work will upload when you reconnect. Connect to the internet to sign in again.');
       }
     });
   }
@@ -260,7 +260,7 @@
     window.addEventListener('offline', check);
     setTimeout(check, 4000);
   }
-  window.MASMS_ONLINE_LOGIN = { ping: ping, gate: gate, check: check, OFFLINE_LIMIT_HOURS: OFFLINE_LIMIT_HOURS };
+  window.MASMS_ONLINE_LOGIN = { ping: ping, gate: gate, check: check, OFFLINE_LIMIT_MIN: OFFLINE_LIMIT_MIN };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
   else setTimeout(init, 0);
 })();

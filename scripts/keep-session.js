@@ -2,19 +2,19 @@
    login page because "logged in" only lived in memory. This remembers WHO is signed in and WHICH page
    they are on, and restores both once the on-device data has loaded. Two layers:
    - sessionStorage: survives a refresh of the tab/app window.
-   - localStorage (with an idle limit, IDLE_HOURS): survives closing and reopening the Android app / installed
-     web app, e.g. after switching to another app and Android unloading this one. After IDLE_HOURS with no use
+   - localStorage (with an idle limit, IDLE_MIN): survives closing and reopening the Android app / installed
+     web app, e.g. after switching to another app and Android unloading this one. After IDLE_MIN minutes with no use
      the person has to log in again.
    No password is stored. Logging out clears both. */
 (function(){
-  var KEY='masmsSession', LKEY='masmsSessionL', IDLE_HOURS=8, hideEl=null, armed=false, lastWritten='', lastAct=Date.now(), lastStamp=0, loggedOutElsewhere=false;
+  var KEY='masmsSession', LKEY='masmsSessionL', IDLE_MIN=30, hideEl=null, armed=false, lastWritten='', lastAct=Date.now(), lastStamp=0, loggedOutElsewhere=false;
   function ls(){ try{ return window.localStorage; }catch(e){ return null; } }
   function ss(){ try{ return window.sessionStorage; }catch(e){ return null; } }
   function parse(raw){ try{ var o=JSON.parse(raw||'null'); return o&&o.name&&o.role?o:null; }catch(e){ return null; } }
   function read(){
     var s=ss(), o=s?parse(s.getItem(KEY)):null; if(o) return o;
     var l=ls(); o=l?parse(l.getItem(LKEY)):null;
-    if(o && o.ts && (Date.now()-o.ts) < IDLE_HOURS*3600*1000) return o;
+    if(o && o.ts && (Date.now()-o.ts) < IDLE_MIN*60*1000) return o;
     if(o && l) try{ l.removeItem(LKEY); }catch(e){}   // too old: forget it
     return null;
   }

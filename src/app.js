@@ -65,8 +65,15 @@ async function registry(s) {
   if (registryCache && Date.now() - registryCache.at < LIVE_MS) return registryCache.v;
   const names = new Map(); names.codes = new Map(); let found = false;   // names: name -> status; names.codes: cloudCode -> status (a renamed school keeps its code)
   const owners = new Set((await s.listUsers()).filter(u => u.platform).map(u => u.tenant));
+  // With more than one platform-owner space, the registry saved MOST RECENTLY must win (oldest first, newest last), so an owner device that
+  // still holds an old copy can never override a newer one just because of the order the spaces happen to be listed in.
+  const dirs = [];
   for (const code of owners) {
-    const d = await getDirectory(s, code).catch(() => null);
+    const rec = await s.getTx('dir:' + String(code).toLowerCase()).catch(() => null);
+    if (rec && rec.data) dirs.push({ d: rec.data, at: Date.parse(rec.savedAt) || 0 });
+  }
+  dirs.sort((a, b) => a.at - b.at);
+  for (const { d } of dirs) {
     const list = d && d.platform && Array.isArray(d.platform.sdSchools) ? d.platform.sdSchools : null;
     if (!list || !list.length) continue;   // an empty or missing list means the registry has not been set up here, never "nobody is registered" (that would lock every school out)
     found = true;
@@ -132,7 +139,11 @@ const auth = async (req, res, next) => {
 };
 const adminOnly = (req, res, next) => (req.user.role === 'admin' || req.user.platform ? next() : res.status(403).json({ error: 'Only an admin can do this' }));
 const platformOnly = (req, res, next) => (req.user.platform ? next() : res.status(403).json({ error: 'Only the platform administrator can do this' }));
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: Number(process.env.AUTH_RATE_LIMIT) || 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts, try again later' } });
+// Only FAILED attempts count, and per network address AND username: a school's shared Wi-Fi or a mobile carrier's shared address (many phones
+// behind one address) can never lock everybody out, however many people sign in at once. Guessing one account's password is still capped.
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: Number(process.env.AUTH_RATE_LIMIT) || 20, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => rateLimit.ipKeyGenerator(req.ip) + '|' + String((req.body && typeof req.body.username === 'string' && req.body.username) || '').toLowerCase().slice(0, 60),
+  message: { error: 'Too many attempts, try again later' } });
 const USERNAME_OK = /^[a-z0-9._@+-]{3,60}$/;
 const userInfo = async (u, s) => { const code = tenantOf(u), t = await s.getTenant(code); return { username: u.username, role: u.role, tenant: code, tenantName: t ? t.name : code, platform: platformOf(u) }; };
 const slug = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);

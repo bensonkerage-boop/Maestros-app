@@ -34,7 +34,9 @@
   var dataP=new Promise(function(r){ resolveData=r; });
   function settle(){ if(!settled){ settled=true; resolveData(); } }
   function hasToken(){ try{ return !!localStorage.getItem('masmsCloudToken'); }catch(e){ return false; } }
-  function deferApply(){ return !!window.MASMS_ONLINE_ONLY&&hasToken(); }
+  // Server-only no longer depends on a sign-in token: on the hosted site and the Android app the device must never keep school data, so signing
+  // out, an expired token (401) or a first start before sign-in cannot switch autosave back on and write the school's data to the phone.
+  function deferApply(){ return !!window.MASMS_ONLINE_ONLY; }
   // SERVER-ONLY: on the hosted site and the Android app, once signed in to the school's server, this device keeps NO copy of the school's data.
   // Nothing is written here (no autosave, no write-after-confirm, none when the app is hidden or closed), the server is the single source of
   // truth and always wins, and when it cannot be reached the app stops and waits instead of working from a copy (see cloud-sync.js).
