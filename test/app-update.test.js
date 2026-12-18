@@ -26,16 +26,41 @@ test('script parses and exposes MASMS_UPDATE', () => {
   const { win } = boot({ plugins: {} }); expect(typeof win.MASMS_UPDATE.check).toBe('function');
 });
 
-test('Play install: offers a flexible update, and urgent updates run the immediate flow after saving', async () => {
-  let immediate = 0;
-  const AU = { getAppUpdateInfo: async () => ({ updateAvailability: 2, flexibleUpdateAllowed: true, immediateUpdateAllowed: true, availableVersionCode: '9', updatePriority: 0 }), startFlexibleUpdate: async () => ({ code: 0 }), performImmediateUpdate: async () => { immediate++; }, addListener() {} };
+test('Play install: a normal update starts by itself (saved first, no banner); urgent updates run the immediate flow', async () => {
+  let immediate = 0, flexible = 0;
+  const AU = { getAppUpdateInfo: async () => ({ updateAvailability: 2, flexibleUpdateAllowed: true, immediateUpdateAllowed: true, availableVersionCode: '9', updatePriority: 0 }), startFlexibleUpdate: async () => { flexible++; return { code: 0 }; }, performImmediateUpdate: async () => { immediate++; }, addListener() {} };
   let t = boot({ plugins: { AppUpdate: AU } });
-  await t.win.MASMS_UPDATE.check();
-  expect(t.body.children.length).toBe(0);   // no bottom card any more
+  await t.win.MASMS_UPDATE.check(); await new Promise(r => setTimeout(r, 10));
+  expect(t.body.children.length).toBe(0);   // no banner: it is applied silently
+  expect(flexible).toBe(1); expect(immediate).toBe(0); expect(t.calls).toContainEqual(['saved']);
   AU.getAppUpdateInfo = async () => ({ updateAvailability: 2, flexibleUpdateAllowed: true, immediateUpdateAllowed: true, availableVersionCode: '9', updatePriority: 5 });
   t = boot({ plugins: { AppUpdate: AU } });
   await t.win.MASMS_UPDATE.check(); await new Promise(r => setTimeout(r, 10));
   expect(immediate).toBe(1); expect(t.calls).toContainEqual(['saved']);
+});
+
+test('Play install: "No thanks" in Google\'s dialog pauses asking for 24 hours', async () => {
+  let flexible = 0;
+  const AU = { getAppUpdateInfo: async () => ({ updateAvailability: 2, flexibleUpdateAllowed: true, availableVersionCode: '9', updatePriority: 0 }), startFlexibleUpdate: async () => { flexible++; return { code: 1 }; }, addListener() {} };
+  const t = boot({ plugins: { AppUpdate: AU } });
+  await t.win.MASMS_UPDATE.check(); await new Promise(r => setTimeout(r, 10));
+  expect(flexible).toBe(1); expect(t.store.masmsUpdateSnooze).toContain('"v":"9"');
+  await t.win.MASMS_UPDATE.check(); await new Promise(r => setTimeout(r, 10));   // same version while snoozed: not asked again
+  expect(flexible).toBe(1);
+});
+
+test('Play install: a finished download is installed by itself (saved first, no banner)', async () => {
+  let completed = 0, listener = null;
+  const AU = { getAppUpdateInfo: async () => ({ updateAvailability: 3, installStatus: 2 }), completeFlexibleUpdate: async () => { completed++; }, addListener: (n, f) => { listener = f; } };
+  const t = boot({ plugins: { AppUpdate: AU } });
+  await t.win.MASMS_UPDATE.check();
+  listener({ installStatus: 11 }); await new Promise(r => setTimeout(r, 10));
+  expect(completed).toBe(1); expect(t.calls).toContainEqual(['saved']); expect(t.body.children.length).toBe(0);
+  // a download that finished while the app was in the background is found on the next check
+  const AU2 = { getAppUpdateInfo: async () => ({ updateAvailability: 3, installStatus: 11 }), completeFlexibleUpdate: async () => { completed++; }, addListener() {} };
+  const t2 = boot({ plugins: { AppUpdate: AU2 } });
+  await t2.win.MASMS_UPDATE.check(); await new Promise(r => setTimeout(r, 10));
+  expect(completed).toBe(2);
 });
 
 test('Play says up to date: no banner', async () => {

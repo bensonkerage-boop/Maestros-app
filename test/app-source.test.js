@@ -116,7 +116,7 @@ describe('staff can log in with their phone number', () => {
     expect(src).toMatch(/loginPhoneKey\(staffPhoneForUser\(u\)\) === _phoneKey\)\) &&\s*userPasswordOk\(u, passwordRaw\)/);
     // the user name box hint now depends on the login card chosen (see LOGIN_ROLES); staff are told a phone number works
     expect(src).toContain('hint: "Phone number or username"');
-    expect(src).toContain('placeholder="${_role.hint}"');
+    expect(src).toContain('placeholder="${_ui.hint}"');
   });
 });
 

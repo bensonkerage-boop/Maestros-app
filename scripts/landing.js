@@ -41,7 +41,7 @@ const RUNTIME = `(function(){
   if(!(seen()||/(^|[#&])app$/.test(location.hash)||signedIn())) show();
   window.addEventListener('message',function(e){
     if(e.source!==f.contentWindow||e.data!=='masms-login')return;
-    seen(true);hide();window.scrollTo(0,0);
+    seen(true);hide();window.scrollTo(0,0);try{if(window.fpAutoPrompt)setTimeout(fpAutoPrompt,60)}catch(x){}
     setTimeout(function(){var u=document.getElementById('login_username');try{if(u&&u.offsetParent)u.focus()}catch(x){}},50);
   });
   // Android back button: landing sub-page -> landing Home -> leave the app; login page -> landing Home

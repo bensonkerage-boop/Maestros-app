@@ -3,11 +3,11 @@
      asked to sign in to the cloud: the first time on a device the server finds the school that holds the typed staff details and
      connects the device to it by itself (POST /api/staff/login); the device then stays connected. (The System Developer's device is linked the same way, by the server, via POST /api/sysdev/connect.) So the
      user list is current (removed/suspended people can't get in) and this device is set up to upload its work.
-   - Once signed in, the person keeps working even if the signal drops. Marks and everything else are saved on the
-     phone and uploaded automatically (cloud-sync.js) when the connection returns, so a DOS elsewhere sees them.
-   - Every minute the app checks in with the server. A successful check renews the session. If the phone stays
-     offline for more than OFFLINE_LIMIT_MIN the person is signed out and must connect to sign in again; their
-     saved work stays on the phone and is uploaded the next time it is online. A rejected cloud sign-in
+   - ONLINE ONLY: nothing is entered or saved while the phone is offline. The moment the connection drops, a full-screen
+     "No internet access" notice covers the app (no typing, no saving, nothing is kept on the phone) and it lifts by itself
+     when the connection returns. The server holds the only copy of the school's data.
+   - Every 15 seconds the app checks in with the server. A successful check renews the session. If the phone stays
+     offline for more than OFFLINE_LIMIT_MIN the person is signed out and must connect to sign in again. A rejected cloud sign-in
      (user removed / school suspended) signs them out at the next check.
    Only active where cloud-sync.js is present (the hosted site and the Android app), not the single-file offline build. */
 (function(){
@@ -201,6 +201,23 @@
     });
   }
 
+  // Fingerprint sign-in: the sensor prompt must open AT ONCE. The online check (server reachable, school connected, data synced: up to
+  // ~8 s) starts at the same moment and runs while the person touches the sensor; the app signs in only when both have passed.
+  // If the check fails it shows its own message and the sign-in never completes.
+  var pendingFp = null;
+  function wrapFp(){
+    var orig = window.fpSignIn;
+    if(typeof orig !== 'function' || orig.__onlineGate) return;
+    var fn = function(){
+      if(!active()) return orig.apply(this, arguments);
+      var res; window.MASMS_FP_GATE = new Promise(function(r){ res = r; });
+      pendingFp = res;   // a newer tap replaces an older one that never finished
+      gate(function(){ var r = pendingFp; pendingFp = null; if(r) r(); });
+      return orig.apply(this, arguments);
+    };
+    fn.__onlineGate = true;
+    window.fpSignIn = fn;
+  }
   function wrap(name){
     var orig = window[name];
     if(typeof orig !== 'function' || orig.__onlineGate) return;
@@ -271,16 +288,21 @@
   }
   installOfflineGuards();
 
-  // ---- "offline" banner while signed in ----
+  // ---- full-screen "No internet" block while signed in (online-only: nothing can be entered or saved offline) ----
   var bar = null;
   function showBar(on){
     if(!bar){
       bar = document.createElement('div');
-      bar.style.cssText = 'display:none;position:fixed;left:0;right:0;top:0;z-index:2147482000;background:#b45309;color:#fff;padding:6px 12px;font:600 12.5px Inter,sans-serif;text-align:center';
-      bar.textContent = 'You are offline. Your work is saved on this phone and uploads automatically when you reconnect. Reconnect within ' + OFFLINE_LIMIT_MIN + ' minutes to stay signed in.';
+      bar.setAttribute('role','alert');
+      bar.style.cssText = 'display:none;position:fixed;inset:0;z-index:2147483300;background:rgba(10,20,40,.88);align-items:center;justify-content:center;padding:16px;font-family:Inter,sans-serif';
+      bar.innerHTML = '<div style="background:#fff;color:#152c58;border-radius:14px;padding:22px;width:360px;max-width:100%;display:grid;gap:10px;text-align:center">' +
+        '<b style="font-size:17px">No internet access</b>' +
+        '<div style="font-size:14px;line-height:1.5">MASMS works online only. Nothing can be entered or saved while you are offline, and nothing is kept on this phone. Connect to the internet to continue.</div>' +
+        '<div style="font-size:12px;color:#5d6779">This screen closes by itself when you are back online.</div></div>';
       document.body.appendChild(bar);
     }
-    bar.style.display = on ? 'block' : 'none';
+    if(on){ try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){} }   // no typing behind the notice
+    bar.style.display = on ? 'flex' : 'none';
   }
 
   function signedInStaff(){ try{ return !!isLoggedIn; }catch(e){ return false; } }
@@ -297,14 +319,13 @@
         say('Your sign-in is no longer valid (account removed or school suspended). Sign in again when online.');
         return;
       }
-      showBar(true);   // offline: keep working, saved locally
+      showBar(true);   // offline: the app is blocked until the connection returns (nothing is saved on the phone)
       var last = parseInt(lsGet(STAMP_KEY) || '0', 10);
       if(!last){ stamp(); return; }
       if(Date.now() - last > OFFLINE_LIMIT_MIN * 60 * 1000){
-        try{ if(window.MASMS_LOCAL) MASMS_LOCAL.saveNow(); }catch(e){}   // make sure everything entered is on the phone
         showBar(false);
         try{ logout(); }catch(e){}
-        say('You were offline for more than ' + OFFLINE_LIMIT_MIN + ' minutes, so you were signed out. Your saved work will upload when you reconnect. Connect to the internet to sign in again.');
+        say('You were offline for more than ' + OFFLINE_LIMIT_MIN + ' minutes, so you were signed out. Connect to the internet to sign in again.');
       }
     });
   }
@@ -312,10 +333,10 @@
   function init(){
     if(!active()) return;
     wrap('submitLogin');
-    wrap('fpSignIn');
+    wrapFp();
     setInterval(check, CHECK_MS);
     window.addEventListener('online', check);
-    window.addEventListener('offline', function(){ offlineNow = true; check(); });
+    window.addEventListener('offline', function(){ offlineNow = true; if(signedInStaff()) showBar(true); check(); });
     setTimeout(check, 4000);
   }
   window.MASMS_ONLINE_LOGIN = { ping: ping, gate: gate, check: check, OFFLINE_LIMIT_MIN: OFFLINE_LIMIT_MIN };

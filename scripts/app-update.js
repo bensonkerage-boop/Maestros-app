@@ -1,6 +1,7 @@
 /* MASMS app-update: checks for a newer version automatically, with no button to press.
-   Android app, installed from Google Play:  Play "in-app update" (downloads in the background, then one tap to restart;
-                                              an urgent release is forced with the full-screen Play update flow).
+   Android app, installed from Google Play:  Play "in-app update", fully automatic: the update downloads in the background and is installed
+                                              by itself when the app is in the background or nobody is typing; an urgent release
+                                              (priority 4-5) runs the full-screen Play update flow straight away.
    Android app, installed from an APK file:   asks GET /api/app-version and shows an "Update available" banner that opens the download link.
    Website / installed web app / live-URL app: the service worker is re-checked; when a new build has loaded the app saves and
                                               reloads into it by itself as soon as nobody is typing (no banner).
@@ -71,33 +72,37 @@
   }
   function openUrl(url) { try { if (!window.open(url, '_system')) location.href = url; } catch (e) { location.href = url; } }
 
-  function offerFlexible(AU, info, forced) {
-    var ver = info.availableVersionCode || 'play';
-    if (!forced && snoozed(ver)) return;
-    show({
-      title: 'Update available', text: 'A new version of MASMS is ready. It downloads in the background while you keep working.',
-      later: forced ? null : function () { snooze(ver); },
-      force: forced,
-      action: { label: 'Update now', fn: function (btn) {
-        btn.disabled = true; btn.textContent = 'Downloading…';
-        saveFirst().then(function () { return AU.startFlexibleUpdate(); }).then(function (r) {
-          // code 1 = the person said no in Google's own dialog
-          if (r && r.code === 1) { hide(); }
-        }).catch(function () { hide(); });
-      } }
-    });
+  // Play updates run by themselves, with no banner: the update downloads in the background while people keep working, and is
+  // installed as soon as the app is in the background or nobody is typing. Data is saved to the device first.
+  // (Google's own one-line "Update / No thanks" dialog is shown by Play when the download starts; "No thanks" pauses asking for 24 hours.)
+  var flexStarted = false, installWaiting = false, installAU = null;
+  function whenIdle(fn, needVisible) {   // run fn now if nobody is typing (and, if needed, the app is on screen); otherwise retry every 5 s
+    (function tryIt() {
+      if ((needVisible && document.hidden) || (!document.hidden && busyTyping())) { setTimeout(tryIt, 5000); return; }
+      fn();
+    })();
   }
-  function offerInstall(AU) {
-    show({
-      title: 'Update downloaded', text: 'Restart MASMS to finish installing the new version. Your data is saved first.',
-      action: { label: 'Restart now', fn: function () { saveFirst().then(function () { return AU.completeFlexibleUpdate(); }).catch(function () {}); } },
-      later: function () {}
-    });
+  function startFlexible(AU, info) {
+    var ver = info.availableVersionCode || 'play';
+    if (flexStarted || snoozed(ver)) return;
+    flexStarted = true;
+    saveFirst().then(function () { return AU.startFlexibleUpdate(); }).then(function (r) {
+      if (r && r.code === 1) { snooze(ver); flexStarted = false; }   // "No thanks" in Google's dialog: ask again tomorrow
+    }).catch(function () { flexStarted = false; });                  // retried on the next check
+  }
+  function installDownloaded(AU) {
+    installAU = AU;
+    if (installWaiting) return; installWaiting = true;
+    // Finished download: install when the app is in the background (Play installs silently then) or when nobody is typing.
+    whenIdle(function () {
+      installWaiting = false;
+      saveFirst().then(function () { return AU.completeFlexibleUpdate(); }).then(function () { installAU = null; }).catch(function () {});
+    }, false);
   }
   function listenFlexible(AU) {
     if (flexListener || !AU.addListener) return;
     flexListener = true;
-    try { AU.addListener('onFlexibleUpdateStateChange', function (s) { if (s && s.installStatus === 11) offerInstall(AU); }); } catch (e) {}
+    try { AU.addListener('onFlexibleUpdateStateChange', function (s) { if (s && s.installStatus === 11) installDownloaded(AU); }); } catch (e) {}
   }
 
   function sideloadFlow(cur, srv) {
@@ -117,15 +122,17 @@
   function checkAndroid() {
     var AU = plug('AppUpdate'), A = plug('App');
     var play = AU && AU.getAppUpdateInfo ? AU.getAppUpdateInfo() : Promise.reject(new Error('no plugin'));
+    armInput();
     return play.then(function (info) {
       listenFlexible(AU);
-      // 3 = a flexible update was started earlier; 11 (downloaded) is reported by the listener, but it may have been missed while backgrounded
-      if (info.updateAvailability === 3) { offerInstall(AU); return; }
+      // installStatus 11 = a flexible update finished downloading (the listener may have missed it while the app was in the background)
+      if (info.installStatus === 11) { installDownloaded(AU); return; }
+      if (info.updateAvailability === 3) return;   // download already running: the listener reports when it is done
       if (info.updateAvailability !== 2) return;
       var urgent = (info.updatePriority || 0) >= 4 && info.immediateUpdateAllowed;
-      if (urgent) { saveFirst().then(function () { return AU.performImmediateUpdate(); }).catch(function () { offerFlexible(AU, info, false); }); return; }
-      if (info.flexibleUpdateAllowed) offerFlexible(AU, info, false);
-      else if (info.immediateUpdateAllowed) offerFlexible({ startFlexibleUpdate: AU.performImmediateUpdate.bind(AU) }, info, false);
+      if (urgent) { saveFirst().then(function () { return AU.performImmediateUpdate(); }).catch(function () { if (info.flexibleUpdateAllowed) startFlexible(AU, info); }); return; }
+      if (info.flexibleUpdateAllowed) startFlexible(AU, info);
+      else if (info.immediateUpdateAllowed) whenIdle(function () { saveFirst().then(function () { return AU.performImmediateUpdate(); }).catch(function () {}); }, true);
     }, function () {
       // Not installed from Google Play (APK file, or Play unavailable): compare with the server's published version
       return Promise.all([A && A.getInfo ? A.getInfo() : Promise.reject(new Error('no app plugin')), fetchServerVersion()])
@@ -219,7 +226,7 @@
   setTimeout(function () { check(true); }, START_DELAY);
   setInterval(function () { check(true); }, isNative() ? EVERY : WEB_EVERY);
   if (isNative()) setInterval(function () { checkWebThrottled(true); }, WEB_EVERY);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(false); else if (installAU) installDownloaded(installAU); });
   window.addEventListener('online', function () { check(false); });
   // Android: "resume" fires when the app returns from the background (visibilitychange covers most devices, this is the safety net)
   try { var A = plug('App'); if (A && A.addListener) A.addListener('resume', function () { check(false); }); } catch (e) {}

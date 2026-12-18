@@ -23,7 +23,7 @@
   else root.MASMS_MERGE = api;
 })(typeof window !== 'undefined' ? window : this, function(){
   // maps whose cells are merged one by one (later save wins on the same cell)
-  var MAP_KEYS = ['marksData', 'marksRemarks', 'marksTeacherComments', 'marksMaxMarks', 'marksTasks', 'marksTaskData',
+  var MAP_KEYS = ['marksData', 'marksRemarks', 'marksTeacherComments', 'marksMaxMarks', 'marksTasks', 'marksTaskData', 'marksPostedSheets', 'marksCorrections',
                   'attendanceRecords', 'attendanceNotes', 'attendanceDayMeta', 'studentPhotos', 'boardingRollCalls', 'kcseResults'];
   var LOG_KEY = 'marksAuditLog';
   var byNames = function(a, b){ return function(r){ var x = r[a], y = r[b]; return (x || y) ? String(x || '') + '|' + String(y || '') : ''; }; };

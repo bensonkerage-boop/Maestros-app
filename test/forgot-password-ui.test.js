@@ -13,10 +13,10 @@ const flush = async (n = 30) => { for (let i = 0; i < n; i++) await Promise.reso
 
 const FNS = ['pwSha256Hex', 'pwHashWithSalt', 'pwNewSalt', 'userNeedsPasswordChange', 'userPasswordOk', 'passwordProblems', 'setUserPassword',
   'loginPhoneKey', 'staffPhoneForUser', 'userFirstName', 'userLastName', 'resetPwSay', 'resetPwApi', 'sendResetCode',
-  'submitResetPassword', 'openResetPassword', 'closeResetPassword', 'digitsOnlyInput'];
+  'submitResetPassword', 'setResetVia', 'openResetPassword', 'closeResetPassword', 'digitsOnlyInput'];
 const PROGRAM = [
   constSrc('WELCOME_PASSWORD'), constSrc('PW_MIN_LENGTH'), constSrc('PW_HASH_ROUNDS'),
-  'let resetPwWaitTimer = null;',
+  'let resetPwWaitTimer = null; let resetPwVia = "sms";',
   ...FNS.map(fnSrc),
   'window.__t = { get users(){ return systemUsers; }, set users(v){ systemUsers = v; }, get school(){ return currentSchool; } };',
 ].join('\n');
@@ -69,6 +69,15 @@ describe('Send code', () => {
     expect($('reset_pw_send').disabled).toBe(true);                    // one code a minute
     await jest.advanceTimersByTimeAsync(61000);
     expect($('reset_pw_send').disabled).toBe(false); expect($('reset_pw_send').textContent).toBe('Send code');
+  });
+  test('the Phone / Email choice decides where the code is sent', async () => {
+    setup(); useServer(); fill({ phone: '0712345678' });
+    window.sendResetCode(); await flush();
+    expect(calls[0].body.via).toBe('sms');
+    await jest.advanceTimersByTimeAsync(61000);
+    window.setResetVia('email');
+    window.sendResetCode(); await flush();
+    expect(calls[1].body.via).toBe('email');
   });
   test('works on a device that is not signed in to the cloud', async () => {
     setup({ cloud: 'out' }); useServer(); fill({ phone: '0712345678' });
@@ -140,7 +149,8 @@ describe('the form in the app source', () => {
   const form = src.slice(src.indexOf('<div class="reset-pw-overlay"'), src.indexOf('Remember Password: bring back'));
   test('Send code, the email link and the status line are wired, and the fake "Verification code sent" alert is gone', () => {
     expect(form).toMatch(/id="reset_pw_send" onclick="sendResetCode\(\)"/);
-    expect(form).toMatch(/sendResetCode\('email'\)/);
+    expect(form).toMatch(/setResetVia\('email'\)/);
+    expect(form).toMatch(/setResetVia\('sms'\)/);
     expect(form).toMatch(/id="reset_pw_msg"/);
     expect(src).not.toMatch(/alert\('Verification code sent\.'\)/);
     expect(src).not.toMatch(/alert\('Password reset successfully/);

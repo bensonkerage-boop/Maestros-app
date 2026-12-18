@@ -90,11 +90,12 @@ describe('login role cards are wired into every way of signing in', () => {
   test('logging out returns to the cards', () => {
     expect(fnSrc('logout')).toMatch(/loginRole = null/);
   });
-  test('the page shows the cards when no card is chosen, and one password field with the eye inside it', () => {
+  test('the page always shows the three cards, and one password field with the eye inside it', () => {
     const page = fnSrc('renderLoginPage');
-    expect(page).toMatch(/_pick \? loginRoleChooserHtml\(\)/);
+    expect(page).toMatch(/\$\{loginRoleChooserHtml\(\)\}/);
+    expect(fnSrc('loginRoleChooserHtml')).toMatch(/chooseLoginRole\('\$\{k\}'\)/);
     expect((page.match(/id="login_password"/g) || []).length).toBe(1);     // one password field on the sign-in form
-    expect(src).toMatch(/\.login-cert-eye\{\s*position:absolute;/);        // the eye sits inside that field
-    expect(src).not.toMatch(/\.login-cert-eye\{[^}]*border:1px solid/);    // no second bordered box beside it
+    expect(src).toMatch(/\.nl-eye\{position:absolute;/);                    // the eye sits inside that field
+    expect(src).not.toMatch(/\.nl-eye\{[^}]*border:1px solid/);            // no second bordered box beside it
   });
 });

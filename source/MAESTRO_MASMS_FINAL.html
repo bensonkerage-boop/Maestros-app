@@ -3307,6 +3307,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     border-radius:0;font-family:inherit;font-size:13px;color:var(--text);
   }
   .grade-band-input:focus{outline:none;border-color:var(--blue);}
+  /* Locked / inactive mark cells: not focusable, no text cursor, nothing can be typed or pasted */
+  .grade-band-input:disabled{background:var(--blue-tint,#f1f5f9);color:#64748b;-webkit-text-fill-color:#64748b;opacity:1;cursor:not-allowed;caret-color:transparent;user-select:none;}
   /* Grading Systems create form: empty required cells (Name, Low, High) are
      tinted green until filled in; Grade/Points come pre-populated. */
   .grading-input{
@@ -3805,6 +3807,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .excel-table th{background:transparent;color:#000;text-align:left;padding:9px 12px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;border:1px solid var(--border);}
   .excel-table td{padding:8px 12px;border:1px solid var(--border);color:var(--text);}
   .excel-table td.num, .excel-table th.num{text-align:center;}
+  /* Marks entry sheet: navy banner, blue header row, striped rows and a summary strip below the table. */
+  .mk-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#17365d;color:#fff;padding:20px 22px;border-radius:10px;margin:0 0 20px;}
+  .mk-banner-main{flex:1;min-width:220px;text-align:center;}
+  .mk-banner h2{margin:0 0 6px;font-size:19px;letter-spacing:.04em;font-weight:800;color:#fff;}
+  .mk-banner p{margin:2px 0 0;font-size:13px;color:rgba(255,255,255,.85);}
+  .mk-banner .mk-close{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;}
+  .mk-table th{background:#1f4e78 !important;color:#fff !important;text-align:center;padding:13px 10px;border-color:#1f4e78 !important;}
+  .mk-table th span{color:rgba(255,255,255,.78) !important;}
+  .mk-table td{text-align:center;border-color:#dbe3ec;}
+  .mk-table th:nth-child(3), .mk-table td:nth-child(3){text-align:left;}
+  .mk-table td input{text-align:left !important;}   /* marks and AB sit on the left of their cell */   /* Name column sits on the left */
+  .mk-table tbody tr:nth-child(even){background:#eff6ff;}
+  [data-theme="dark"] .mk-table td{border-color:rgba(255,255,255,.12);}
+  [data-theme="dark"] .mk-table tbody tr:nth-child(even){background:rgba(255,255,255,.05);}
   .receipt-bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin-top:20px;align-items:start;}
   .receipt-words-box{background:var(--blue-tint);border-radius:0;padding:14px 16px;font-size:12.5px;color:var(--text);}
   .receipt-words-box .label{font-weight:800;color:var(--blue-dark);text-transform:uppercase;font-size:10.5px;letter-spacing:.03em;margin-bottom:4px;}
@@ -4425,6 +4441,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   /* Exam Name / Term / Year — three fields in one row */
   .exam-field-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-bottom:1px solid var(--border);}
   .exam-field-row3 .exam-setup-block{border-bottom:none;}
+  .exam-field-row4{grid-template-columns:repeat(4,minmax(0,1fr));}
+  @media (max-width:900px){.exam-field-row4{grid-template-columns:repeat(2,minmax(0,1fr));}}
   @media (max-width:700px){.exam-field-row3{grid-template-columns:1fr;gap:0;}}
   .exam-setup-heading{font-size:15.5px;font-weight:800;color:var(--navy-dark);margin:0 0 10px;}
   .exam-radio-list{display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 24px;}
@@ -4677,6 +4695,80 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     .login-cert-field{flex-direction:column;align-items:flex-start;gap:6px;}
     .login-cert-field label{flex:none;}
   }
+  /* ===== New login design (royal-blue cards, Inter) — overrides the older paper-card login above ===== */
+  .login-page.nl{background:#E9EEF5;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px;font-family:'Inter',var(--font-body),sans-serif;color:#1e293b;-webkit-font-smoothing:antialiased}
+  .login-page.nl:before{content:"";position:fixed;top:-112px;left:-112px;width:384px;height:384px;border-radius:50%;background:rgba(29,78,216,.06);filter:blur(60px);pointer-events:none}
+  .nl-card{position:relative;z-index:1;width:100%;max-width:448px;margin:auto;box-sizing:border-box;background:#FDF4DC;border:1px solid rgba(226,232,240,.9);border-radius:24px;padding:24px;box-shadow:0 10px 30px -8px rgba(15,23,42,.1)}
+  .nl-head{text-align:center;margin-bottom:20px}
+  .nl-brand{margin:0 0 4px;font-size:36px;font-weight:800;letter-spacing:-.02em;color:#1D4ED8;line-height:1.1;user-select:none}
+  .nl-tag{margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#1D4ED8}
+  .nl-as{font-size:14px;font-weight:700;color:#334155}
+  .nl-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .nl-role{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:82px;padding:12px 6px;border:2px solid #e2e8f0;border-radius:16px;background:#fff;color:#475569;font-family:inherit;cursor:pointer;transition:all .2s}
+  .nl-role:hover{border-color:rgba(29,78,216,.4);background:#F4F7FB}
+  .nl-role:focus-visible{outline:2px solid rgba(29,78,216,.5);outline-offset:2px}
+  .nl-role .nl-ic{width:32px;height:32px;border-radius:12px;background:#F4F7FB;color:#64748b;display:flex;align-items:center;justify-content:center;margin-bottom:6px;font-size:14px;transition:all .2s}
+  .nl-role:hover .nl-ic{background:#EFF6FF;color:#1D4ED8}
+  .nl-role .nl-nm{font-size:10px;font-weight:700;letter-spacing:-.01em;text-align:center;line-height:1.25}
+  .nl-role .nl-ck{position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:7px;transform:scale(0);transition:transform .2s}
+  .nl-role.on{border-color:#1D4ED8;background:#EFF6FF;color:#1D4ED8}
+  .nl-role.on .nl-ic{background:#1D4ED8;color:#fff}
+  .nl-role.on .nl-ck{transform:scale(1)}
+  .nl-pill-row{margin:10px 0 20px;text-align:center}
+  .nl-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:500;background:#EFF6FF;color:#1D4ED8;border:1px solid rgba(191,219,254,.8)}
+  .nl-pill i{width:6px;height:6px;border-radius:50%;background:#1D4ED8;animation:nlpulse 2s cubic-bezier(.4,0,.6,1) infinite}
+  @keyframes nlpulse{50%{opacity:.4}}
+  .nl-field{margin-bottom:14px}
+  .nl-field label{display:block;margin:0 0 6px 4px;font-size:12px;font-weight:600;color:#334155}
+  .nl-inwrap{position:relative}
+  .nl-inwrap>.nl-lead{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:15px;pointer-events:none;transition:color .2s}
+  .nl-inwrap:focus-within>.nl-lead{color:#F97316}
+  .nl-inwrap input{width:100%;height:48px;box-sizing:border-box;padding:0 16px 0 44px;background:rgba(244,247,251,.8);border:1px solid #e2e8f0;border-radius:12px;font:inherit;font-size:16px;color:#1e293b;transition:all .2s}
+  .nl-inwrap input::placeholder{color:#94a3b8}
+  .nl-inwrap input:focus{outline:none;background:#fff;border-color:#F97316;box-shadow:0 0 0 3px rgba(249,115,22,.2)}
+  .nl-inwrap input[type=password],.nl-inwrap.pw input{padding-right:48px}
+  .nl-inwrap input::-ms-reveal,.nl-inwrap input::-ms-clear{display:none}
+  .nl-eye{position:absolute;top:0;right:0;bottom:0;width:48px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#94a3b8;font-size:15px;cursor:pointer;padding:0}
+  .nl-eye:hover{color:#1D4ED8}
+  .nl-opts{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 14px;font-size:12px}
+  .nl-remember{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;user-select:none;color:#475569;font-weight:500}
+  .nl-remember input{width:16px;height:16px;accent-color:#1D4ED8;cursor:pointer}
+  .nl-forgot{min-height:32px;background:none;border:0;padding:0;font:inherit;font-weight:600;color:#1D4ED8;cursor:pointer}
+  .nl-forgot:hover{color:#1e40af;text-decoration:underline}
+  .nl-submit{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#1D4ED8;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 10px 15px -3px rgba(29,78,216,.25);transition:all .2s}
+  .nl-submit:hover{background:#1e40af}.nl-submit:active{background:#1e3a8a}
+  .nl-submit:focus-visible{outline:2px solid rgba(29,78,216,.5);outline-offset:2px}
+  .nl-card .login-error-banner{border-radius:12px;margin:0 0 14px}
+  .nl-or{position:relative;margin:16px 0;text-align:center;font-size:11px;color:#94a3b8;font-weight:500}
+  .nl-or:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #e2e8f0}
+  .nl-or span{position:relative;background:#FDF4DC;padding:0 12px}
+  .nl-fp{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #e2e8f0;border-radius:12px;background:rgba(244,247,251,.8);color:#334155;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+  .nl-fp i{color:#1D4ED8;font-size:18px;transition:transform .2s}
+  .nl-fp:hover,.nl-fp.fp-ready{background:#EFF6FF;border-color:rgba(29,78,216,.4);color:#1D4ED8}
+  .nl-fp:hover i{transform:scale(1.1)}
+  .nl-fp.fp-scan{background:#EFF6FF;border-color:#F97316;color:#1D4ED8;cursor:progress}
+  .nl-fp.fp-scan i{color:#F97316;animation:nlpulse 1s ease-in-out infinite}
+  .nl-fp-note{margin-top:8px;text-align:center;font-size:12px}
+  .nl-legal{margin:14px 0 0;text-align:center;font-size:12px}
+  .nl-foot{margin-top:16px;text-align:center;font-size:10px;color:#94a3b8}
+  .login-page.nl .login-back{z-index:6}
+  @media(min-width:640px){.nl-card{padding:28px 32px}}
+  /* reset-password dialog in the new design */
+  .reset-pw-modal.nl-modal{background:#FDF4DC;border-radius:24px;max-width:440px;max-height:calc(100vh - 40px);overflow-y:auto;padding:28px 24px 24px;font-family:'Inter',var(--font-body),sans-serif;box-shadow:0 25px 50px -12px rgba(15,23,42,.4)}
+  .nl-modal .reset-pw-close{top:14px;right:16px;font-size:24px}
+  .nl-mtitle{text-align:center;font-size:24px;font-weight:800;letter-spacing:-.02em;color:#1D4ED8;margin:0 0 4px}
+  .nl-msub{text-align:center;margin:0 0 16px;font-size:13px;color:#64748b}
+  .nl-via{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .nl-viabtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 10px;border:2px solid #e2e8f0;border-radius:14px;background:#fff;color:#475569;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+  .nl-viabtn:hover{border-color:rgba(29,78,216,.4)}
+  .nl-viabtn.on{border-color:#1D4ED8;background:#EFF6FF;color:#1D4ED8}
+  .nl-hint{margin-top:6px;margin-left:4px;font-size:11.5px;color:#64748b}
+  .nl-wa{text-align:center;margin:10px 0 6px;font-size:12.5px}
+  .nl-sep{height:1px;background:#e2d6b4;margin:14px 0 16px}
+  .nl-submit:disabled{opacity:.6;cursor:not-allowed}
+  /* sharp rectangular corners on the login page and the reset-password dialog */
+  .nl-card,.nl-role,.nl-role .nl-ic,.nl-role .nl-ck,.nl-pill,.nl-inwrap input,.nl-submit,.nl-fp,.nl-viabtn,
+  .reset-pw-modal.nl-modal,.nl-modal .nl-inwrap input,.login-page.nl .login-back,.nl-card .login-error-banner{border-radius:0}
   /* Manage Classes: a card per Form/Grade with its streams as cells below it */
   .grade-group-list{
     display:flex;flex-direction:column;gap:16px;
@@ -5446,6 +5538,7 @@ html.is-mobile .app-footer{display:none;}
 .hm-delta.down{background:#fcd3d9;color:#a4122c;} .hm-delta.flat{background:#dde3f1;color:#4d5b7a;}
 .hm-charts{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:14px;}
 .hm-card{background:linear-gradient(180deg,#f4f7ff,#eaeffd);border:1px solid #c9d6f3;border-radius:18px;padding:18px 20px;min-width:0;margin-bottom:0;}
+.hm-narrow,.hm-narrow *:not(i){font-family:"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;}
 .hm-card h3{margin:0 0 12px;font-size:18px;font-weight:800;color:#0b1330;}
 .hm-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;}
 .hm-card-head h3{margin:0;}
@@ -5911,42 +6004,56 @@ function fpOfferEnroll(u){
     });
   }catch(e){}
 }
+var fpBusy = false;
+function fpSetScanning(on){
+  try{
+    var b = document.querySelector('.nl-fp'); if(!b) return;
+    b.disabled = !!on; b.classList.toggle('fp-scan', !!on);
+    var sp = b.querySelector('span'); if(sp){ if(on){ b.dataset.lbl = sp.textContent; sp.textContent = 'Scanning… touch the sensor'; } else if(b.dataset.lbl) sp.textContent = b.dataset.lbl; }
+  }catch(e){}
+}
 function fpSignIn(){
   var s = fpStored();
-  if(!s) return;
+  if(!s || fpBusy) return;
+  fpBusy = true; fpSetScanning(true);   // the prompt opens at once; the button shows it is working
   fpVerify(s).then(function(ok){
+    fpBusy = false; fpSetScanning(false);
     if(!ok){ loginError = "Fingerprint not recognised. Try again or use your password."; renderLoginPage(); return; }
-    if(s.role === "System Developer"){ completeSysDevLogin(); return; }
-    var u = null;
-    if(s.agentId != null){
-      var a = (saAgents || []).find(function(x){ return x.id === s.agentId && !x.isDeveloper && x.status !== "Inactive"; });
-      u = a ? saLoginUser(a) : null;
-    } else {
-      u = systemUsers.find(function(x){ return x.name === s.name && x.role === s.role && x.status !== "Inactive"; }) || null;
-    }
-    if(!u || userNeedsPasswordChange(u)){
-      fpForget();
-      loginError = "Please sign in with your password once, then set up fingerprint again.";
-      renderLoginPage();
-      return;
-    }
-    completeStaffLogin(u);
+    // The online check (server reachable, school connected, data synced) was started when the button was tapped and ran while the
+    // sensor prompt was open: sign in the moment the finger is accepted AND that check has passed. If it fails it explains itself.
+    var gp = window.MASMS_FP_GATE;
+    Promise.resolve(gp && gp.then ? gp : null).then(function(){ fpFinishSignIn(s); });
   });
+}
+function fpFinishSignIn(s){
+  if(s.role === "System Developer"){ completeSysDevLogin(); return; }
+  var u = null;
+  if(s.agentId != null){
+    var a = (saAgents || []).find(function(x){ return x.id === s.agentId && !x.isDeveloper && x.status !== "Inactive"; });
+    u = a ? saLoginUser(a) : null;
+  } else {
+    u = systemUsers.find(function(x){ return x.name === s.name && x.role === s.role && x.status !== "Inactive"; }) || null;
+  }
+  if(!u || userNeedsPasswordChange(u)){
+    fpForget();
+    loginError = "Please sign in with your password once, then set up fingerprint again.";
+    renderLoginPage();
+    return;
+  }
+  completeStaffLogin(u);
 }
 function fpRemove(){ fpForget(); renderLoginPage(); }
 function fpLoginButtonHtml(){
   var s = fpStored();
   var first = s ? userFirstName(s.name) : "";
-  var label = s ? "Sign in with fingerprint" + (first ? " (" + first + ")" : "") : "Fingerprint sign-in";
-  return `<div class="fp-login-wrap">
-            <div class="fp-login-or"><span>or</span></div>
-            <button type="button" class="fp-login-btn${s ? " fp-ready" : ""}" onclick="fpIconClick()" title="${label}" aria-label="${label}"><i class="fa-solid fa-fingerprint"></i></button>
-            <div class="fp-login-label">${label}</div>
-            ${s ? '<div style="margin-top:4px;"><a href="#" onclick="fpRemove();return false;" style="font-size:12px;">Not you? Remove fingerprint sign-in</a></div>' : ""}
-          </div>`;
+  var label = s ? "Fingerprint Sign in" + (first ? " (" + first + ")" : "") : "Fingerprint Sign in";
+  return `<div class="nl-or"><span>or quick access</span></div>
+          <button type="button" class="nl-fp${s ? " fp-ready" : ""}" onclick="fpIconClick()" title="${label}" aria-label="${label}"><i class="fa-solid fa-fingerprint"></i><span>${label}</span></button>
+          ${s ? '<div class="nl-fp-note"><a href="#" onclick="fpRemove();return false;">Not you? Remove fingerprint sign-in</a></div>' : ""}`;
 }
 // Tap on the fingerprint symbol: sign in if set up, otherwise explain how to set it up.
 function fpIconClick(){
+  if(fpStored()){ loginError = ""; fpSignIn(); return; }   // set up on this device already: straight to the sensor, no waiting
   fpDetect().then(function(ok){
     fpAvailableCache = ok;
     if(!ok){ loginError = "Fingerprint is not available on this device. Please use your password."; renderLoginPage(); return; }
@@ -5955,18 +6062,29 @@ function fpIconClick(){
     fpSignIn();
   });
 }
+// Opens the fingerprint prompt by itself, once per page load, when this device has a fingerprint set up and the sign-in page
+// is the thing on screen (not the landing page, not behind a typed user name).
+var fpAutoDone = false;
+function fpAutoPrompt(){
+  try{
+    if(fpAutoDone || isLoggedIn || !fpStored()) return;
+    if(window.MASMS_LANDING && MASMS_LANDING.visible && MASMS_LANDING.visible()) return;
+    var u = document.getElementById("login_username"), p = document.getElementById("login_password");
+    if(!u || !u.offsetParent || u.value || (p && p.value)) return;
+    fpAutoDone = true; fpSignIn();
+  }catch(e){}
+}
 (function(){
   var run = function(){
     if(!fpStored()) return;
-    fpDetect().then(function(ok){
-      fpAvailableCache = ok;
-      if(!ok) return;
-      var u = document.getElementById("login_username"), p = document.getElementById("login_password");
-      if(!isLoggedIn && (!u || (!u.value && !(p && p.value)))) { try{ renderLoginPage(); }catch(e){} }
-    });
+    fpAvailableCache = true;   // it was set up here, so the sensor is there: no need to ask the device again
+    var u = document.getElementById("login_username"), p = document.getElementById("login_password");
+    if(!isLoggedIn && (!u || (!u.value && !(p && p.value)))) { try{ renderLoginPage(); }catch(e){} }
+    fpAutoPrompt();
+    fpDetect().then(function(ok){ fpAvailableCache = ok; });   // warms the sensor check in the background
   };
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(run, 400); });
-  else setTimeout(run, 400);
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(run, 0); });
+  else setTimeout(run, 0);
 })();
 
 // ---- Login role cards ----------------------------------------------------------
@@ -6000,72 +6118,82 @@ function backToLoginRoles(){
   loginRole = null; loginError = "";
   renderLoginPage();
 }
+// The three role cards are always shown (new design); the picked one is highlighted and sets the heading / hint.
+// Nothing is enforced until a card has been tapped (loginRole stays null), so a saved session or fingerprint sign-in is never blocked.
+const LOGIN_ROLE_UI = {
+  sysadmin: { name: "SYS ADMIN", label: "User Name / Phone No", hint: "Admin ID or Phone No", icon: "fa-shield-halved" },
+  staff:    { name: "TEACHERS &amp; STAFF", label: "User Name / Phone No", hint: "Username or phone number", icon: "fa-briefcase" },
+  learner:  { name: "STUDENTS &amp; PARENTS", label: "User Name / Adm No", hint: "Admission no or guardian's phone", icon: "fa-graduation-cap" }
+};
 function loginRoleChooserHtml(){
-  // The three cards stay on the page. Once one is chosen the other two are hidden and the sign-in fields open right under it.
-  const cards = {
-    sysadmin: `<button type="button" class="lgr-card" onclick="CLICK('sysadmin')"><span class="lgr-name">System Admin</span></button>`,
-    staff:    `<button type="button" class="lgr-card lgr-card-wide" onclick="CLICK('staff')"><span class="lgr-name">School<br>Admin, Teacher &amp; Staff</span></button>`,
-    learner:  `<button type="button" class="lgr-card" onclick="CLICK('learner')"><span class="lgr-name">Student/Parents</span></button>`
-  };
-  const keys = loginRole ? [loginRole] : ['sysadmin', 'staff', 'learner'];
-  const row = keys.map(k => cards[k].replace("CLICK('" + k + "')", loginRole ? "backToLoginRoles()" : "chooseLoginRole('" + k + "')")).join('\n          ');
-  return `${loginRole ? '' : '<div class="lgr-intro">Select how you want to log in</div>'}
-        <div class="lgr-row${loginRole ? ' lgr-picked' : ''}">
-          ${row}
-        </div>
-        ${!loginRole && loginError ? `<div class="login-error-banner" style="margin-top:18px;"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}`;
+  const active = loginRole || 'sysadmin';
+  return ['sysadmin', 'staff', 'learner'].map(k => {
+    const r = LOGIN_ROLE_UI[k], on = k === active;
+    return `<button type="button" class="nl-role${on ? ' on' : ''}" aria-pressed="${on}" onclick="chooseLoginRole('${k}')">
+            <span class="nl-ck"><i class="fa-solid fa-check"></i></span>
+            <span class="nl-ic"><i class="fa-solid ${r.icon}"></i></span>
+            <span class="nl-nm">${r.name}</span>
+          </button>`;
+  }).join('\n          ');
 }
 
 function renderLoginPage(){
   const root = document.getElementById('loginPageRoot');
   if(!root) return;
   if(isLoggedIn){ root.innerHTML = ""; return; }
-  const _pick = !loginRole;
-  const _role = LOGIN_ROLES[loginRole] || null;
+  // keep whatever was typed when the card is switched (the page is redrawn)
+  let _keep = null;
+  try{
+    const _u = document.getElementById('login_username'), _p = document.getElementById('login_password'), _r = document.getElementById('login_remember');
+    if(_u) _keep = { u: _u.value, p: _p ? _p.value : "", r: !!(_r && _r.checked) };
+  }catch(_e){}
+  const _key = loginRole || 'sysadmin';
+  const _ui = LOGIN_ROLE_UI[_key];
   root.innerHTML = `
-    <div class="login-page">
+    <div class="login-page nl">
       ${window.MASMS_LANDING ? `<button type="button" class="login-back" aria-label="Back to home page" title="Back to home page" onclick="MASMS_LANDING.home()"><i class="fa-solid fa-arrow-left"></i><span>Home</span></button>` : ''}
-      <div class="login-cert-frame lgr-frame">
-        <div class="login-cert-title">MAESTRO-MASMS</div>
-        <div class="login-cert-rule"></div>
+      <main class="nl-card">
+        <header class="nl-head">
+          <h1 class="nl-brand">MASMS</h1>
+          <p class="nl-tag">Advanced School Management System</p>
+          <div class="nl-as">Log In as</div>
+        </header>
 
-        ${loginRoleChooserHtml()}
-        ${_pick ? '' : `<form onsubmit="submitLogin(event)">
-          <button type="button" class="lgr-back" onclick="backToLoginRoles()"><i class="fa-solid fa-arrow-left"></i> Back</button>
-          <h2 class="lgr-title" id="login_role_title">${_role.title}</h2>
-          <div class="login-cert-fields">
-            <div class="login-cert-field">
-              <label for="login_username">User Name:</label>
-              <input id="login_username" type="text" placeholder="${_role.hint}" autocomplete="username">
-            </div>
-            <div class="login-cert-field">
-              <label for="login_password">Password:</label>
-              <div class="login-cert-pwwrap">
-                <input id="login_password" type="password" placeholder="" autocomplete="current-password">
-                <button type="button" class="login-cert-eye" aria-label="Show or hide password" title="Show / hide password" onclick="toggleResetPwVisibility('login_password', this)"><i class="fa-solid fa-eye"></i></button>
-              </div>
+        <section aria-label="Select user role">
+          <div class="nl-roles">
+          ${loginRoleChooserHtml()}
+          </div>
+          <div class="nl-pill-row"><span class="nl-pill"><i></i><strong id="login_role_title">${_ui.name}</strong></span></div>
+        </section>
+
+        <form onsubmit="submitLogin(event)" novalidate>
+          <div class="nl-field">
+            <label for="login_username">${_ui.label}</label>
+            <div class="nl-inwrap">
+              <span class="nl-lead"><i class="fa-regular fa-user"></i></span>
+              <input id="login_username" type="text" placeholder="${_ui.hint}" autocomplete="username">
             </div>
           </div>
-          <div class="login-cert-forgot-row">
-            <label class="login-cert-remember" for="login_remember">
-              <input id="login_remember" type="checkbox">
-              Remember Password
-            </label>
-            <button type="button" class="login-cert-forgot" onclick="openResetPassword()">Forgot Password</button>
+          <div class="nl-field">
+            <label for="login_password">Password</label>
+            <div class="nl-inwrap pw">
+              <span class="nl-lead"><i class="fa-solid fa-lock"></i></span>
+              <input id="login_password" type="password" placeholder="Enter your password" autocomplete="current-password">
+              <button type="button" class="nl-eye" aria-label="Show or hide password" title="Show / hide password" onclick="toggleResetPwVisibility('login_password', this)"><i class="fa-solid fa-eye"></i></button>
+            </div>
+          </div>
+          <div class="nl-opts">
+            <label class="nl-remember" for="login_remember"><input id="login_remember" type="checkbox"> Remember password</label>
+            <button type="button" class="nl-forgot" onclick="openResetPassword()">Forgot password?</button>
           </div>
           ${loginError ? `<div class="login-error-banner"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}
-          <div class="login-cert-submit-row">
-            <button type="submit" class="login-cert-submit"><i class="fa-solid fa-arrow-right-to-bracket"></i> Log in</button>
-          </div>
-          ${fpLoginButtonHtml()}
-          <div style="text-align:center;margin:10px 0 2px;"><a href="#" onclick="openMaestroLegalOverlay();return false;" style="font-size:12.5px;"><i class="fa-solid fa-scale-balanced"></i> Maestro Legal: terms, privacy &amp; licence</a></div>
-          <div class="login-cert-signup-row">
-            New here?
-            <button type="button" class="login-cert-signup" disabled aria-disabled="true">Sign Up</button>
-          </div>
-        </form>`}
-        <div class="login-cert-footnote">© MASMS 2026</div>
-      </div>
+          <button type="submit" class="nl-submit"><span>Log In</span><i class="fa-solid fa-arrow-right"></i></button>
+        </form>
+
+        ${fpLoginButtonHtml()}
+        <div class="nl-legal"><a href="#" onclick="openMaestroLegalOverlay();return false;"><i class="fa-solid fa-scale-balanced"></i> Maestro Legal: terms, privacy &amp; licence</a></div>
+        <footer class="nl-foot">© MASMS 2026 · Secure Institutional Access</footer>
+      </main>
     </div>
 
     <div class="reset-pw-overlay" id="signup_overlay">
@@ -6094,48 +6222,66 @@ function renderLoginPage(){
     </div>
 
     <div class="reset-pw-overlay" id="reset_pw_overlay">
-      <div class="reset-pw-modal">
+      <div class="reset-pw-modal nl-modal">
         <button type="button" class="reset-pw-close" onclick="closeResetPassword()">&times;</button>
-        <div class="reset-pw-title">Reset password</div>
+        <div class="nl-mtitle">Reset password</div>
+        <p class="nl-msub">Choose where to send your 6-digit reset code</p>
 
-        <div class="reset-pw-row">
+        <div class="nl-via" role="group" aria-label="Send the code to">
+          <button type="button" class="nl-viabtn on" id="reset_via_sms" aria-pressed="true" onclick="setResetVia('sms')"><i class="fa-solid fa-mobile-screen-button"></i><span>Phone (SMS)</span></button>
+          <button type="button" class="nl-viabtn" id="reset_via_email" aria-pressed="false" onclick="setResetVia('email')"><i class="fa-regular fa-envelope"></i><span>Email</span></button>
+        </div>
+
+        <div class="nl-field">
           <label for="reset_pw_phone">Phone, email or Adm No</label>
-          <input id="reset_pw_phone" type="text" autocomplete="username" placeholder="Phone, email or admission number">
-          <button type="button" class="reset-pw-send" id="reset_pw_send" onclick="sendResetCode()">Send code</button>
+          <div class="nl-inwrap">
+            <span class="nl-lead"><i class="fa-solid fa-mobile-screen-button" id="reset_via_icon"></i></span>
+            <input id="reset_pw_phone" type="text" autocomplete="username" placeholder="Phone or admission number">
+          </div>
+          <div class="nl-hint" id="reset_via_hint">The code is sent by SMS to the phone number on file.</div>
         </div>
-        <div style="margin:-8px 0 14px 164px;font-size:12.5px;"><a href="#" id="reset_pw_wa_link" onclick="sendResetCode('whatsapp');return false;"><i class="fa-brands fa-whatsapp"></i> Send the code on WhatsApp</a> &middot; <a href="#" id="reset_pw_email_link" onclick="sendResetCode('email');return false;">Send the code to my email instead</a> &middot; <span style="color:#64748b;">Learners: type your admission number; the code goes to your parent/guardian's phone or email on file.</span></div>
+        <button type="button" class="nl-submit" id="reset_pw_send" onclick="sendResetCode()">Send code</button>
+        <div class="nl-wa"><a href="#" id="reset_pw_wa_link" onclick="sendResetCode('whatsapp');return false;"><i class="fa-brands fa-whatsapp"></i> Send the code on WhatsApp instead</a></div>
+        <div class="nl-hint" style="text-align:center;margin:0 0 6px;">Learners: type your admission number; the code goes to your parent/guardian's phone or email on file.</div>
 
-        <div class="reset-pw-row">
+        <div class="nl-sep"></div>
+
+        <div class="nl-field">
           <label for="reset_pw_code">Enter code</label>
-          <input id="reset_pw_code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="digitsOnlyInput(this)">
+          <div class="nl-inwrap"><span class="nl-lead"><i class="fa-solid fa-key"></i></span>
+            <input id="reset_pw_code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="digitsOnlyInput(this)" placeholder="6-digit code"></div>
         </div>
-
-        <div class="reset-pw-row">
-          <label for="reset_pw_new">Enter New Password</label>
-          <input id="reset_pw_new" type="password">
-          <button type="button" class="reset-pw-eye" onclick="toggleResetPwVisibility('reset_pw_new', this)"><i class="fa-solid fa-eye"></i></button>
+        <div class="nl-field">
+          <label for="reset_pw_new">New password</label>
+          <div class="nl-inwrap pw"><span class="nl-lead"><i class="fa-solid fa-lock"></i></span>
+            <input id="reset_pw_new" type="password" autocomplete="new-password" placeholder="Enter new password">
+            <button type="button" class="nl-eye" aria-label="Show or hide password" onclick="toggleResetPwVisibility('reset_pw_new', this)"><i class="fa-solid fa-eye"></i></button></div>
         </div>
-
-        <div class="reset-pw-row">
-          <label for="reset_pw_confirm">Confirm Password</label>
-          <input id="reset_pw_confirm" type="password">
-          <button type="button" class="reset-pw-eye" onclick="toggleResetPwVisibility('reset_pw_confirm', this)"><i class="fa-solid fa-eye"></i></button>
+        <div class="nl-field">
+          <label for="reset_pw_confirm">Confirm password</label>
+          <div class="nl-inwrap pw"><span class="nl-lead"><i class="fa-solid fa-lock"></i></span>
+            <input id="reset_pw_confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password">
+            <button type="button" class="nl-eye" aria-label="Show or hide password" onclick="toggleResetPwVisibility('reset_pw_confirm', this)"><i class="fa-solid fa-eye"></i></button></div>
         </div>
 
         <div id="reset_pw_msg" role="status" aria-live="polite" style="min-height:20px;margin:0 0 10px;font-size:13px;font-weight:600;"></div>
-        <div class="reset-pw-ok-row">
-          <button type="button" class="reset-pw-ok" onclick="submitResetPassword()">OK</button>
-        </div>
+        <button type="button" class="nl-submit" onclick="submitResetPassword()">Reset password</button>
       </div>
     </div>
   `;
   // Remember Password: bring back the saved user name / password on this device.
-  const _rem = rememberedLoginGet();
+  const _rem = _keep ? null : rememberedLoginGet();
   if(_rem){
     const ru = document.getElementById('login_username'), rp = document.getElementById('login_password'), rc = document.getElementById('login_remember');
     if(ru) ru.value = _rem.u;
     if(rp) rp.value = _rem.p;
     if(rc) rc.checked = true;
+  }
+  if(_keep){
+    const ku = document.getElementById('login_username'), kp = document.getElementById('login_password'), kc = document.getElementById('login_remember');
+    if(ku) ku.value = _keep.u;
+    if(kp) kp.value = _keep.p;
+    if(kc) kc.checked = _keep.r;
   }
   setTimeout(() => document.getElementById(_rem ? 'login_password' : 'login_username')?.focus(), 0);
 }
@@ -6195,6 +6341,7 @@ function openResetPassword(){
   try{ clearInterval(resetPwWaitTimer); }catch(_e){}
   const sendBtn = document.getElementById('reset_pw_send'); if(sendBtn){ sendBtn.disabled = false; sendBtn.textContent = 'Send code'; }
   resetPwSay('');
+  setResetVia('sms');
   setTimeout(() => document.getElementById('reset_pw_phone')?.focus(), 0);
 }
 
@@ -6232,7 +6379,17 @@ function resetPwApi(path, body){
           () => { throw new Error('No internet connection. Connect to the internet to reset your password.'); });
 }
 let resetPwWaitTimer = null;
+let resetPwVia = 'sms';   // where the code goes: 'sms' (phone) or 'email'
+function setResetVia(v){
+  resetPwVia = v === 'email' ? 'email' : 'sms';
+  const sms = resetPwVia === 'sms';
+  [['reset_via_sms', sms], ['reset_via_email', !sms]].forEach(([id, on]) => { const b = document.getElementById(id); if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
+  const inp = document.getElementById('reset_pw_phone'); if(inp) inp.placeholder = sms ? 'Phone or admission number' : 'Email or admission number';
+  const ic = document.getElementById('reset_via_icon'); if(ic) ic.className = sms ? 'fa-solid fa-mobile-screen-button' : 'fa-regular fa-envelope';
+  const h = document.getElementById('reset_via_hint'); if(h) h.textContent = sms ? 'The code is sent by SMS to the phone number on file.' : 'The code is sent to the email address on file.';
+}
 function sendResetCode(via){
+  via = via || resetPwVia;
   if(!document.getElementById('reset_pw_phone').value.trim()){ resetPwSay('Enter your phone number, email address or admission number.', true); return; }
   const btn = document.getElementById('reset_pw_send');
   if(btn && btn.disabled) return;
@@ -10974,6 +11131,7 @@ function qzPostMarks(){
     if(marksRemarks[key]) delete marksRemarks[key];
   });
   markExamRowUploaded(q.term, q.exam, q.grade);
+  marksPostedSheets[[q.exam, q.grade, q.subject, q.stream || '', ''].join('||')] = { by: currentUserName, on: todayDDMMYYYY(), at: Date.now() };
   q.postedOn = todayDDMMYYYY();
   quizMsg = { type:'ok', text:`Posted ${subs.length} mark${subs.length===1?'':'s'} to ${q.exam}. Find them under Enter Marks.` };
   render();
@@ -12039,7 +12197,7 @@ const SCHOOL_EMPTY_KEYS = [
   "lessonSharingList", "lessonSharingGradeData", "subjectSharingRows", "lessonAllocations",
   "classesList", "gradeSupervisors", "classSubjectTeachers", "examTerms",
   "subjectPapersEnabled", "publishSubjectAssignments", "subjectPaperRatios",
-  "marksMaxMarks", "marksData", "marksRemarks", "marksTeacherComments", "marksAuditLog", "marksTasks", "marksTaskData",
+  "marksMaxMarks", "marksData", "marksRemarks", "marksTeacherComments", "marksAuditLog", "marksTasks", "marksTaskData", "marksPostedSheets", "marksCorrections",
   "teachersList", "staffList", "studentPhotos", "deletedStudentsLog", "kcseResults", "transportRoutes", "bomMembers",
   "smsPurchaseHistory", "inboxMessages", "sentMessages", "streams",
   "timetableData", "timetableSubjects", "ttLessonsList", "ttClasses", "timetableTeacherTimeOff", "savedTimetables",
@@ -12060,7 +12218,7 @@ const SCHOOL_OBJECT_SHAPED_KEYS = new Set([
   "attendanceRecords","attendanceNotes","attendanceDayMeta","boardingRollCalls","lessonSharingGradeData","lessonAllocations","syllabusCoverageData","syllabusCoverageJustSaved",
   "syllabusCoverageChecked","gradeSupervisors","classSubjectTeachers","subjectPapersEnabled","financeMeta",
   "publishSubjectAssignments","subjectPaperRatios","marksMaxMarks","marksData","marksRemarks",
-  "marksTeacherComments","marksTasks","marksTaskData","studentPhotos","kcseResults","timetableData","timetableTeacherTimeOff",
+  "marksTeacherComments","marksTasks","marksTaskData","marksPostedSheets","marksCorrections","studentPhotos","kcseResults","timetableData","timetableTeacherTimeOff",
 ]);
 
 function emptySchoolDataset(){
@@ -12099,7 +12257,7 @@ function snapshotSchoolData(name){
     lessonSharingList, lessonSharingGradeData, subjectSharingRows, lessonAllocations,
     classesList, gradeSupervisors, classSubjectTeachers, examTerms,
     subjectPapersEnabled, publishSubjectAssignments, subjectPaperRatios,
-    marksMaxMarks, marksData, marksRemarks, marksTeacherComments, marksAuditLog, marksTasks, marksTaskData,
+    marksMaxMarks, marksData, marksRemarks, marksTeacherComments, marksAuditLog, marksTasks, marksTaskData, marksPostedSheets, marksCorrections,
     teachersList, staffList, studentPhotos, deletedStudentsLog, kcseResults, transportRoutes, bomMembers,
     smsPurchaseHistory, inboxMessages, sentMessages, streams,
     portalFeatures, termDates, departments, responsibilities, gradingSystems, systemUsers,
@@ -12234,7 +12392,7 @@ function loadSchoolData(name){
   lessonAllocations = d.lessonAllocations || {}; laEdit = null; laModal = null;
   classesList = d.classesList; gradeSupervisors = d.gradeSupervisors; classSubjectTeachers = d.classSubjectTeachers; examTerms = d.examTerms;
   subjectPapersEnabled = d.subjectPapersEnabled; publishSubjectAssignments = d.publishSubjectAssignments; subjectPaperRatios = d.subjectPaperRatios;
-  marksMaxMarks = d.marksMaxMarks; marksData = d.marksData; marksRemarks = d.marksRemarks; marksTeacherComments = d.marksTeacherComments; marksAuditLog = d.marksAuditLog; marksTasks = d.marksTasks || {}; marksTaskData = d.marksTaskData || {};
+  marksMaxMarks = d.marksMaxMarks; marksData = d.marksData; marksRemarks = d.marksRemarks; marksTeacherComments = d.marksTeacherComments; marksAuditLog = d.marksAuditLog; marksTasks = d.marksTasks || {}; marksTaskData = d.marksTaskData || {}; marksPostedSheets = d.marksPostedSheets || {}; marksCorrections = d.marksCorrections || {};
   teachersList = d.teachersList; staffList = d.staffList; studentPhotos = d.studentPhotos; deletedStudentsLog = d.deletedStudentsLog || []; kcseResults = d.kcseResults || {}; transportRoutes = d.transportRoutes; bomMembers = d.bomMembers;
   smsPurchaseHistory = d.smsPurchaseHistory; inboxMessages = d.inboxMessages; sentMessages = d.sentMessages; streams = d.streams;
   portalFeatures = d.portalFeatures; termDates = d.termDates; departments = d.departments; responsibilities = d.responsibilities; gradingSystems = d.gradingSystems; systemUsers = d.systemUsers;
@@ -18443,6 +18601,120 @@ function dashAnInsights(a){
   out.push(`Continue to monitor performance and provide additional support.`);
   return out;
 }
+// ---- Dashboard: Subjects Without Marks card (sits between Fee Collection and Exam Analysis) ----
+// Appears as soon as an exam is created. For the chosen exam, lists every teacher + subject + stream (from the timetable) whose marks have not been POSTED yet. Streams are shown like "10N" (grade number + stream).
+let dashNoMarksExam = "";
+function setDashNoMarksExam(v){ dashNoMarksExam = v; render(); }
+function dashNoMarksExamNames(){
+  const names = [];
+  examTerms.forEach(t => t.groups.forEach(g => {
+    if(names.includes(g.exam)) return;
+    if(g.rows.some(r => !r.graduatedYear)) names.push(g.exam);
+  }));
+  return names;
+}
+function dashNoMarksStreamLabel(grade, stream){
+  const gn = (String(grade || '').match(/\d+/) || [''])[0] || String(grade || '');
+  const st = String(stream || '').trim();
+  return gn + (st.length <= 3 ? st : st.charAt(0)).toUpperCase();
+}
+// Has this subject's sheet (stream, and paper when it has papers) been posted? A sheet posted for All Streams covers every stream.
+// An exam that has already been released counts as done (it cannot be posted any more).
+function dashMarksPosted(exam, grade, subject, stream, paper){
+  const keyFor = st => [exam, grade, subject, st || '', paper ? String(paper) : ''].join('||');
+  if(marksPostedSheets && (marksPostedSheets[keyFor(stream)] || marksPostedSheets[keyFor('')])) return true;
+  try{ const f = findExamGroup(meritListTermFor(grade, exam), exam); if(f && isExamReleased(f.group)) return true; }catch(_e){}
+  return false;
+}
+function dashNoMarksCompute(exam){
+  const subjects = subjectsForExam(exam);
+  const gradesOfExam = new Set();
+  examTerms.forEach(t => t.groups.forEach(g => { if(g.exam === exam) g.rows.forEach(r => { if(!r.graduatedYear) gradesOfExam.add(r.class); }); }));
+  // teacher||subject -> Map(classKey -> {grade, stream})
+  const pairs = {};
+  const add = (key, teacher, subject) => {
+    if(!teacher || !subject || !subjects.includes(subject)) return;
+    const [grade, stream] = key.split('||');
+    if(!gradesOfExam.has(grade)) return;
+    const k = teacher + '||' + subject;
+    (pairs[k] = pairs[k] || { teacher, subject, classes: new Map() }).classes.set(key, { grade, stream });
+  };
+  Object.keys(timetableData || {}).forEach(key => {
+    const days = timetableData[key] || {};
+    Object.keys(days).forEach(day => {
+      const periods = days[day] || {};
+      Object.keys(periods).forEach(pid => {
+        const e = periods[pid]; if(!e) return;
+        if(Array.isArray(e.divisions) && e.divisions.length > 1) e.divisions.forEach(d => add(key, d.teacher, d.subject));
+        else add(key, e.teacher, e.subject);
+      });
+    });
+  });
+  const rows = [];
+  Object.keys(pairs).forEach(k => {
+    const p = pairs[k], missing = [];
+    p.classes.forEach(c => {
+      const term = meritListTermFor(c.grade, exam);
+      const list = studentsForGrade(c.grade, c.stream).filter(s => studentTakesSubject(s, p.subject));
+      if(!list.length) return;
+      // A subject/stream leaves the list only when its marks have been POSTED (Post Marks on the Enter Marks sheet, or posted from an
+      // online exam). Marks that are entered or saved but not posted still count as outstanding. A subject whose exam has subject papers
+      // enabled needs EVERY enabled paper posted: Paper 1 posted but Paper 2 not keeps the teacher on the list (pending papers are shown).
+      // A teacher with several subjects/streams has one row per subject, each listing all its streams still unposted.
+      if(subjectHasPaperRatios(p.subject, c.grade, exam)){
+        const ratios = subjectPaperRatios[p.subject] || {};
+        const papers = [1,2,3].filter(n => { const out = ratios['p' + n + 'Out']; return !(out === undefined || out === "" || isNaN(Number(out)) || !Number(out)) && !isSubjectPaperDisabled(term, exam, c.grade, p.subject, n); });
+        if(papers.length){
+          const outstanding = papers.filter(n => !dashMarksPosted(exam, c.grade, p.subject, c.stream, n));
+          if(outstanding.length) missing.push({ grade: c.grade, stream: c.stream, papersLeft: outstanding.length < papers.length ? outstanding : [] });
+          return;
+        }
+      }
+      if(!dashMarksPosted(exam, c.grade, p.subject, c.stream, '')) missing.push(c);
+    });
+    if(missing.length){
+      missing.sort((a, b) => (parseInt(String(a.grade).replace(/\D/g, ''), 10) || 0) - (parseInt(String(b.grade).replace(/\D/g, ''), 10) || 0) || String(a.stream).localeCompare(String(b.stream)));
+      rows.push({ teacher: p.teacher, subject: p.subject, streams: missing.map(c => dashNoMarksStreamLabel(c.grade, c.stream) + (c.papersLeft && c.papersLeft.length ? ' (Paper ' + c.papersLeft.join(', ') + ' pending)' : '')) });
+    }
+  });
+  rows.sort((a, b) => a.teacher.localeCompare(b.teacher) || a.subject.localeCompare(b.subject));
+  return rows;
+}
+// Live refresh: every 8 s (and when the tab is shown again) the card is rebuilt in place from the current marks, so a name
+// drops off as soon as marks are posted (on this device, or pulled in from another device by cloud sync). Nothing else on
+// the page is redrawn, and the card is left alone while its exam dropdown is open.
+function dashNoMarksRefresh(){
+  try{
+    const box = document.getElementById('dashNoMarksBox');
+    if(!box || document.hidden) return;
+    if(box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+    const html = renderDashNoMarks();
+    if(box.outerHTML.replace(/\s+/g,' ') === html.replace(/\s+/g,' ')) return;
+    box.outerHTML = html;
+  }catch(_e){}
+}
+setInterval(dashNoMarksRefresh, 8000);
+document.addEventListener('visibilitychange', dashNoMarksRefresh);
+function renderDashNoMarks(){
+  const names = dashNoMarksExamNames();
+  const E = dashAnEsc;
+  if(!names.length) return '<div id="dashNoMarksBox" class="panel dash2-panel dash2-no-marks" style="margin-bottom:14px;"><div class="panel-header"><h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;margin-right:8px;"></i>Subjects Without Marks</h3></div><div class="empty" style="padding:22px 0;">No exam has been created yet.</div></div>';
+  if(!names.includes(dashNoMarksExam)) dashNoMarksExam = names[0];
+  let rows = [];
+  try{ rows = dashNoMarksCompute(dashNoMarksExam); }catch(_e){ rows = []; }
+  const sel = names.length > 1 ? `<select onchange="setDashNoMarksExam(this.value)" style="font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--border,#d6dbe6);background:transparent;color:inherit;">${names.map(n => `<option value="${E(n)}"${n === dashNoMarksExam ? ' selected' : ''}>${E(n)}</option>`).join('')}</select>` : '';
+  const body = rows.length
+    ? `<div class="hm-table-wrap"><table class="hm-table" data-pdf-btn="1"><thead><tr><th>S/NO</th><th>TEACHER</th><th>SUBJECT</th><th>STREAMS</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${E(r.teacher)}</td><td>${E(r.subject)}</td><td>${E(r.streams.join(', '))}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty" style="padding:22px 0;">Every timetabled subject has marks posted for ${E(dashNoMarksExam)}.</div>`;
+  return `<div id="dashNoMarksBox" class="panel dash2-panel dash2-no-marks" style="margin-bottom:14px;">
+    <div class="panel-header">
+      <h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;margin-right:8px;"></i>Subjects Without Marks${rows.length ? ` <span class="hm-pill" style="margin-left:6px;">${rows.length}</span>` : ''}</h3>
+      ${sel}
+    </div>
+    ${body}
+  </div>`;
+}
+
 function renderDashExamAnalysis(){
   const teacherView = dashTeacherReleasedOnly();
   const opts = dashAnalysisOptions().filter(o => dashExamReleased(o.grade, o.exam));   // released only, for every role
@@ -18690,7 +18962,7 @@ function renderAdminOverviewDashboard(showFee, showTopline, showFeatures){
     recentHead = ['Adm No', 'Learner', 'Class', 'Admitted', 'Status'];
     recentRows = recentStu.map(st => `<tr><td>#${dpEsc(st.admissionNumber || '')}</td><td>${dpEsc(fullName(st))}</td><td>${dpEsc([st.grade, st.stream].filter(Boolean).join(' '))}</td><td>${dpEsc(st.dateOfAdmission || '—')}</td><td><span class="hm-pill ${st.admissionType === 'New' ? 'ok' : 'info'}">${st.admissionType === 'New' ? 'New' : 'Continuing'}</span></td></tr>`).join('');
   }
-  const recentCard = `<div class="hm-card" style="margin-bottom:14px;"><div class="hm-card-head"><h3>${recentTitle}</h3><button class="hm-link" onclick="${recentGo}">View All &rarr;</button></div>
+  const recentCard = `<div class="hm-card hm-narrow" style="margin-bottom:14px;"><div class="hm-card-head"><h3>${recentTitle}</h3><button class="hm-link" onclick="${recentGo}">View All &rarr;</button></div>
     <div class="hm-table-wrap">${recentRows ? `<table class="hm-table" data-pdf-btn="1"><thead><tr>${recentHead.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${recentRows}</tbody></table>` : '<div class="hm-empty">Nothing to show yet.</div>'}</div></div>`;
 
   const roleChip = showTopline ? `<div style="display:flex;justify-content:flex-end;margin:-2px 0 10px;"><button type="button" class="hm-link" id="roleChipAdmin" style="cursor:pointer;" title="Click to switch to Teacher and open the teacher dashboard" aria-label="Administrator: click to switch to Teacher" onclick="setViewMode('teacher');try{window.scrollTo(0,0)}catch(e){}"><i class="fa-solid fa-user-shield"></i>&nbsp;Administrator</button></div>` : '';
@@ -18704,7 +18976,7 @@ function renderAdminOverviewDashboard(showFee, showTopline, showFeatures){
     <div class="hm-main">
     ${(dCfg.enroll || dCfg.byclass) ? `<div class="hm-charts">
       ${dCfg.enroll ? `<div class="hm-card"><h3>Enrollment Overview</h3><div class="hm-area">${enrollmentChart}</div></div>` : '<div></div>'}
-      ${dCfg.byclass ? `<div class="hm-card"><h3>Students by Class</h3>
+      ${dCfg.byclass ? `<div class="hm-card hm-narrow"><h3>Students by Class</h3>
         <div class="hm-donut"><div class="hm-donut-wrap">${hmDonut}<div class="hm-donut-center"><div class="num">${students.length}</div><div class="lbl">Students</div></div></div>
         <div class="hm-legend">${hmLegend}</div></div></div>` : '<div></div>'}
     </div>` : ''}
@@ -18751,6 +19023,8 @@ function renderAdminOverviewDashboard(showFee, showTopline, showFeatures){
       </div>
       ` : ''}
     </div>` : ''}
+
+    ${renderDashNoMarks()}
 
     ${dCfg.analysis ? renderDashExamAnalysis() : ''}
     </div>
@@ -18832,7 +19106,7 @@ function importStudentSheet(){
           curriculum: is844 ? '8-4-4' : 'CBE', grade, stream,
           pathway: is844 ? '' : txt(r,'Pathway'), track: is844 ? '' : txt(r,'Track'),
           mathematicsChoice: is844 ? '' : txt(r,'Mathematics Subject'),
-          optionalSubjects: is844 ? [] : txt(r,'Electives').split(/[,;]/).map(x => x.trim()).filter(Boolean),
+          optionalSubjects: (() => { const l = txt(r,'Electives').split(/[,;]/).map(x => x.trim()).filter(Boolean); return is844 ? (l.length ? [...new Set([...EIGHT44_CORE, ...l])] : []) : l; })(),
           previousSchool: txt(r,'Previous School'), county: txt(r,'County'), subcounty: txt(r,'Sub County'),
           previousIndexNumber: txt(r,'Assessment Number','KCPE Index No','KCPE Index Number','KCPE Index','Index No','Index Number'),
           pointsObtained: txt(r,'Points Obtained','KCPE Marks'),
@@ -18875,7 +19149,7 @@ const ADD_STUDENT_SECTIONS = [
   { key:"residence", label:"Residence", icon:"fa-house" },
   { key:"education", label:"Education Background", icon:"fa-graduation-cap" },
   { key:"guardian", label:"Family Background", icon:"fa-people-roof" },
-  { key:"optionalSubjects", label:"Electives", icon:"fa-list-check" },
+  { key:"optionalSubjects", label:"Subjects & Electives", icon:"fa-list-check" },
   { key:"medical", label:"Medical Information", icon:"fa-briefcase-medical" },
 ];
 // Tracks which wizard steps have had their data explicitly confirmed/saved
@@ -19473,6 +19747,9 @@ function addStudentMissingFields(){
     const role = guardianRoleForFamilyType(regData.familyType) || 'Guardian';
     const need = ['guardianIdNumber','guardianName','guardianPhone','guardianEmail','guardianShaRate','guardianEducation','guardianCounty','guardianSubcounty',...(guardianWardList().length ? ['guardianWard'] : []),'occupation','guardianEmployed','guardianPhysicalChallenge'];
     if(need.some(k => !String(regData[k] || '').trim())) add(null, `${role} details (press "Enter ${role} Details" and fill in every field)`);
+  }
+  if(regIs844() && !(regData.optionalSubjects || []).some(x => !EIGHT44_CORE.includes(x))){
+    add(null, 'Subjects (tick the subjects this learner sits, besides English, Kiswahili and Mathematics)');
   }
   if(addStudentSection === 'optionalSubjects' && !regIs844() && (regData.optionalSubjects || []).length !== ELECTIVES_REQUIRED_COUNT){
     add(document.getElementById('optionalSubjectPicker')?.closest('label'), `Electives (choose exactly ${ELECTIVES_REQUIRED_COUNT})`);
@@ -20975,10 +21252,11 @@ function goToAttendance(){
 // Sub-toolbar inside the Exams section
 const ACADEMIC_TABS = [
   { key:"examSetup", label:"Create Exam", icon:"fa-gears", sub:"Set up a new exam" },
-  { key:"manageExams", label:"Manage Exams", icon:"fa-list-check", sub:"View, edit & publish exams" },
-  { key:"papers", label:"Subject Paper Ratios", icon:"fa-diagram-project", sub:"Configure subject papers" },
   { key:"marksEntry", label:"Enter Marks", icon:"fa-pen-to-square", sub:"Record student scores" },
   { key:"scoreSheet", label:"SBA SCORE SHEET", icon:"fa-table-list", sub:"Print class score sheet" },
+  { key:"correctMarks", label:"Correct Marks", icon:"fa-eraser", sub:"Edit or delete entered marks" },
+  { key:"manageExams", label:"Manage Exams", icon:"fa-list-check", sub:"View, edit & publish exams" },
+  { key:"papers", label:"Subject Paper Ratios", icon:"fa-diagram-project", sub:"Configure subject papers" },
   { key:"reportsExports", label:"Reports & Exports", icon:"fa-file-export", sub:"Download exam reports" },
   { key:"gradingSystem", label:"Grading System", icon:"fa-ranking-star", sub:"Set grading scales" },
   { key:"quizzes", label:"Online Exams", icon:"fa-circle-question", sub:"Create quizzes & auto-post marks" },
@@ -21265,8 +21543,8 @@ function editExamGroup(term, exam){
   const editCurriculum = /^Form/i.test(found.group.rows[0]?.class || "") ? "844" : "CBC";
   createExamData = {
     examType: isKcseExamGroup(found.group) ? "KCSE" : (editCurriculum === "844" ? "Summative Assessment" : "Written Tests"), kcseYear: isKcseExamGroup(found.group) ? kcseYearOfExam(found.group.exam) : "", name: found.group.exam, term,
-    year: createExamData.year || "2026", forms, minSubjects:{},
-    streams: streamsByForm, curriculum: editCurriculum, subjects, maxMarks, sourceExams:[],
+    year: createExamData.year || String(new Date().getFullYear()), forms, minSubjects:{},
+    streams: streamsByForm, curriculum: editCurriculum, subjects, maxMarks, sourceExams:[], papers: found.group.papers === "Disable" ? "Disable" : "Enable",
   };
   syncExamNameMode();
   examEditRef = { term, groupIndex: found.groupIndex };
@@ -21290,7 +21568,7 @@ function clearAllExams(){
 
 function resetCreateExamFormSilently(){
   const { subjects, maxMarks } = defaultExamSubjectsAndMarks("CBC");
-  createExamData = { examType:"Written Tests", name:"", term:getCurrentTermInfo().term, year:getCurrentTermInfo().year, forms:{}, minSubjects:{}, streams:{}, curriculum:"CBC", subjects, maxMarks, stream:"", sourceExams:[] };
+  createExamData = { examType:"Written Tests", name:"", term:getCurrentTermInfo().term, year:getCurrentTermInfo().year, forms:{}, minSubjects:{}, streams:{}, curriculum:"CBC", subjects, maxMarks, stream:"", sourceExams:[], papers:"Enable" };
   createExamNameMode = "select";
   examSetupStep = "create";
 }
@@ -21674,7 +21952,22 @@ function streamExamSubjectStatus(exam, cls, stream){
   return subjectsForExam(exam).map(subject => {
     const takers = list.filter(s => studentTakesSubject(s, subject));
     if(!takers.length) return null;                        // nobody in this stream takes it: not examinable here
-    const missing = takers.filter(s => combinedSubjectMark(term, exam, cls, subject, s.admissionNumber) === undefined).length;
+    // A learner counts as having a mark when a score is saved, or when AB (absent) was recorded for it.
+    const hasMark = (adm, paper) => { const k = marksDataKey(exam, cls, subject, adm, paper); return marksData[k] !== undefined || !!marksRemarks[k]; };
+    if(subjectHasPaperRatios(subject, cls, exam)){
+      // Subjects with paper ratios (Grade 12 / Form 4): every configured paper must be filled. Physics with only Paper 1 entered is Incomplete.
+      const ratios = subjectPaperRatios[subject] || {};
+      const papers = [1,2,3].filter(n => {
+        const out = ratios[`p${n}Out`];
+        return !(out === undefined || out === "" || isNaN(Number(out)) || !Number(out)) && !isSubjectPaperDisabled(term, exam, cls, subject, n);
+      });
+      if(papers.length){
+        const paperStatus = papers.map(n => { const m = takers.filter(s => !hasMark(s.admissionNumber, n)).length; return { paper: n, missing: m, complete: m === 0 }; });
+        const missingLearners = takers.filter(s => papers.some(n => !hasMark(s.admissionNumber, n))).length;
+        return { subject, takers: takers.length, missing: missingLearners, complete: missingLearners === 0, papers: paperStatus };
+      }
+    }
+    const missing = takers.filter(s => marksData[marksDataKey(exam, cls, subject, s.admissionNumber)] === undefined && !marksRemarks[marksDataKey(exam, cls, subject, s.admissionNumber)]).length;
     return { subject, takers: takers.length, missing, complete: missing === 0 };
   }).filter(Boolean);
 }
@@ -21914,7 +22207,7 @@ const EXAM_NAME_OPTIONS = ["MID","CAT 1","CAT 2","CAT 3","SERIES 1","SERIES 2","
 // the very first render (before those are declared) isn't left empty.
 let createExamData = {
   examType:"Written Tests", name:"", term:"", year:"2026",
-  forms:{}, minSubjects:{}, streams:{}, curriculum:"CBC", sourceExams:[],
+  forms:{}, minSubjects:{}, streams:{}, curriculum:"CBC", sourceExams:[], papers:"Enable",
   subjects: ["English", "Kiswahili", "Community Service Learning", "Core Mathematics", "Essential Mathematics"],
   maxMarks: { "English":100, "Kiswahili":100, "Community Service Learning":100, "Core Mathematics":100, "Essential Mathematics":100 },
 };
@@ -22072,7 +22365,7 @@ function removeExamSubjectSel(subject){
 
 function resetCreateExamForm(){
   const { subjects, maxMarks } = defaultExamSubjectsAndMarks("CBC");
-  createExamData = { examType:"Written Tests", name:"", term:getCurrentTermInfo().term, year:getCurrentTermInfo().year, forms:{}, minSubjects:{}, streams:{}, curriculum:"CBC", subjects, maxMarks, stream:"", sourceExams:[] };
+  createExamData = { examType:"Written Tests", name:"", term:getCurrentTermInfo().term, year:getCurrentTermInfo().year, forms:{}, minSubjects:{}, streams:{}, curriculum:"CBC", subjects, maxMarks, stream:"", sourceExams:[], papers:"Enable" };
   createExamNameMode = "select";
   examSetupStep = "create";
   examEditRef = null;
@@ -22173,7 +22466,7 @@ function submitCreateExam(){
   const rows = selectedForms.map(cls => keptRows[cls] || { class: cls, status: "Results Not Uploaded", updatedBy: currentUserName, updatedOn });
   let termBlock = examTerms.find(t => t.term === term);
   if(!termBlock){ termBlock = { term, groups: [] }; examTerms.unshift(termBlock); }
-  termBlock.groups.unshift({ exam: name, rows, subjects: createExamData.subjects.slice(), ...(createExamData.examType === 'KCSE' ? { examType: 'KCSE' } : {}) });
+  termBlock.groups.unshift({ exam: name, rows, subjects: createExamData.subjects.slice(), papers: createExamData.papers === 'Disable' ? 'Disable' : 'Enable', ...(createExamData.examType === 'KCSE' ? { examType: 'KCSE' } : {}) });
 
   resetCreateExamForm();
   academicTab = "examSetup";
@@ -22182,8 +22475,8 @@ function submitCreateExam(){
 
 function examYearOptions(){
   const current = new Date().getFullYear();
-  const years = [];
-  for(let y = current - 2; y <= 2080; y++) years.push(y);
+  // The current year plus the next one only (2026 and 2027 now; 2027 and 2028 once the year turns, and so on).
+  const years = [current, current + 1];
   if(createExamData.year && !years.includes(Number(createExamData.year))) years.unshift(Number(createExamData.year));
   return years.map(y => `<option value="${y}" ${String(createExamData.year)===String(y)?'selected':''}>${y}</option>`).join('');
 }
@@ -22303,6 +22596,19 @@ function renderExamSetupStepTermYear(){
       <label class="exam-field-label" for="exam_year">Year</label>
       <select id="exam_year" class="exam-field-input" onchange="createExamData.year=this.value">
         ${examYearOptions()}
+      </select>
+    </div>
+  `;
+}
+
+function renderExamSetupStepPapers(){
+  const v = createExamData.papers === 'Disable' ? 'Disable' : 'Enable';
+  return `
+    <div class="exam-setup-block exam-field-cell">
+      <label class="exam-field-label" for="exam_papers">Subject Papers</label>
+      <select id="exam_papers" class="exam-field-input" onchange="createExamData.papers=this.value">
+        <option value="Enable" ${v==='Enable'?'selected':''}>Enable</option>
+        <option value="Disable" ${v==='Disable'?'selected':''}>Disable</option>
       </select>
     </div>
   `;
@@ -22539,7 +22845,7 @@ function renderExamSetupStepBody(){
   // KCSE: only the exam type and the Year box - term, classes and subjects are filled in automatically on Add Exam.
   if(createExamData.examType === 'KCSE') return createParts[0] + '<div class="exam-field-row3">' + createParts[1] + '</div>';
   return createParts[0]
-    + '<div class="exam-field-row3">' + createParts[1] + renderExamSetupStepTermYear() + '</div>'
+    + '<div class="exam-field-row3 exam-field-row4">' + createParts[1] + renderExamSetupStepTermYear() + renderExamSetupStepPapers() + '</div>'
     + renderExamSetupStepClasses()
     + renderExamSetupStepSubjects();
 }
@@ -22690,7 +22996,7 @@ function renderExamPublishingDetail(){
   const incompleteN = statuses.filter(x => !x.complete).length;
   const safe = (s) => String(s).replace(/'/g,"\\'");
 
-  const rows = statuses.map(({ subject, takers, missing, complete }) => {
+  const rows = statuses.map(({ subject, takers, missing, complete, papers }) => {
     const teacherRec = teachersList.find(t => (t.subjects||[]).includes(subject));
     const teacherName = teacherRec ? teacherFullName(teacherRec) : '';
     const withoutMarksLabel = complete ? `All ${takers} have marks` : `${missing} / ${takers} Don't have marks`;
@@ -22707,6 +23013,16 @@ function renderExamPublishingDetail(){
           <button type="button" class="btn-ghost" style="width:auto;padding:4px 12px;font-size:12px;" onclick="viewSubjectMarkList('${safe(term)}','${safe(exam)}','${safe(cls)}','${safe(stream)}','${safe(subject)}')">View</button>
         </td>
       </tr>
+      ${(papers || []).map(pp => `
+      <tr style="background:var(--blue-tint);">
+        <td style="padding-left:32px;color:var(--muted);font-weight:700;">&#8627; PAPER ${pp.paper}</td>
+        <td></td>
+        <td>${pp.complete ? `All ${takers} have marks` : `${pp.missing} / ${takers} Don't have marks`}</td>
+        <td>${pp.complete
+          ? `<span style="color:var(--green);font-weight:700;"><i class="fa-solid fa-circle-check"></i> Complete</span>`
+          : `<span style="color:var(--rose);font-weight:700;"><i class="fa-solid fa-circle-xmark"></i> Incomplete</span>`}</td>
+        <td><button type="button" class="btn-ghost" style="width:auto;padding:4px 12px;font-size:12px;" onclick="viewSubjectMarkList('${safe(term)}','${safe(exam)}','${safe(cls)}','${safe(stream)}','${safe(subject)}','${pp.paper}')">View</button></td>
+      </tr>`).join('')}
     `;
   }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No examinable subjects found for ${className}.</td></tr>`;
 
@@ -22734,7 +23050,6 @@ function renderExamPublishingDetail(){
     <div class="panel" style="overflow:hidden;margin-top:16px;">
       <div class="panel-header"><h3 style="font-size:15px;">Download Mark Sheet</h3></div>
       <div style="padding:18px 20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
-        <span style="color:var(--muted);font-size:13px;">Every subject and student for ${className} — ${exam} (${studentPerformanceYear} ${term}), in one sheet.</span>
         <div style="flex:1;"></div>
         <button type="button" class="btn-ghost" style="width:auto;padding:9px 18px;font-size:13px;" onclick="downloadExamPublishingMarkSheet('xlsx')">
           <i class="fa-solid fa-file-excel"></i> Download Excel
@@ -23086,8 +23401,11 @@ let marksEntryTaskDraft = {};  // admissionNumber -> { [taskId]: string }, for t
 function marksTasksKey(exam, subject, paper){ return paper ? `${exam}||${subject}||P${paper}` : `${exam}||${subject}`; }
 function marksTasksFor(exam, subject, paper){ return marksTasks[marksTasksKey(exam, subject, paper)] || []; }
 function marksTasksTotalMax(tasks){ return tasks.reduce((a,t) => a + (Number(t.max) || 0), 0); }
+// Tasks (per-task marks) belong to the CBE grades (e.g. Grades 10, 11, 12). 8-4-4 classes (Form 4) enter a single score only.
+function marksClassIsEightFourFour(cls){ return /^\s*form\b/i.test(String(cls || '')); }
 function marksEntryTasks(){
   if(!marksEntryContext) return [];
+  if(marksClassIsEightFourFour(marksEntryContext.cls)) return [];
   const { exam, subject, paper } = marksEntryContext;
   return marksTasksFor(exam, subject, paper);
 }
@@ -23132,8 +23450,26 @@ function removeMarksTask(id){
 }
 // Typing a task mark re-totals that student's Score (sum of task marks).
 function updateMarksTaskDraft(admissionNumber, taskId, value, el){
-  value = marksSanitizeScore(value, false); if(value[0] === 'A') value = '';   // task marks: numbers only
+  marksResetPost(); queueMicrotask(marksSyncSaveVisibility);
+  const tkx = marksEntryTasks().find(t => String(t.id) === String(taskId));
+  value = marksSanitizeScore(value, marksEntryRemarkDraft[admissionNumber] === 'X', tkx ? marksMaxDigits(tkx.max) : 2);   // task marks: figures or AB
+  if(el && tkx) value = marksClampToMax(value, tkx.max, el);
   if(el && el.value !== value) el.value = value;
+  const rowEl = el && el.closest ? el.closest('tr') : null;
+  if(value === 'AB'){
+    // AB in any task = the learner was absent: whole row becomes AB.
+    marksEntryRemarkDraft[admissionNumber] = 'X'; marksEntryDraft[admissionNumber] = '';
+    marksEntryTaskDraft[admissionNumber] = {};
+    if(rowEl) rowEl.querySelectorAll('input[oninput^="updateMarksTaskDraft"]').forEach(i => { i.value = 'AB'; });
+    const sc = document.getElementById('marksScore_' + admissionNumber); if(sc) sc.value = 'AB';
+    refreshMarksValidation(null);
+    return;
+  }
+  if(value[0] === 'A') return;                                   // lone "A": wait for the B
+  if(marksEntryRemarkDraft[admissionNumber] === 'X'){            // typing a figure over AB
+    marksEntryRemarkDraft[admissionNumber] = '';
+    if(rowEl) rowEl.querySelectorAll('input[oninput^="updateMarksTaskDraft"]').forEach(i => { if(i !== el && i.value === 'AB') i.value = ''; });
+  }
   const d = marksEntryTaskDraft[admissionNumber] = marksEntryTaskDraft[admissionNumber] || {};
   d[taskId] = value;
   const tasks = marksEntryTasks();
@@ -23145,14 +23481,16 @@ function updateMarksTaskDraft(admissionNumber, taskId, value, el){
   if(el){
     const tk = tasks.find(t => t.id === taskId);
     const over = tk && value !== '' && Number(value) > Number(tk.max);
-    el.classList.toggle('marks-over', !!over);
+    const one = marksSingleDigit(value);
+    el.classList.toggle('marks-over', !!(over || one));
     const w = document.getElementById('marksTWarn_' + admissionNumber + '_' + taskId);
-    if(w) w.textContent = over ? `Max is ${tk.max}` : '';
+    if(w) w.textContent = over ? `Max is ${tk.max}` : (one ? 'Use two figures, e.g. 08' : '');
   }
   refreshMarksValidation(null);
   const max = marksEntryMaxMarksFor(marksEntryContext.exam, marksEntryContext.subject, marksEntryContext.paper);
   const pe = document.getElementById('marksPct_' + admissionNumber);
   if(pe) pe.textContent = (marksEntryDraft[admissionNumber] !== '' && max > 0) ? Math.round(Number(marksEntryDraft[admissionNumber]) / max * 100) + '%' : '—';
+  marksSyncSaveVisibility();
   // Subject teacher's comment follows the learner's task performance until
   // the teacher types their own wording for this row.
   if(!marksEntryCommentManual.has(admissionNumber)){
@@ -23209,6 +23547,7 @@ function marksTaskOverMax(admissionNumber){
 }
 function renderMarksTasksPanel(){
   if(!marksEntryContext) return '';
+  if(marksClassIsEightFourFour(marksEntryContext.cls)) return '';   // no Tasks card for 8-4-4 (Form 4)
   const tasks = marksEntryTasks();
   const canEdit = canEditMarks();
   const chips = tasks.map(t => `
@@ -23220,7 +23559,7 @@ function renderMarksTasksPanel(){
     <div class="panel" style="margin-bottom:16px;padding:16px 20px;overflow:visible;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
         <h3 style="font-size:14px;margin:0;"><i class="fa-solid fa-list-check"></i> ${marksEntryContext.subject} Tasks</h3>
-        <span style="font-size:12px;color:var(--muted);">${tasks.length ? `Subject score = sum of task marks (out of ${marksTasksTotalMax(tasks)})` : 'No tasks yet — marks are entered as a single score. Add tasks to enter marks per task.'}</span>
+        <span style="font-size:12px;color:var(--muted);">${tasks.length ? `Subject score = sum of task marks (out of ${marksTasksTotalMax(tasks)})` : ''}</span>
       </div>
       ${tasks.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${chips}</div>` : ''}
       ${canEdit ? `
@@ -23248,6 +23587,133 @@ let marksImportMsg = null;     // { type:'success'|'error', text }
 let marksReportContext = null; // { term, exam, cls }
 let marksEntryEditingRows = new Set();  // admissionNumbers whose Score cell is currently unlocked for editing
 let marksEntrySelectedRows = new Set(); // admissionNumbers checked in the Select column, for bulk delete
+// Save -> Post flow: after a clean "Save Marks" the same button becomes "Post Marks"; posting
+// sends the class to Manage Exams (status Uploaded) and the button turns green: "Marks Posted Successful".
+let marksPostState = {}; // key -> 'saved' | 'posted' (this session only; the permanent record is marksPostedSheets)
+let marksCorrections = {}; // marksDataKey(...) -> { original, corrected, by, at }: the first-entered mark and the latest correction (who, when) — see Correct Marks
+let marksPostedSheets = {}; // key -> { by, on, at }  SAVED with the school data + cloud-synced: a posted sheet stays locked after reload, logout or on any other device
+// Save / Post stays hidden until EVERY learner on the sheet has a mark (figures, within Max Marks) or AB.
+// A typed mark can never go above the Max Marks: extra figures are refused as you type.
+function marksClampToMax(out, max, el){
+  max = Number(max);
+  if(!out || out === 'AB' || out[0] === 'A' || !isFinite(max) || max <= 0) return out;
+  let o = out;
+  while(o !== '' && Number(o) > max) o = o.slice(0, -1);
+  if(o !== out && el && el.classList){ el.classList.add('marks-over'); setTimeout(() => el.classList.remove('marks-over'), 700); }
+  return o;
+}
+function marksIsFigure(v, max){ return /^(\d{2}|100)$/.test(String(v)) && Number(v) >= 1; }   // 01 to 99 typed with TWO figures (08, never 8), or exactly 100
+function marksIsFigureAny(v, max){ return /^(\d{1,2}|100)$/.test(String(v)) && Number(v) >= 1; }   // SBA Score Sheet keeps its own rule (it stores numbers, not typed text)
+function marksSingleDigit(v){ return /^\d$/.test(String(v)); }   // 8 is refused: it must be typed 08
+function marksPad(v){ const t = String(v); return /^\d$/.test(t) ? '0' + t : t; }   // shows saved marks the way they must be typed
+function marksLearnerComplete(adm){
+  if(marksEntryRemarkDraft[adm]) return true;                     // AB (or cheating) recorded
+  const { exam, subject, paper } = marksEntryContext;
+  const max = marksEntryMaxMarksFor(exam, subject, paper);
+  const num = (v, mx) => v !== undefined && v !== null && marksIsFigure(v, mx);
+  const tasks = marksEntryTasks();
+  if(tasks.length){
+    const td = marksEntryTaskDraft[adm] || {};
+    return tasks.every(t => num(td[t.id], t.max) && Number(td[t.id]) <= Number(t.max));
+  }
+  const v = marksEntryDraft[adm];
+  return num(v, max) && !(max !== null && !isNaN(max) && Number(v) > max);
+}
+function marksEntryRemaining(){
+  if(!marksEntryContext) return 0;
+  return marksEntryStudentList().filter(s => !marksLearnerComplete(s.admissionNumber)).length;
+}
+function marksEntryAllComplete(){
+  return !!marksEntryContext && marksEntryStudentList().length > 0 && marksEntryRemaining() === 0;
+}
+function marksRemainHintText(){
+  const n = marksEntryRemaining();
+  return n + ' learner' + (n === 1 ? '' : 's') + ' still without a valid mark. Enter a mark with two figures (08, not 8; 01 to 99, or 100; not above Max Marks) or AB (capital letters) for absent to unlock Save.';
+}
+function marksSyncSaveVisibility(){
+  if(!marksEntryContext) return;
+  const done = marksEntryAllComplete();
+  const w = document.getElementById('marksSaveWrap'), h = document.getElementById('marksRemainHint');
+  if(w) w.style.display = done ? '' : 'none';
+  if(h){ h.style.display = done ? 'none' : ''; if(!done) h.textContent = marksRemainHintText(); }
+}
+function marksPostKey(){ const c = marksEntryContext; return c ? [c.exam, c.cls, c.subject, c.stream || '', c.paper || ''].join('||') : ''; }
+// Once this sheet has been posted its cells go inactive (no typing, import, delete or extra tasks), so the marks can't be posted again and again.
+function marksIsPosted(){ if(!marksEntryContext) return false; const k = marksPostKey(); return marksPostState[k] === 'posted' || !!(marksPostedSheets && marksPostedSheets[k]); }
+function marksSaveBtnHtml(){
+  const st = marksPostState[marksPostKey()];
+  if(st === 'posted' || marksIsPosted()) return { cls:'posted', click:'', dis:'disabled', icon:'fa-circle-check', label:'Marks Posted Successful' };
+  if(marksSaveJustSaved) return { cls:'saved', click:'', dis:'', icon:'fa-check', label:'Saved' };
+  if(st === 'saved') return { cls:'', click:'postMarksEntry()', dis:'', icon:'fa-paper-plane', label:'Post Marks' };
+  return { cls:'', click:'saveMarksEntry()', dis:'', icon:'fa-floppy-disk', label:'Save Marks' };
+}
+// Editing a score after saving/posting sends the button back to "Save Marks" (no re-render, so typing keeps focus).
+function marksResetPost(){
+  const k = marksPostKey(); if(!k || !marksPostState[k]) return;
+  if(marksIsPosted()) return;   // a posted sheet is closed; only Unlock sheet can reopen it
+  delete marksPostState[k];
+  const b = document.getElementById('marksSaveBtn'); if(!b) return;
+  b.className = 'btn-primary'; b.disabled = false; b.setAttribute('onclick', 'saveMarksEntry()');
+  b.style.background = ''; b.style.borderColor = '';
+  b.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Marks';
+}
+// Only an administrator / Examination Officer can reopen a posted sheet (a teacher cannot). The reopening is written to the audit log.
+function marksCanUnlockPosted(){ return MARKS_EDIT_ROLES.includes(currentUserRole); }
+function unlockPostedSheet(enc){
+  if(!marksCanUnlockPosted()) return;
+  const k = decodeURIComponent(enc);
+  if(!marksPostedSheets[k]) return;
+  const [exam, cls, subject, stream, paper] = k.split('||');
+  const term = meritListTermFor(cls, exam);
+  if(isExamLocked(term, exam)){ alert(exam + ' is locked or released. Unlock the exam first.'); return; }
+  if(!confirm('Unlock the posted ' + subject + ' marksheet (' + exam + ', ' + cls + (stream ? ' ' + stream : '') + (paper ? ', Paper ' + paper : '') + ')? The teacher will be able to edit and post it again.')) return;
+  delete marksPostedSheets[k]; delete marksPostState[k];
+  try{ logMarksAudit({ action:'Unlocked posted sheet', term, exam, cls, subject, admissionNumber:'', studentName:'', oldValue:'Posted', newValue:'Unlocked' }); }catch(_e){}
+  render();
+}
+// Manage Exams: posted marksheets, unlocked here by administrators only (never from the Marks Entry page).
+function renderPostedSheetsPanel(){
+  if(!marksCanUnlockPosted()) return '';
+  const E = dashAnEsc;
+  const examNames = new Set(); examTerms.forEach(t => t.groups.forEach(g => examNames.add(g.exam)));
+  const rows = Object.keys(marksPostedSheets || {}).map(k => { const [exam, cls, subject, stream, paper] = k.split('||'); return { k, exam, cls, subject, stream, paper, rec: marksPostedSheets[k] || {} }; })
+    .filter(r => examNames.has(r.exam))
+    .sort((a, b) => a.exam.localeCompare(b.exam) || String(a.cls).localeCompare(String(b.cls), undefined, { numeric:true }) || a.subject.localeCompare(b.subject) || String(a.stream).localeCompare(String(b.stream)) || String(a.paper).localeCompare(String(b.paper)));
+  const body = rows.length ? rows.map(r => {
+    const locked = isExamLocked(meritListTermFor(r.cls, r.exam), r.exam);
+    return `<tr>
+      <td style="font-weight:700;">${E(r.exam)}</td><td>${E(r.cls)}</td><td>${E(r.subject)}</td>
+      <td>${r.stream ? E(r.stream) : 'All streams'}</td><td>${r.paper ? 'Paper ' + E(r.paper) : '—'}</td>
+      <td style="color:var(--muted);">${E(r.rec.by || '')}</td><td style="color:var(--muted);">${E(r.rec.on || '')}</td>
+      <td style="text-align:center;"><button type="button" class="btn-ghost" style="width:auto;padding:5px 12px;font-size:12px;white-space:nowrap;" ${locked ? 'disabled title="Exam is locked or released"' : ''} onclick="unlockPostedSheet('${encodeURIComponent(r.k)}')"><i class="fa-solid fa-lock-open"></i>&nbsp;Unlock</button></td>
+    </tr>`; }).join('')
+    : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No posted marksheets.</td></tr>`;
+  return `
+    <div class="panel" style="overflow:hidden;margin-top:20px;">
+      <div class="panel-header"><h3 style="font-size:15px;"><i class="fa-solid fa-lock" style="margin-right:8px;"></i>Posted Marksheets</h3></div>
+      <div style="padding:0 18px 10px;font-size:12.5px;color:var(--muted);">Posted marksheets are locked for teachers. Unlock one here so the teacher can edit and post it again.</div>
+      <div class="streams-scroll">
+        <table style="min-width:760px;" class="compact-table">
+          <thead><tr><th>Exam</th><th>Class</th><th>Subject</th><th>Stream</th><th>Paper</th><th>Posted by</th><th>Posted on</th><th>Action</th></tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function postMarksEntry(){
+  if(!marksEntryContext || !canEditMarks()) return;
+  const k = marksPostKey();
+  if(marksPostState[k] !== 'saved') return;
+  if(!marksEntryAllComplete()){ marksImportMsg = { type:'error', text:'Cannot post: ' + marksRemainHintText().replace(' to unlock Save.', '.') }; render(); return; }
+  const { term, exam, cls } = marksEntryContext;
+  markExamRowUploaded(term, exam, cls);
+  marksPostState[k] = 'posted';
+  marksPostedSheets[k] = { by: currentUserName, on: todayDDMMYYYY(), at: Date.now() };
+  marksEntryEditingRows = new Set();
+  marksImportMsg = { type:'success', text:'Marks posted to Manage Exams.' };
+  render();
+  setTimeout(() => { marksImportMsg = null; render(); }, 2800);
+}
 let marksSaveJustSaved = false; // briefly true right after "Save Marks" is clicked, to flash the button green
 
 
@@ -23385,7 +23851,14 @@ function marksCommentKey(exam, cls, subject, admissionNumber){ return `${exam}||
 // papers configured elsewhere — grade is optional so existing callers that
 // don't have one yet keep the old exam-wide check.
 const PAPER_SPLIT_GRADES = ["Grade 12", "Form 4"];
-function subjectHasPaperRatios(subject, grade){
+// Create Exam > Subject Papers card: "Enable" (default) = subjects split into their papers (Mathematics: Paper 1 and 2);
+// "Disable" = every subject of that exam is a single paper, with no Select Paper box on the marks sheet.
+function examPapersDisabled(exam){
+  if(!exam) return false;
+  return examTerms.some(t => t.groups.some(g => g.exam === exam && g.papers === 'Disable'));
+}
+function subjectHasPaperRatios(subject, grade, exam){
+  if(exam !== undefined && examPapersDisabled(exam)) return false;
   if(grade !== undefined && !PAPER_SPLIT_GRADES.includes(grade)) return false;
   return !!subjectPaperRatios[subject];
 }
@@ -23404,7 +23877,7 @@ function subjectHasPaperRatios(subject, grade){
 // achievable mark below the subject's Max Marks.
 // Non-paper subjects fall through to the existing plain-key lookup.
 function combinedSubjectMark(term, exam, cls, subject, admissionNumber){
-  if(!subjectHasPaperRatios(subject, cls)){
+  if(!subjectHasPaperRatios(subject, cls, exam)){
     return marksData[marksDataKey(exam, cls, subject, admissionNumber)];
   }
   const ratios = subjectPaperRatios[subject] || {};
@@ -23532,7 +24005,7 @@ function performanceLevelForGrade(grade){
 function openMarksEntry(term, exam, cls){
   const subjects = subjectsForExam(exam);
   const subject = subjects[0] || "";
-  const paper = subjectHasPaperRatios(subject, cls) ? "1" : "";
+  const paper = subjectHasPaperRatios(subject, cls, exam) ? "1" : "";
   marksEntryContext = { term, exam, cls, subject, stream: "", paper };
   marksEntryBar = { grade: cls, stream: "", subject, maxMarks: marksEntryMaxMarksFor(exam, subject, paper), paper };
   marksEntryExtraStudents = [];
@@ -23547,9 +24020,9 @@ function openMarksEntry(term, exam, cls){
 // Opens the uploaded mark list for one subject straight from the Exam
 // Publishing detail screen's "View" button, jumping over to the Marks Entry
 // tab pre-filled with this exam/class/stream/subject.
-function viewSubjectMarkList(term, exam, cls, stream, subject){
-  const paper = subjectHasPaperRatios(subject, cls) ? "1" : "";
-  marksEntryContext = { term, exam, cls, subject, stream: stream || "", paper };
+function viewSubjectMarkList(term, exam, cls, stream, subject, paperArg){
+  const paper = subjectHasPaperRatios(subject, cls, exam) ? String(paperArg || "1") : "";
+  marksEntryContext = { term, exam, cls, subject, stream: stream || "", paper, fromPublishing: true };   // fromPublishing: the marksheet shows an Edit / Delete column per learner
   marksEntryBar = { grade: cls, stream: stream || "", subject, maxMarks: marksEntryMaxMarksFor(exam, subject, paper), paper };
   marksEntryExtraStudents = [];
   marksActionMenuOpen = false;
@@ -23584,6 +24057,8 @@ function marksEntryStudentList(){
   if(!marksEntryContext) return [];
   const { cls, stream, subject } = marksEntryContext;
   const base = studentsForGrade(cls, stream).filter(s => studentTakesSubject(s, subject));
+  // Always in admission-number order, for All Streams and for a single stream alike
+  base.sort((a, b) => String(a.admissionNumber).localeCompare(String(b.admissionNumber), undefined, { numeric:true, sensitivity:'base' }));
   const extra = marksEntryExtraStudents
     .map(adm => students.find(s => s.admissionNumber === adm))
     .filter(s => s && !base.some(b => b.admissionNumber === s.admissionNumber));
@@ -23598,7 +24073,7 @@ function loadMarksEntryDraft(){
   marksEntryStudentList().forEach(s => {
     const key = marksDataKey(exam, cls, subject, s.admissionNumber, paper);
     const v = marksData[key];
-    draft[s.admissionNumber] = (v === undefined) ? "" : String(v);
+    draft[s.admissionNumber] = (v === undefined) ? "" : marksPad(v);
     remarkDraft[s.admissionNumber] = marksRemarks[key] || "";
     commentDraft[s.admissionNumber] = marksTeacherComments[marksCommentKey(exam, cls, subject, s.admissionNumber)] || "";
   });
@@ -23606,7 +24081,7 @@ function loadMarksEntryDraft(){
   marksEntryStudentList().forEach(s => {
     const saved = marksTaskData[marksDataKey(exam, cls, subject, s.admissionNumber, paper)] || {};
     taskDraft[s.admissionNumber] = {};
-    Object.keys(saved).forEach(id => { taskDraft[s.admissionNumber][id] = String(saved[id]); });
+    Object.keys(saved).forEach(id => { taskDraft[s.admissionNumber][id] = marksPad(saved[id]); });
   });
   marksEntryTaskDraft = taskDraft;
   marksEntryDraft = draft;
@@ -23629,7 +24104,7 @@ function setMarksEntryBarField(field, value){
     // Paper only applies to subjects with Subject Paper Ratios configured
     // AND a grade where paper splitting applies (Grade 12); reset/default
     // it whenever the subject or grade changes.
-    marksEntryBar.paper = subjectHasPaperRatios(marksEntryBar.subject, marksEntryBar.grade) ? (marksEntryBar.paper || "1") : "";
+    marksEntryBar.paper = subjectHasPaperRatios(marksEntryBar.subject, marksEntryBar.grade, marksEntryContext.exam) ? (marksEntryBar.paper || "1") : "";
   }
   if(field === "grade" || field === "subject" || field === "paper"){
     // Max Marks auto-fills from the selected paper's configured Out-of value
@@ -23642,7 +24117,7 @@ function generateMarksList(){
   if(!marksEntryContext || !marksEntryBar) return;
   const { exam, term } = marksEntryContext;
   const { grade, stream, subject, maxMarks } = marksEntryBar;
-  const paper = subjectHasPaperRatios(subject, grade) ? (marksEntryBar.paper || "1") : "";
+  const paper = subjectHasPaperRatios(subject, grade, exam) ? (marksEntryBar.paper || "1") : "";
   // Max Marks is auto-generated from the paper's Out-of value when a paper
   // is selected, so it's not persisted as an exam-level override in that
   // case — only a manually-set (no-paper) Max Marks gets saved.
@@ -23680,7 +24155,7 @@ function cancelAddMissingStudent(){
 }
 function addMissingStudentSel(selectEl){
   const admissionNumber = selectEl.value;
-  if(!admissionNumber || !marksEntryContext) return;
+  if(!admissionNumber || !marksEntryContext || marksIsPosted()) return;
   if(!marksEntryExtraStudents.includes(admissionNumber)) marksEntryExtraStudents.push(admissionNumber);
   marksAddMissingOpen = false;
   loadMarksEntryDraft();
@@ -23726,18 +24201,34 @@ function deleteCurrentMarks(){
 // "AB" is stored as the existing Absent remark (X). Anything above Max Marks is flagged in red and
 // blocks saving until corrected.
 function marksRemarkLabel(r){ return r === 'X' ? 'AB' : (r || ''); }
-function marksSanitizeScore(v, wasAbsent){
-  v = String(v);
-  if(wasAbsent && v !== 'AB' && v.startsWith('AB') && /\d/.test(v.slice(2))) v = v.slice(2);   // typed a number over "AB"
+function marksMaxDigits(max){ return Number(max) >= 100 ? 3 : 2; }   // three figures are only ever the mark 100; every other mark is two figures (01-99)
+function marksTwoOrHundred(t){ return (t.length === 3 && t !== '100') ? t.slice(0, 2) : t; }
+function marksSanitizeScore(v, wasAbsent, maxDigits){
+  v = String(v);   // A cell is EITHER figures only OR exactly AB (capitals): never a mix such as 5A, A5 or AB5
   if(v[0] === 'A') return v.startsWith('AB') ? 'AB' : 'A';
-  let out = v.replace(/[^0-9.]/g, '');
-  const i = out.indexOf('.');
-  if(i >= 0) out = out.slice(0, i + 1) + out.slice(i + 1).replace(/\./g, '');
-  return out;
+  return marksTwoOrHundred(v.replace(/\D/g, '').slice(0, maxDigits || 2));   // figures only, no decimal point; two figures (01-99), or exactly 100
 }
+// Mark boxes refuse every special character or symbol (. , - + e / space etc.) the moment it is typed or pasted:
+// only the figures 0-9 and the capital letters A and B (for AB) get through.
+function marksMarkInputEl(t){
+  if(!t || t.tagName !== 'INPUT') return false;
+  const h = t.getAttribute('oninput') || '';
+  return h.indexOf('onMarksScoreInput') === 0 || h.indexOf('updateMarksTaskDraft') === 0 || h.indexOf('scoreSheetSetMark') === 0;
+}
+function marksTextAllowed(txt){ return /^[0-9AB]*$/.test(String(txt)); }
+document.addEventListener('beforeinput', function(e){
+  if(!marksMarkInputEl(e.target)) return;
+  if(e.inputType && e.inputType.indexOf('insert') === 0 && e.data != null && !marksTextAllowed(e.data)) e.preventDefault();
+}, true);
+document.addEventListener('paste', function(e){
+  if(!marksMarkInputEl(e.target)) return;
+  const txt = (e.clipboardData && e.clipboardData.getData('text')) || '';
+  if(!marksTextAllowed(txt.trim())) e.preventDefault();
+}, true);
+document.addEventListener('drop', function(e){ if(marksMarkInputEl(e.target)) e.preventDefault(); }, true);
 // Every row whose entry is not savable: over Max Marks, not a number (e.g. a lone "A"), or a task over its max.
 function marksEntryProblems(onlyAdm){
-  const out = { over: [], bad: [], task: [], max: null };
+  const out = { over: [], bad: [], task: [], fmt: [], max: null };
   if(!marksEntryContext) return out;
   const { exam, subject, paper } = marksEntryContext;
   const max = marksEntryMaxMarksFor(exam, subject, paper);
@@ -23750,7 +24241,9 @@ function marksEntryProblems(onlyAdm){
     const who = { adm, name: `${s.firstName} ${s.lastName}` };
     const ot = marksTaskOverMax(adm);
     if(ot) out.task.push(Object.assign({ task: ot }, who));
+    if(hasTasks){ const td = marksEntryTaskDraft[adm] || {}; if(Object.keys(td).some(k => marksSingleDigit(td[k]))) out.fmt.push(who); }
     const raw = marksEntryDraft[adm];
+    if(!hasTasks && marksSingleDigit(raw)){ out.fmt.push(who); return; }
     if(raw === '' || raw === undefined || raw === null) return;
     const n = Number(raw);
     if(isNaN(n)) out.bad.push(who);
@@ -23760,12 +24253,13 @@ function marksEntryProblems(onlyAdm){
 }
 function marksProblemsBannerHtml(){
   const pr = marksEntryProblems();
-  if(!pr.over.length && !pr.bad.length && !pr.task.length) return '';
+  if(!pr.over.length && !pr.bad.length && !pr.task.length && !pr.fmt.length) return '';
   const names = a => a.slice(0, 4).map(x => x.name).join(', ') + (a.length > 4 ? ` and ${a.length - 4} more` : '');
   const lines = [];
   if(pr.over.length) lines.push(`${pr.over.length} score${pr.over.length > 1 ? 's are' : ' is'} above the Max Marks (${pr.max}): ${names(pr.over)}.`);
   if(pr.task.length) lines.push(`${pr.task.length} task mark${pr.task.length > 1 ? 's are' : ' is'} above the task's Max Marks: ${names(pr.task)}.`);
   if(pr.bad.length) lines.push(`Enter numbers only, or AB for absent: ${names(pr.bad)}.`);
+  if(pr.fmt.length) lines.push(`Type marks with two figures (08, not 8): ${names(pr.fmt)}.`);
   return `<div role="alert" style="margin:0 0 12px;padding:10px 14px;border:1px solid #dc2626;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> ${lines.join(' ')} Correct them before saving.</div>`;
 }
 function refreshMarksValidation(adm){
@@ -23773,13 +24267,14 @@ function refreshMarksValidation(adm){
   if(!adm) return;
   const pr = marksEntryProblems(adm);
   const el = document.getElementById('marksScore_' + adm), w = document.getElementById('marksWarn_' + adm);
-  const bad = pr.over.length || pr.bad.length;
+  const bad = pr.over.length || pr.bad.length || pr.fmt.length;
   if(el) el.classList.toggle('marks-over', !!bad);
-  if(w) w.textContent = pr.over.length ? `Max is ${pr.max}` : (pr.bad.length ? 'Numbers or AB only' : '');
+  if(w) w.textContent = pr.over.length ? `Max is ${pr.max}` : (pr.bad.length ? 'Numbers or AB only' : (pr.fmt.length ? 'Type two figures, e.g. 08' : ''));
 }
 function onMarksScoreInput(adm, el){
   const wasAbsent = marksEntryRemarkDraft[adm] === 'X';
-  const out = marksSanitizeScore(el.value, wasAbsent);
+  const maxAllowed = marksEntryMaxMarksFor(marksEntryContext.exam, marksEntryContext.subject, marksEntryContext.paper);
+  const out = marksClampToMax(marksSanitizeScore(el.value, wasAbsent, marksMaxDigits(maxAllowed)), maxAllowed, el);
   if(out !== el.value) el.value = out;
   if(out === 'AB'){ marksEntryRemarkDraft[adm] = 'X'; marksEntryDraft[adm] = ''; }
   else { marksEntryDraft[adm] = out; if(marksEntryRemarkDraft[adm]) marksEntryRemarkDraft[adm] = ''; }
@@ -23787,8 +24282,10 @@ function onMarksScoreInput(adm, el){
   const pe = document.getElementById('marksPct_' + adm);
   if(pe) pe.textContent = (out === 'AB') ? 'AB' : (out !== '' && !isNaN(Number(out)) && max > 0) ? Math.round(Number(out) / max * 100) + '%' : '—';
   refreshMarksValidation(adm);
+  marksResetPost(); marksSyncSaveVisibility();
 }
 function updateMarksDraft(admissionNumber, value){
+  marksResetPost(); queueMicrotask(marksSyncSaveVisibility);
   marksEntryDraft[admissionNumber] = value;
   // Typing a numeric score clears any Absent/Cheating remark on this row —
   // a student can't be both scored and marked absent/cheating at once.
@@ -23810,6 +24307,7 @@ function updateMarksCommentDraft(admissionNumber, value){
 // it clears any typed score for that row, since a remarked student has no
 // numeric mark. Anything other than X/Y (case-insensitive) is treated as clear.
 function updateMarksRemarkDraft(admissionNumber, value){
+  marksResetPost(); queueMicrotask(marksSyncSaveVisibility);
   const v = value.trim().toUpperCase();
   const remark = (v === 'X' || v === 'Y') ? v : '';
   marksEntryRemarkDraft[admissionNumber] = remark;
@@ -23827,11 +24325,15 @@ function markExamRowUploaded(term, exam, cls){
 }
 function saveMarksEntry(){
   if(!marksEntryContext || !canEditMarks()) return;
+  if(!marksEntryAllComplete()){
+    marksImportMsg = { type:'error', text:'Cannot save: ' + marksRemainHintText().replace(' to unlock Save.', '.') };
+    render(); return;
+  }
   const { term, exam, cls, subject, paper } = marksEntryContext;
   const max = marksEntryMaxMarksFor(exam, subject, paper);
   // Nothing is saved while any score is over Max Marks or not a number/AB.
   { const pr = marksEntryProblems();
-    if(pr.over.length || pr.bad.length || pr.task.length){
+    if(pr.over.length || pr.bad.length || pr.task.length || pr.fmt.length){
       marksImportMsg = null; render();
       const bn = document.getElementById('marksValidationBanner'); if(bn && bn.scrollIntoView) bn.scrollIntoView({ block:'center', behavior:'smooth' });
       return;
@@ -23891,15 +24393,16 @@ function saveMarksEntry(){
   // A fully clean save (no invalid or over-max entries) with at least one
   // score/remark recorded counts as this class/subject's marks being
   // uploaded — reflect that on the Manage Exams list right away.
+  // (Manage Exams is updated when the marks are posted, see postMarksEntry.)
   if(!hadInvalid && !hadOverMax && savedCount > 0){
-    markExamRowUploaded(term, exam, cls);
+    marksPostState[marksPostKey()] = 'saved';
   }
   marksImportMsg = (hadInvalid || hadOverMax)
     ? { type:'error', text:[
         hadOverMax ? `Some scores exceeded the Max Marks (${max}) and were not saved.` : null,
         hadInvalid ? 'A few entries were not numbers and were skipped.' : null
       ].filter(Boolean).join(' ') }
-    : { type:'success', text:'Marks saved and uploaded to Manage Exams.' };
+    : { type:'success', text:'Marks saved. Click Post Marks to send them to Manage Exams.' };
   loadMarksEntryDraft();
   marksSaveJustSaved = true;
   render();
@@ -23910,14 +24413,39 @@ function saveMarksEntry(){
 // Per-row edit toggle for the Score cell: click "Edit" to unlock the input
 // for a single student, click "Save" to commit just that student's score to
 // marksData immediately (independent of the global "Save Marks" button).
+// The marksheet opened from Manage Exams > Exam Publishing > View gets an Edit / Delete column.
+// Only administrators / Examination Officers (MARKS_EDIT_ROLES) see it, and never on a locked or released exam.
+function marksRowActionsOn(){
+  if(!marksEntryContext || !marksEntryContext.fromPublishing) return false;
+  if(!MARKS_EDIT_ROLES.includes(currentUserRole)) return false;
+  return !isExamLocked(marksEntryContext.term, marksEntryContext.exam);
+}
+function deleteMarksRowEntry(admissionNumber){
+  if(!marksEntryContext || !marksRowActionsOn()) return;
+  const { term, exam, cls, subject, paper } = marksEntryContext;
+  const key = marksDataKey(exam, cls, subject, admissionNumber, paper);
+  const oldValue = marksData[key], oldRemark = marksRemarks[key];
+  if(oldValue === undefined && !oldRemark && !marksTaskData[key]){
+    marksImportMsg = { type:'error', text:'This learner has no saved mark to delete.' };
+    render(); setTimeout(() => { marksImportMsg = null; render(); }, 1800); return;
+  }
+  if(!confirm('Delete the mark for ' + marksAuditStudentName(admissionNumber) + ' (' + admissionNumber + ')? This cannot be undone.')) return;
+  logMarksAudit({ action:'Deleted score', term, exam, cls, subject, admissionNumber, studentName:marksAuditStudentName(admissionNumber), oldValue: oldValue === undefined ? (oldRemark || '') : oldValue, newValue:'' });
+  delete marksData[key]; delete marksRemarks[key]; delete marksTaskData[key];
+  marksEntryEditingRows.delete(admissionNumber);
+  loadMarksEntryDraft();
+  marksImportMsg = { type:'success', text:'Mark deleted.' };
+  render();
+  setTimeout(() => { marksImportMsg = null; render(); }, 1800);
+}
 function toggleMarksRowEdit(admissionNumber){
-  if(!canEditMarks()) return;
+  if(!canEditMarks() && !marksRowActionsOn()) return;
   if(marksEntryEditingRows.has(admissionNumber)) marksEntryEditingRows.delete(admissionNumber);
   else marksEntryEditingRows.add(admissionNumber);
   render();
 }
 function saveMarksRowEntry(admissionNumber){
-  if(!marksEntryContext || !canEditMarks()) return;
+  if(!marksEntryContext || (!canEditMarks() && !marksRowActionsOn())) return;
   const { term, exam, cls, subject, paper } = marksEntryContext;
   const max = marksEntryMaxMarksFor(exam, subject, paper);
   const key = marksDataKey(exam, cls, subject, admissionNumber, paper);
@@ -23930,7 +24458,7 @@ function saveMarksRowEntry(admissionNumber){
   const oldRemark = marksRemarks[key];
   const remark = marksEntryRemarkDraft[admissionNumber] || "";
   { const pr = marksEntryProblems(admissionNumber);
-    if(pr.over.length || pr.bad.length || pr.task.length){ marksImportMsg = null; render(); return; } }
+    if(pr.over.length || pr.bad.length || pr.task.length || pr.fmt.length){ marksImportMsg = null; render(); return; } }
   let invalid = false;
   let overMax = !!marksTaskOverMax(admissionNumber);
   if(!overMax) persistMarksTaskRow(admissionNumber);
@@ -23964,7 +24492,7 @@ function saveMarksRowEntry(admissionNumber){
           logMarksAudit({ action: oldValue === undefined ? 'Entered score' : 'Changed score', term, exam, cls, subject, admissionNumber, studentName:marksAuditStudentName(admissionNumber), oldValue: oldValue === undefined ? '' : oldValue, newValue:n });
         }
         marksData[key] = n;
-        marksEntryDraft[admissionNumber] = String(n);
+        marksEntryDraft[admissionNumber] = marksPad(n);
       }
     }
   }
@@ -24013,14 +24541,14 @@ function downloadMarksScoresPdf(){
   const max = marksEntryMaxMarksFor(exam, subject, paper);
   const list = marksEntryStudentList(), tasks = marksEntryTasks();
   if(!list.length){ alert('There are no learners in this list to download.'); return; }
-  const head = ['S/NO', 'ADM NO', 'NAME'].concat(tasks.map(t => String(t.name).toUpperCase() + ' (/' + t.max + ')'), [tasks.length ? 'TOTAL' : 'SCORE', 'PERCENTAGE']);
+  const head = ['S/NO', 'ADM NO', 'NAME'].concat(tasks.map(t => String(t.name).toUpperCase() + ' (/' + t.max + ')'), [tasks.length ? 'TOTAL' : 'SCORE']);
   const body = list.map((s, i) => {
     const adm = s.admissionNumber, td = marksEntryTaskDraft[adm] || {};
     const remark = marksEntryRemarkDraft[adm] ?? '', draft = marksEntryDraft[adm] ?? '';
     const total = marksRemarkLabel(remark) || String(draft);
     const pct = (!remark && draft !== '' && !isNaN(Number(draft)) && max > 0) ? Math.round(Number(draft) / max * 100) + '%' : (marksRemarkLabel(remark) || '');
     return [String(i + 1), adm, (s.firstName + ' ' + s.lastName).toUpperCase()]
-      .concat(tasks.map(t => remark ? marksRemarkLabel(remark) : String(td[t.id] ?? '')), [total, pct]);
+      .concat(tasks.map(t => remark ? marksRemarkLabel(remark) : String(td[t.id] ?? '')), [total]);
   });
   const doc = new window.jspdf.jsPDF({ orientation: head.length > 8 ? 'landscape' : 'portrait', unit:'pt', format:'a4' });
   const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), margin = 36;
@@ -24149,9 +24677,10 @@ function closeMarksReport(){
 // "Teacher" account can only edit marks for a subject they are actually
 // assigned to teach (checked against their record in Teachers); everyone
 // else viewing the mark sheet sees it read-only.
-const MARKS_EDIT_ROLES = ["Super Admin", "Administrator", "HOD", "Registrar", "Examination Officer"];
+// The System Developer is the super admin: it can enter and edit marks for any subject and do everything a school administrator can.
+const MARKS_EDIT_ROLES = ["System Developer", "Super Admin", "Administrator", "HOD", "Registrar", "Examination Officer"];
 // Roles allowed to approve & lock, or unlock, a completed examination.
-const EXAM_APPROVAL_ROLES = ["Super Admin", "Administrator", "Examination Officer"];
+const EXAM_APPROVAL_ROLES = ["System Developer", "Super Admin", "Administrator", "Examination Officer"];
 
 // A "Teacher" role account is only authorized to enter marks for subjects
 // they are assigned to teach (per Settings/Teachers > Subjects).
@@ -24169,6 +24698,7 @@ function canApproveExams(){ return EXAM_APPROVAL_ROLES.includes(currentUserRole)
 
 function canEditMarks(){
   if(!marksEntryContext) return MARKS_EDIT_ROLES.includes(currentUserRole);
+  if(marksIsPosted()) return false;   // posted: the sheet is closed
   const { term, exam, subject } = marksEntryContext;
   // A locked (approved-complete) exam can't be edited by anyone until an
   // Examination Officer/Admin explicitly unlocks it again.
@@ -24182,6 +24712,7 @@ function canEditMarks(){
 function marksEntryLockReason(){
   if(!marksEntryContext) return '';
   const { term, exam, subject } = marksEntryContext;
+  if(marksIsPosted()) return `These marks have been posted to Manage Exams. The mark cells are now inactive so they can't be posted again. An administrator unlocks a posted sheet from Manage Exams.`;
   { const f = findExamGroup(term, exam); if(f && isExamReleased(f.group)) return `${exam} has been released and is locked. Marks can't be edited until an Examination Officer or Administrator unlocks it.`; }
   if(isExamLocked(term, exam)) return `${exam} has been approved and locked by an Examination Officer. Marks can't be edited until it's unlocked.`;
   if(MARKS_EDIT_ROLES.includes(currentUserRole)) return '';
@@ -24268,7 +24799,7 @@ function renderMarksEntrySubTab(overrideRows){
             ${examSubjects.map(s => `<option value="${s}" ${marksEntryBar.subject===s?'selected':''}>${s}</option>`).join('')}
           </select>
         </label>
-        ${subjectHasPaperRatios(marksEntryBar.subject, marksEntryBar.grade) ? `
+        ${subjectHasPaperRatios(marksEntryBar.subject, marksEntryBar.grade, exam) ? `
         <label class="field" style="flex:1;min-width:150px;margin:0;"><span>Select Paper</span>
           <select onchange="setMarksEntryBarField('paper', this.value)">
             ${[1,2,3].filter(p => {
@@ -24333,28 +24864,12 @@ function renderMarksEntrySubTab(overrideRows){
     </div>
   ` : '';
 
-  const actionBar = canEdit ? `
+  const actionBar = (canEdit || marksIsPosted()) ? `
     <div class="marks-action-bar">
-      <button type="button" class="btn-ghost" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick="triggerMarksImport()">
-        <i class="fa-solid fa-upload"></i> Upload Marks
-      </button>
-      <input id="marksImportInput" type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleMarksImport(this)">
-      <div class="marks-action-dropdown">
-        <button type="button" class="btn-ghost" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick="toggleMarksActionMenu()">
-          Action <i class="fa-solid fa-caret-down"></i>
-        </button>
-        ${marksActionMenuOpen ? `
-          <div class="marks-action-menu">
-            <a onclick="startAddMissingStudent()">Add a missing student</a>
-            <a onclick="downloadMarksTemplate()">Download mark sheet</a>
-            <a class="danger" onclick="deleteCurrentMarks()">Delete marks</a>
-          </div>
-        ` : ''}
-      </div>
       <div style="flex:1;"></div>
-      <button type="button" class="btn-primary" style="width:auto;padding:8px 18px;font-size:12.5px;${marksSaveJustSaved ? 'background:var(--green);border-color:var(--green);' : ''}" onclick="saveMarksEntry()">
-        <i class="fa-solid ${marksSaveJustSaved ? 'fa-upload' : 'fa-floppy-disk'}"></i> ${marksSaveJustSaved ? 'Upload' : 'Save Marks'}
-      </button>
+      ${(() => { const b = marksSaveBtnHtml(); return `<span id="marksRemainHint" style="font-size:12px;font-weight:600;color:#b45309;${marksEntryAllComplete() ? 'display:none;' : ''}">${marksRemainHintText()}</span><span id="marksSaveWrap" style="${marksEntryAllComplete() ? '' : 'display:none;'}"><button type="button" id="marksSaveBtn" class="btn-primary" ${b.dis} style="width:auto;padding:8px 18px;font-size:12.5px;${b.cls === 'posted' ? 'background:var(--green);border-color:var(--green);opacity:1;cursor:default;' : b.cls === 'saved' ? 'background:#b26a00;border-color:#b26a00;' : ''}" ${b.click ? `onclick="${b.click}"` : ''}>
+        <i class="fa-solid ${b.icon}"></i> ${b.label}
+      </button></span>`; })()}
     </div>
   ` : `
     <div class="marks-action-bar">
@@ -24376,7 +24891,14 @@ function renderMarksEntrySubTab(overrideRows){
     // existing marks aren't overwritten by accident.
     const hasSavedValue = marksData[marksDataKey(exam, cls, subject, s.admissionNumber, paper)] !== undefined;
     const hasSavedRemark = !!marksRemarks[marksDataKey(exam, cls, subject, s.admissionNumber, paper)];
-    const isEditing = canEdit && (marksEntryEditingRows.has(s.admissionNumber) || !(hasSavedValue || hasSavedRemark));
+    const rowMode = marksRowActionsOn();   // opened from Exam Publishing: cells stay inactive until that row's Edit is clicked
+    const isEditing = rowMode ? marksEntryEditingRows.has(s.admissionNumber) : canEdit;   // otherwise every row stays open for typing; the single Save Marks / Post Marks button does the saving
+    const actionCell = !rowMode ? '' : `<td class="no-print" style="white-space:nowrap;text-align:center;">
+        ${isEditing
+          ? `<button type="button" class="btn-primary" title="Save this mark" style="width:auto;padding:5px 12px;font-size:12px;" onclick="saveMarksRowEntry('${s.admissionNumber}')"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Save</button>`
+          : `<button type="button" class="btn-ghost" title="Edit this mark" style="width:auto;padding:5px 10px;font-size:12px;" onclick="toggleMarksRowEdit('${s.admissionNumber}')"><i class="fa-solid fa-pen-to-square"></i></button>
+             <button type="button" class="btn-ghost" title="Delete this mark" style="width:auto;padding:5px 10px;font-size:12px;color:var(--rose);" onclick="deleteMarksRowEntry('${s.admissionNumber}')"><i class="fa-solid fa-trash"></i></button>`}
+      </td>`;
     const remarkCell = `
         <select id="marksRemark_${s.admissionNumber}" class="grade-band-input" style="width:92px;padding:6px 4px;text-align:center;${remarkVal ? 'font-weight:800;color:var(--rose);' : ''}"
           title="Absent = awarded mark X, Cheating = awarded mark Y" ${isEditing ? '' : 'disabled'}
@@ -24389,54 +24911,51 @@ function renderMarksEntrySubTab(overrideRows){
     const tasksNow = marksEntryTasks();
     const taskCells = tasksNow.map(tk => {
       const tv = ((marksEntryTaskDraft[s.admissionNumber] || {})[tk.id]) ?? '';
-      const tOver = tv !== '' && Number(tv) > Number(tk.max);
-      return `<td><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" class="grade-band-input${tOver ? ' marks-over' : ''}" style="width:80px;" value="${tv}" placeholder="/${tk.max}" title="Numbers only (max ${tk.max})" ${(isEditing && !remarkVal) ? '' : 'readonly'}
-          oninput="updateMarksTaskDraft('${s.admissionNumber}','${tk.id}', this.value, this)"><div class="marks-warn" id="marksTWarn_${s.admissionNumber}_${tk.id}">${tOver ? 'Max is ' + tk.max : ''}</div></td>`;
+      const tOver = tv !== '' && Number(tv) > Number(tk.max), tOne = marksSingleDigit(tv);
+      return `<td><input type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="3" class="grade-band-input${(tOver || tOne) ? ' marks-over' : ''}" style="width:80px;" value="${remarkVal === 'X' ? 'AB' : tv}" placeholder="/${tk.max} or AB" title="Two figures only (01 to ${tk.max}), e.g. 08 not 8, or AB (capital letters) for absent" ${isEditing ? '' : 'disabled'}
+          oninput="updateMarksTaskDraft('${s.admissionNumber}','${tk.id}', this.value, this)"><div class="marks-warn" id="marksTWarn_${s.admissionNumber}_${tk.id}">${tOver ? 'Max is ' + tk.max : (tOne ? 'Use two figures, e.g. 08' : '')}</div></td>`;
     }).join('');
     const scoreOver = !remarkVal && !tasksNow.length && draftVal !== '' && !isNaN(Number(draftVal)) && max !== null && Number(draftVal) > max;
+    const scoreOne = !remarkVal && !tasksNow.length && marksSingleDigit(draftVal);
     const scoreBad = !remarkVal && !tasksNow.length && draftVal !== '' && isNaN(Number(draftVal));
     const scoreCell = tasksNow.length ? `
         <input id="marksScore_${s.admissionNumber}" type="text" class="grade-band-input" style="width:90px;text-align:center;font-weight:800;${remarkVal ? 'color:var(--rose);' : ''}"
-          value="${marksRemarkLabel(remarkVal) || draftVal}" readonly title="Sum of task marks">
+          value="${marksRemarkLabel(remarkVal) || draftVal}" ${isEditing ? 'readonly' : 'disabled'} title="Sum of task marks">
       ` : (remarkVal && remarkVal !== 'X') ? `
         <input id="marksScore_${s.admissionNumber}" type="text" class="grade-band-input" style="width:90px;text-align:center;font-weight:800;color:var(--rose);"
-          value="${remarkVal}" readonly>
+          value="${remarkVal}" ${isEditing ? 'readonly' : 'disabled'}>
       ` : `
-        <input id="marksScore_${s.admissionNumber}" type="text" inputmode="decimal" autocomplete="off" maxlength="6" class="grade-band-input${(scoreOver || scoreBad) ? ' marks-over' : ''}" style="width:90px;${remarkVal ? 'font-weight:800;color:var(--rose);text-align:center;' : ''}"
-          value="${remarkVal === 'X' ? 'AB' : draftVal}" placeholder="Score or AB" title="Numbers only (max ${max}). Type AB (capitals) for absent." ${isEditing ? '' : 'readonly'}
+        <input id="marksScore_${s.admissionNumber}" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="3" class="grade-band-input${(scoreOver || scoreBad || scoreOne) ? ' marks-over' : ''}" style="width:90px;${remarkVal ? 'font-weight:800;color:var(--rose);text-align:center;' : ''}"
+          value="${remarkVal === 'X' ? 'AB' : draftVal}" placeholder="e.g. 08 or AB" title="Two figures only (01 to ${max}), e.g. 08 not 8. Type AB (capitals) for absent." ${isEditing ? '' : 'disabled'}
           oninput="onMarksScoreInput('${s.admissionNumber}', this)">
-        <div class="marks-warn" id="marksWarn_${s.admissionNumber}">${scoreOver ? 'Max is ' + max : (scoreBad ? 'Numbers or AB only' : '')}</div>
+        <div class="marks-warn" id="marksWarn_${s.admissionNumber}">${scoreOver ? 'Max is ' + max : (scoreBad ? 'Numbers or AB only' : (scoreOne ? 'Type two figures, e.g. 08' : ''))}</div>
       `;
     const pct = (draftVal !== '' && !isNaN(Number(draftVal)) && max > 0) ? `${Math.round(Number(draftVal) / max * 100)}%` : (marksRemarkLabel(remarkVal) || '—');
     const commentCell = `
         <input id="marksComment_${s.admissionNumber}" type="text" class="grade-band-input" style="width:180px;" maxlength="200"
-          value="${commentVal.replace(/"/g,'&quot;')}" placeholder="Auto from task performance (editable)" ${canEdit ? '' : 'readonly'}
+          value="${commentVal.replace(/"/g,'&quot;')}" placeholder="Auto from task performance (editable)" ${isEditing ? '' : 'disabled'}
           oninput="updateMarksCommentDraft('${s.admissionNumber}', this.value)">
       `;
-    const editSaveCell = isEditing
-      ? `<button type="button" class="btn-primary" style="width:auto;padding:6px 14px;font-size:12px;white-space:nowrap;" onclick="saveMarksRowEntry('${s.admissionNumber}')"><i class="fa-solid fa-floppy-disk"></i> Save</button>`
-      : `<button type="button" class="btn-ghost" style="width:auto;padding:6px 14px;font-size:12px;white-space:nowrap;" onclick="toggleMarksRowEdit('${s.admissionNumber}')"><i class="fa-solid fa-pen"></i> Edit</button>`;
     return `
     <tr>
       <td class="num" style="color:var(--muted);">${idx + 1}</td>
       <td style="color:var(--muted);">${s.admissionNumber}</td>
       <td style="font-weight:600;">${s.firstName} ${s.lastName}</td>
-      <td>${remarkCell}</td>
       ${taskCells}
       <td>${scoreCell}</td>
-      <td id="marksPct_${s.admissionNumber}" style="color:var(--muted);">${pct}</td>
-      <td>${commentCell}</td>
-      ${canEdit ? `<td>${editSaveCell}</td>` : ''}
+      ${actionCell}
     </tr>
   `;
-  }).join('') || `<tr><td colspan="${(canEdit ? 8 : 7) + marksEntryTasks().length}" style="text-align:center;color:var(--muted);padding:24px;">No students found in ${cls}${stream ? ' · '+stream : ''}.</td></tr>`;
+  }).join('') || `<tr><td colspan="${4 + marksEntryTasks().length + (marksRowActionsOn() ? 1 : 0)}" style="text-align:center;color:var(--muted);padding:24px;">No students found in ${cls}${stream ? ' · '+stream : ''}.</td></tr>`;
 
   return `
-    <div class="subbar" style="margin:0 0 20px;">
-      <div class="subbar-icon"><i class="fa-solid fa-pen-to-square"></i></div>
-      <div class="subbar-title">${exam} — ${cls}${stream ? ' · '+stream : ''} ${locked ? '<span style="margin-left:8px;font-size:11px;font-weight:800;color:var(--rose);"><i class="fa-solid fa-lock"></i> LOCKED</span>' : ''}</div>
-      <div class="subbar-note">${term} · ${subject} · Max marks: ${max}</div>
-      <button class="link-btn" style="margin-left:auto;" onclick="closeMarksEntry()"><i class="fa-solid fa-xmark"></i>&nbsp;Close</button>
+    <div class="mk-banner">
+      <div class="mk-banner-main">
+        <h2>LEARNERS' MARKS ENTRY SYSTEM</h2>
+        <p>${exam} — ${cls}${stream ? ' · '+stream : ''} ${locked ? '<span style="margin-left:8px;font-size:11px;font-weight:800;color:#fecaca;"><i class="fa-solid fa-lock"></i> LOCKED</span>' : ''}</p>
+        <p>${term} · ${subject} · Max marks: ${max}</p>
+      </div>
+      <button type="button" class="mk-close" onclick="closeMarksEntry()"><i class="fa-solid fa-xmark"></i>&nbsp;Close</button>
     </div>
 
     ${bar}
@@ -24445,7 +24964,7 @@ function renderMarksEntrySubTab(overrideRows){
 
     ${!canEdit && lockReason ? `
       <div class="panel" style="margin-bottom:16px;padding:14px 18px;border:1px solid ${locked ? 'var(--rose)' : 'var(--border)'};background:${locked ? 'rgba(225,29,72,0.06)' : 'var(--blue-tint)'};">
-        <div style="font-size:13px;font-weight:700;color:${locked ? 'var(--rose)' : 'var(--blue-dark)'};"><i class="fa-solid ${locked ? 'fa-lock' : 'fa-circle-info'}"></i> ${locked ? 'Enter Marks locked' : 'Read-only'}</div>
+        <div style="font-size:13px;font-weight:700;color:${locked ? 'var(--rose)' : 'var(--blue-dark)'};"><i class="fa-solid ${locked || marksIsPosted() ? 'fa-lock' : 'fa-circle-info'}"></i> ${locked ? 'Enter Marks locked' : (marksIsPosted() ? 'Marks posted' : 'Read-only')}</div>
         <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">${lockReason}</div>
       </div>
     ` : ''}
@@ -24457,10 +24976,9 @@ function renderMarksEntrySubTab(overrideRows){
       </div>
       ${msg}
       <div id="marksValidationBanner">${marksProblemsBannerHtml()}</div>
-      <p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Total &amp; Average update automatically as scores across every subject are recorded for this exam.</p>
       <div class="streams-scroll">
-        <table class="excel-table" data-pdf-btn="1" style="min-width:680px;">
-          <thead><tr><th class="num" style="width:60px;">S/No</th><th>Adm No</th><th>Name</th><th style="width:100px;" title="Absent = awarded mark X, Cheating = awarded mark Y">Status</th>${marksEntryTasks().map(tk => `<th>${String(tk.name).replace(/</g,'&lt;')} <span style="font-weight:500;color:var(--muted);">/${tk.max}</span></th>`).join('')}<th>${marksEntryTasks().length ? 'Total' : 'Score'}</th><th>Percentage</th><th title="Shown on the student's Report Form in place of the auto-generated comment">Comment</th>${canEdit ? '<th>Edit &amp; Save</th>' : ''}</tr></thead>
+        <table class="excel-table mk-table" data-pdf-btn="1" style="min-width:480px;">
+          <thead><tr><th class="num" style="width:60px;">S/No</th><th>Adm No</th><th>Name</th>${marksEntryTasks().map(tk => `<th>${String(tk.name).replace(/</g,'&lt;')} <span style="font-weight:500;color:var(--muted);">/${tk.max}</span></th>`).join('')}<th>${marksEntryTasks().length ? 'Total' : 'Score'}</th>${marksRowActionsOn() ? '<th class="no-print" style="width:120px;text-align:center;">Action</th>' : ''}</tr></thead>
           <tbody>${studentRows}</tbody>
         </table>
       </div>
@@ -27413,6 +27931,14 @@ function onRegPathwayChange(value){
 // Adds the subject chosen from the "Electives" dropdown into the
 // single comma-separated bar, then resets the dropdown back to its placeholder.
 // Exactly ELECTIVES_REQUIRED_COUNT may be selected — no more, no less.
+function toggleReg844Subject(subject, on){
+  regKeepTyped();
+  const list = regData.optionalSubjects || (regData.optionalSubjects = []);
+  const i = list.indexOf(subject);
+  if(on && i < 0) list.push(subject);
+  if(!on && i >= 0) list.splice(i, 1);
+  render();
+}
 function addOptionalSubjectFromPicker(selectEl){
   regKeepTyped();
   const value = selectEl.value;
@@ -27442,6 +27968,11 @@ function regSubmitFinal(){
   // A learner must pick exactly ELECTIVES_REQUIRED_COUNT electives — no more, no less.
   if(!regIs844() && (regData.optionalSubjects || []).length !== ELECTIVES_REQUIRED_COUNT){
     setAddStudentSection("optionalSubjects");
+    return;
+  }
+  if(regIs844() && !(regData.optionalSubjects || []).some(x => !EIGHT44_CORE.includes(x))){
+    setAddStudentSection("optionalSubjects");
+    alert('Tick the subjects this learner sits (besides English, Kiswahili and Mathematics) so the learner appears on the right marks sheets.');
     return;
   }
   const mapped = {
@@ -27494,7 +28025,7 @@ function regSubmitFinal(){
     track: regIs844() ? "" : regData.track,
     admissionStatus: regData.admissionStatus,
     mathematicsChoice: (regIs844() || isStemPathway(regData.pathway)) ? "" : regData.mathematicsChoice,
-    optionalSubjects: regIs844() ? [] : [...(regData.optionalSubjects || [])],
+    optionalSubjects: regIs844() ? [...new Set([...EIGHT44_CORE, ...(regData.optionalSubjects || [])])] : [...(regData.optionalSubjects || [])],
     familyType: regData.familyType,
     relationship: guardianRoleForFamilyType(regData.familyType),
     guardian: regData.guardianName,
@@ -27985,11 +28516,23 @@ function renderAddStudentSectionRaw(){
       </div>`;
   }
   if(addStudentSection === "optionalSubjects" && regIs844()){
+    const picked = regData.optionalSubjects || [];
+    const chosenCount = EIGHT44_CORE.length + picked.filter(x => !EIGHT44_CORE.includes(x)).length;
     return `
       <div class="section-enclosure">
-        <h3 style="margin:0 0 10px;padding-bottom:10px;font-size:16px;font-weight:700;color:var(--blue-dark);border-bottom:2px solid var(--blue-dark);">Electives</h3>
+        <h3 style="margin:0 0 10px;padding-bottom:10px;font-size:16px;font-weight:700;color:var(--blue-dark);border-bottom:2px solid var(--blue-dark);">Subjects</h3>
         <div class="wizard-body" style="padding-top:16px;padding-left:0;padding-right:0;">
-          <div class="hint-text" style="margin-top:0;">Pathways and electives apply to the CBE curriculum only. Nothing to select here for an 8-4-4 learner.</div>
+          <div class="hint-text" style="margin-top:0;margin-bottom:12px;">Tick every subject this learner sits. The learner will appear on the marks entry sheet of these subjects only (e.g. only learners who tick Physics are listed under Physics). English, Kiswahili and Mathematics are compulsory. Subjects selected: <b>${chosenCount}</b></div>
+          ${EIGHT44_SUBJECT_CATEGORIES.map(c => `
+            <div style="margin-bottom:14px;">
+              <div style="font-weight:700;font-size:13px;color:var(--blue-dark);margin-bottom:6px;">${c.label}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px 18px;">
+                ${c.subjects.map(sub => { const core = EIGHT44_CORE.includes(sub); const on = core || picked.includes(sub); return `
+                <label style="display:flex;align-items:center;gap:7px;font-size:13px;cursor:${core ? 'default' : 'pointer'};min-width:200px;">
+                  <input type="checkbox" ${on ? 'checked' : ''} ${core ? 'disabled' : ''} onchange="toggleReg844Subject('${sub.replace(/'/g, "\\'")}', this.checked)"> ${sub}${core ? ' <span style="color:var(--muted);font-size:11px;">(compulsory)</span>' : ''}
+                </label>`; }).join('')}
+              </div>
+            </div>`).join('')}
         </div>
       </div>`;
   }
@@ -43835,9 +44378,321 @@ function renderManageExamsTab(){
   const body = examTerms.length
     ? examTerms.map(renderManageExamsTermTable).join('')
     : `<div class="panel"><div class="empty" style="padding:40px 24px;">No exams found for this academic year.</div></div>`;
-  return header + body + renderExamAnalysisPanel() + renderKcseModal();
+  return header + body + renderPostedSheetsPanel() + renderExamAnalysisPanel() + renderKcseModal();
 }
 
+// ---- Correct Marks (Exams hub card) ----
+// Step 1: a search card with three fields in a row — Year (drop-down), Exam Name (drop-down), ADM NO — and an OK button.
+// Step 2: OK opens that learner's marks page: photo + details, the exam, and a table of every subject mark with the teacher who
+// entered it, the Corrected Marks, the teacher who corrected it (name, date, time) and Edit / Save / Delete.
+// Only administrators / Examination Officers; never on a locked or released exam (unlock it from Manage Exams first).
+function marksCanCorrect(){ return MARKS_EDIT_ROLES.includes(currentUserRole); }
+let correctMarksForm = { year:'', exam:'', adm:'' };
+let correctMarksView = null;        // null = search card; { year, exam, adm } = the learner's marks page
+let correctMarksMsg = null;         // { type:'success'|'error', text }
+let correctMarksEditing = {};       // marksDataKey -> typed corrected mark while the row is being edited
+function correctMarksYears(){
+  const set = new Set([String(studentPerformanceYear), String(getCurrentTermInfo().year)]);
+  Object.keys(termDates || {}).forEach(y => set.add(String(y)));
+  const thisYear = new Date().getFullYear();
+  for(let y = thisYear; y >= 2024; y--) set.add(String(y));
+  return Array.from(set).filter(Boolean).sort((a,b) => Number(b) - Number(a));
+}
+function correctMarksExamNames(){
+  const out = [];
+  examTerms.forEach(t => t.groups.forEach(g => { if(!out.includes(g.exam)) out.push(g.exam); }));
+  return out;
+}
+function correctMarksSet(field, value){ correctMarksForm[field] = value; correctMarksMsg = null; }
+function correctMarksOk(){
+  const year = (correctMarksForm.year || correctMarksYears()[0] || '').trim();
+  const exam = (correctMarksForm.exam || '').trim();
+  const adm = (correctMarksForm.adm || '').trim();
+  if(!exam){ correctMarksMsg = { type:'error', text:'Choose the exam name.' }; return render(); }
+  if(!adm){ correctMarksMsg = { type:'error', text:'Enter the learner\'s admission number.' }; return render(); }
+  const st = students.find(s => String(s.admissionNumber || '').toLowerCase() === adm.toLowerCase());
+  if(!st){ correctMarksMsg = { type:'error', text:`No learner found with admission number ${adm}.` }; return render(); }
+  const hasExam = examTerms.some(t => t.groups.some(g => g.exam === exam && g.rows.some(r => r.class === st.grade)));
+  if(!hasExam){ correctMarksMsg = { type:'error', text:`${exam} was not set for ${st.grade}, so ${fullName(st)} has no marks in it.` }; return render(); }
+  correctMarksView = { year, exam, adm: st.admissionNumber };
+  correctMarksEditing = {};
+  correctMarksMsg = null;
+  render();
+}
+function correctMarksBack(){ correctMarksView = null; correctMarksEditing = {}; correctMarksMsg = null; render(); }
+function correctMarksFmtStamp(ts){
+  const d = new Date(ts); if(isNaN(d)) return '';
+  const p = n => String(n).padStart(2, '0');
+  let h = d.getHours(); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12;
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${h}:${p(d.getMinutes())}${ap}`;
+}
+// Every mark the learner has in this exam: { subject, paper, label, key, value, remark, max }
+function correctMarksRowsFor(exam, st){
+  const cls = st.grade, adm = st.admissionNumber;
+  const rows = [], seen = new Set();
+  const prefix = `${exam}||${cls}||`;
+  const add = (key) => {
+    if(seen.has(key)) return; seen.add(key);
+    const parts = key.slice(prefix.length).split('||');
+    if(parts[parts.length - 1] !== adm) return;
+    const subject = parts[0];
+    const paper = (parts.length === 3 && /^P\d+$/.test(parts[1])) ? parts[1].slice(1) : '';
+    rows.push({ subject, paper, label: paper ? `${subject} (Paper ${paper})` : subject, key,
+      value: marksData[key], remark: marksRemarks[key] || '', max: marksEntryMaxMarksFor(exam, subject, paper) });
+  };
+  Object.keys(marksData).forEach(k => { if(k.startsWith(prefix)) add(k); });
+  Object.keys(marksRemarks).forEach(k => { if(k.startsWith(prefix)) add(k); });
+  // subjects the learner sits that have no mark yet are listed too (blank), in the school's subject order
+  academicRows.forEach(r => {
+    if(!studentTakesSubject(st, r.subject)) return;
+    if(rows.some(x => x.subject === r.subject)) return;
+    rows.push({ subject:r.subject, paper:'', label:r.subject, key: marksDataKey(exam, cls, r.subject, adm, ''), value:undefined, remark:'', max: marksEntryMaxMarksFor(exam, r.subject, '') });
+  });
+  const order = academicRows.map(r => r.subject);
+  rows.sort((a, b) => (order.indexOf(a.subject) === -1 ? 999 : order.indexOf(a.subject)) - (order.indexOf(b.subject) === -1 ? 999 : order.indexOf(b.subject)) || String(a.paper).localeCompare(String(b.paper)));
+  return rows;
+}
+// The teacher who first entered a mark (oldest "Entered score" in the audit log; falls back to the posting record).
+function correctMarksEnteredBy(exam, cls, subject, adm){
+  let hit = null;
+  for(let i = marksAuditLog.length - 1; i >= 0; i--){
+    const e = marksAuditLog[i];
+    if(e.exam === exam && e.cls === cls && e.subject === subject && e.admissionNumber === adm && (e.action === 'Entered score' || e.action === 'Marked absent' || e.action === 'Marked cheating')){ hit = e; break; }
+  }
+  if(hit) return { by: hit.user || '', at: hit.ts };
+  const posted = Object.keys(marksPostedSheets || {}).map(k => ({ k, v: marksPostedSheets[k], p: k.split('||') })).find(x => x.p[0] === exam && x.p[1] === cls && x.p[2] === subject);
+  return posted ? { by: posted.v.by || '', at: posted.v.at || '' } : { by:'', at:'' };
+}
+function correctMarksStudentGrade(exam, st, rows){
+  let sum = 0, n = 0;
+  rows.forEach(r => { if(typeof r.value === 'number' && r.max > 0){ sum += r.value / r.max * 100; n++; } });
+  if(!n) return '';
+  const pct = Math.round(sum / n * 100) / 100;
+  return `${scoreToGrade(pct, st.grade).grade} (${pct}%)`;
+}
+function correctMarksEdit(key){
+  const v = marksData[key];
+  correctMarksEditing[key] = (v === undefined) ? '' : String(marksPad(v));
+  correctMarksMsg = null; render();
+}
+function correctMarksType(key, el, max){
+  let t = String(el.value || '').replace(/\D/g, '').slice(0, 3);
+  const mx = Number(max);
+  if(mx > 0) while(t !== '' && Number(t) > mx) t = t.slice(0, -1);
+  el.value = t; correctMarksEditing[key] = t;
+}
+function correctMarksSave(key){
+  const v = correctMarksView; if(!v) return;
+  const st = studentByAdmissionNumber(v.adm); if(!st) return;
+  const row = correctMarksRowsFor(v.exam, st).find(r => r.key === key); if(!row) return;
+  const term = meritListTermFor(st.grade, v.exam);
+  if(isExamLocked(term, v.exam)){ correctMarksMsg = { type:'error', text:`${v.exam} is locked or released. Unlock it in Manage Exams before correcting marks.` }; return render(); }
+  const raw = String(correctMarksEditing[key] == null ? '' : correctMarksEditing[key]).trim();
+  if(raw === '' || isNaN(Number(raw))){ correctMarksMsg = { type:'error', text:'Type the corrected mark.' }; return render(); }
+  const n = Number(raw);
+  if(n < 0 || (row.max > 0 && n > row.max)){ correctMarksMsg = { type:'error', text:`The mark cannot be above ${row.max}.` }; return render(); }
+  const old = marksData[key];
+  const prev = marksCorrections[key];
+  const original = prev ? prev.original : old;
+  if(old === n){ delete correctMarksEditing[key]; correctMarksMsg = { type:'success', text:'No change: the mark is already ' + n + '.' }; return render(); }
+  logMarksAudit({ action:'Corrected score', term, exam:v.exam, cls:st.grade, subject:row.subject, admissionNumber:v.adm, studentName:marksAuditStudentName(v.adm), oldValue: old === undefined ? '' : old, newValue:n });
+  delete marksRemarks[key];
+  marksData[key] = n;
+  if(original === undefined || original === n) delete marksCorrections[key];
+  else marksCorrections[key] = { original, corrected:n, by: currentUserName, at: new Date().toISOString() };
+  delete correctMarksEditing[key];
+  correctMarksMsg = { type:'success', text:`${row.label}: mark corrected to ${n}.` };
+  render();
+}
+function correctMarksDelete(key){
+  const v = correctMarksView; if(!v) return;
+  const st = studentByAdmissionNumber(v.adm); if(!st) return;
+  const row = correctMarksRowsFor(v.exam, st).find(r => r.key === key); if(!row) return;
+  const term = meritListTermFor(st.grade, v.exam);
+  if(isExamLocked(term, v.exam)){ correctMarksMsg = { type:'error', text:`${v.exam} is locked or released. Unlock it in Manage Exams before correcting marks.` }; return render(); }
+  if(marksData[key] === undefined && !marksRemarks[key]){ correctMarksMsg = { type:'error', text:'There is no saved mark to delete.' }; return render(); }
+  if(!confirm(`Delete ${marksAuditStudentName(v.adm)}'s ${row.label} mark? This cannot be undone.`)) return;
+  logMarksAudit({ action:'Deleted score', term, exam:v.exam, cls:st.grade, subject:row.subject, admissionNumber:v.adm, studentName:marksAuditStudentName(v.adm), oldValue: marksData[key] === undefined ? (marksRemarks[key] || '') : marksData[key], newValue:'' });
+  delete marksData[key]; delete marksRemarks[key]; delete marksTaskData[key]; delete marksCorrections[key]; delete correctMarksEditing[key];
+  correctMarksMsg = { type:'success', text:`${row.label} mark deleted.` };
+  render();
+}
+function renderCorrectMarksSearch(){
+  const years = correctMarksYears();
+  const year = correctMarksForm.year || years[0];
+  const exams = correctMarksExamNames();
+  const msg = correctMarksMsg ? `<div style="margin-top:14px;padding:10px 14px;border:1px solid ${correctMarksMsg.type==='error'?'var(--rose)':'var(--green)'};color:${correctMarksMsg.type==='error'?'var(--rose)':'var(--green)'};font-size:13px;">${correctMarksMsg.text}</div>` : '';
+  const box = 'flex:1 1 220px;min-width:200px;border:1px solid var(--border);background:var(--card,#fff);padding:16px;';
+  return `
+    <div style="margin:0 0 14px;font-size:13px;color:var(--muted);">Choose the year and the exam, type the learner's admission number, then click OK to open the learner's marks.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;">
+      <div style="${box}">
+        <label class="field" style="margin:0;"><span>Year</span>
+          <select onchange="correctMarksSet('year', this.value)">
+            ${years.map(y => `<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div style="${box}">
+        <label class="field" style="margin:0;"><span>Exam Name</span>
+          <select onchange="correctMarksSet('exam', this.value)">
+            <option value="">Select exam</option>
+            ${exams.map(x => `<option value="${x.replace(/"/g,'&quot;')}" ${x===correctMarksForm.exam?'selected':''}>${x}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div style="${box}">
+        <label class="field" style="margin:0;"><span>ADM NO</span>
+          <input type="text" placeholder="Admission number" value="${String(correctMarksForm.adm).replace(/"/g,'&quot;')}"
+            oninput="correctMarksSet('adm', this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();correctMarksSet('adm', this.value);correctMarksOk();}">
+        </label>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <button type="button" class="btn-primary" style="width:auto;padding:10px 36px;border-radius:0;" onclick="correctMarksOk()">OK</button>
+    </div>
+    ${msg}
+  `;
+}
+function renderCorrectMarksStudentPage(){
+  const v = correctMarksView;
+  const st = studentByAdmissionNumber(v.adm);
+  if(!st){ correctMarksView = null; return renderCorrectMarksSearch(); }
+  const term = meritListTermFor(st.grade, v.exam);
+  const locked = isExamLocked(term, v.exam);
+  const rows = correctMarksRowsFor(v.exam, st);
+  const idx = students.indexOf(st);
+  const photo = studentPhotos[photoKey(st, idx)];
+  const cell = 'border:1px solid var(--border);padding:6px 10px;font-size:13px;vertical-align:top;';
+  const lab = 'border:1px solid var(--border);padding:6px 10px;font-size:13px;font-weight:600;background:#f8fafc;width:110px;';
+  const msg = correctMarksMsg ? `<div style="margin:0 0 14px;padding:10px 14px;border:1px solid ${correctMarksMsg.type==='error'?'var(--rose)':'var(--green)'};color:${correctMarksMsg.type==='error'?'var(--rose)':'var(--green)'};font-size:13px;">${correctMarksMsg.text}</div>` : '';
+  const lockNote = locked ? `<div style="margin:0 0 14px;padding:10px 14px;border:1px solid var(--amber,#d97706);color:var(--amber,#b45309);font-size:13px;">${v.exam} is locked or released, so marks can only be viewed. Unlock it in Manage Exams to correct a mark.</div>` : '';
+  const body = rows.map((r, i) => {
+    const k = r.key.replace(/'/g, "\\'");
+    const corr = marksCorrections[r.key];
+    const ent = correctMarksEnteredBy(v.exam, st.grade, r.subject, v.adm);
+    const entered = ent.by ? `${ent.by}${ent.at ? ', ' + correctMarksFmtStamp(ent.at) : ''}` : '';
+    const editing = Object.prototype.hasOwnProperty.call(correctMarksEditing, r.key);
+    const shownOriginal = corr ? corr.original : (r.remark ? (r.remark === 'X' ? 'AB' : 'CHEAT') : (r.value === undefined ? '' : marksPad(r.value)));
+    const corrCell = editing
+      ? `<input type="text" inputmode="numeric" value="${String(correctMarksEditing[r.key]).replace(/"/g,'&quot;')}" style="width:80px;padding:4px 6px;border:1px solid var(--blue);" oninput="correctMarksType('${k}', this, ${r.max || 0})" onkeydown="if(event.key==='Enter'){event.preventDefault();correctMarksType('${k}', this, ${r.max || 0});correctMarksSave('${k}');}">`
+      : (corr ? marksPad(corr.corrected) : '');
+    const corrBy = corr ? `${corr.by || ''}, ${correctMarksFmtStamp(corr.at)}` : '';
+    const hasMark = r.value !== undefined || !!r.remark;
+    const btn = (label, fn, color) => `<button type="button" style="padding:4px 10px;font-size:12px;border:1px solid ${color};background:#fff;color:${color};cursor:pointer;border-radius:0;" onclick="${fn}">${label}</button>`;
+    const actions = locked || !hasMark ? '' : editing
+      ? `${btn('Save', `correctMarksSave('${k}')`, 'var(--green)')} ${btn('Delete', `correctMarksDelete('${k}')`, 'var(--rose)')}`
+      : `${btn('Edit', `correctMarksEdit('${k}')`, 'var(--blue)')} ${btn('Delete', `correctMarksDelete('${k}')`, 'var(--rose)')}`;
+    return `<tr>
+      <td style="${cell}">${i + 1}</td>
+      <td style="${cell}">${r.label}</td>
+      <td style="${cell}">${shownOriginal}</td>
+      <td style="${cell}">${entered}</td>
+      <td style="${cell}">${corrCell}</td>
+      <td style="${cell}">${corrBy}</td>
+      <td style="${cell}white-space:nowrap;">${actions}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" style="${cell}text-align:center;color:var(--muted);">No subjects found for this learner.</td></tr>`;
+  const th = 'border:1px solid var(--border);padding:6px 10px;font-size:13px;color:var(--green);font-weight:600;text-align:center;background:#fff;';
+  return `
+    <div style="margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <button type="button" class="btn-ghost" style="width:auto;padding:6px 14px;font-size:12.5px;" onclick="correctMarksBack()"><i class="fa-solid fa-arrow-left"></i> Back</button>
+      <button type="button" title="Download the learner's details, exam details and marks as one PDF" style="border:1px solid #c8d3e8;background:#fff;color:#254c8a;border-radius:6px;padding:6px 14px;font:600 12.5px Inter,sans-serif;cursor:pointer;" onclick="correctMarksDownloadPdf()"><i class="fa-solid fa-file-pdf" style="margin-right:5px"></i>PDF</button>
+    </div>
+    ${msg}${lockNote}
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-bottom:20px;">
+      <div style="width:110px;height:130px;border:1px solid var(--border);background:#4472c4;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:14px;">
+        ${photo ? `<img src="${photo}" alt="" style="width:100%;height:100%;object-fit:cover;">` : 'photo'}
+      </div>
+      <table data-pdf-btn="1" style="border-collapse:collapse;min-width:300px;">
+        <tr><td style="${lab}">NAME</td><td style="${cell}">${fullName(st)}</td></tr>
+        <tr><td style="${lab}">ADM NO</td><td style="${cell}">${st.admissionNumber}</td></tr>
+        <tr><td style="${lab}">GRADE</td><td style="${cell}">${st.grade || ''}</td></tr>
+        <tr><td style="${lab}">STREAM</td><td style="${cell}">${st.stream || ''}</td></tr>
+        <tr><td style="${lab}">GENDER</td><td style="${cell}">${st.gender || ''}</td></tr>
+      </table>
+      <table data-pdf-btn="1" style="border-collapse:collapse;min-width:260px;margin-left:auto;">
+        <tr><td style="${lab}">Exam Name</td><td style="${cell}">${v.exam}</td></tr>
+        <tr><td style="${lab}">Year</td><td style="${cell}">${v.year}</td></tr>
+        <tr><td style="${lab}">Term</td><td style="${cell}">${String(term).replace(/^Term\s*/i,'')}</td></tr>
+        <tr><td style="${lab}">Grade</td><td style="${cell}">${correctMarksStudentGrade(v.exam, st, rows)}</td></tr>
+      </table>
+    </div>
+    <div class="streams-scroll"><table data-pdf-btn="1" style="border-collapse:collapse;width:100%;min-width:760px;">
+      <thead><tr>
+        <th style="${th}">S/no</th><th style="${th}">Subject</th><th style="${th}">Marks</th><th style="${th}">Teacher</th>
+        <th style="${th}">Corrected Marks</th><th style="${th}">Teacher</th><th style="${th}">Action</th>
+      </tr></thead>
+      <tbody>${body}</tbody>
+    </table></div>
+  `;
+}
+// One PDF with everything on the page: school name, title, learner details, exam details and the marks table.
+function correctMarksDownloadPdf(){
+  const v = correctMarksView; if(!v) return;
+  const st = studentByAdmissionNumber(v.adm); if(!st) return;
+  if(!window.jspdf || !window.jspdf.jsPDF){ alert("PDF export isn't available right now (the PDF library didn't load)."); return; }
+  const term = meritListTermFor(st.grade, v.exam);
+  const rows = correctMarksRowsFor(v.exam, st);
+  const body = rows.map((r, i) => {
+    const corr = marksCorrections[r.key];
+    const ent = correctMarksEnteredBy(v.exam, st.grade, r.subject, v.adm);
+    return [
+      String(i + 1), r.label,
+      String(corr ? corr.original : (r.remark ? (r.remark === 'X' ? 'AB' : 'CHEAT') : (r.value === undefined ? '' : marksPad(r.value)))),
+      ent.by ? ent.by + (ent.at ? ', ' + correctMarksFmtStamp(ent.at) : '') : '',
+      corr ? String(marksPad(corr.corrected)) : '',
+      corr ? `${corr.by || ''}, ${correctMarksFmtStamp(corr.at)}` : '',
+    ];
+  });
+  const doc = new window.jspdf.jsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+  const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), margin = 36;
+  const school = (typeof currentSchool === 'string' && currentSchool) ? currentSchool : 'MASMS';
+  let y = 50;
+  try {
+    const prof = getSchoolProfile(school), rgb = hexToRgb(prof.nameColor);
+    doc.setFont(pdfFontForSchoolName(prof.nameFont), 'bold'); doc.setFontSize(Math.round(prof.nameSize * 0.75)); doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+  } catch(e){ doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(21, 44, 88); }
+  doc.text(school, pw / 2, y, { align:'center' });
+  doc.setFont('times', 'normal'); doc.setFontSize(10); doc.setTextColor(0, 0, 0);
+  doc.text(`CORRECTED MARKS - ${v.exam} - ${v.year} ${term}`.toUpperCase(), pw / 2, y + 18, { align:'center' });
+  const top = y + 30;
+  let left = margin, photoBottom = top;
+  const idx = students.indexOf(st), photo = studentPhotos[photoKey(st, idx)];
+  if(photo && /^data:image\/(png|jpe?g)/i.test(photo)){
+    try { doc.addImage(photo, /png/i.test(photo.slice(0, 20)) ? 'PNG' : 'JPEG', margin, top, 72, 88); left = margin + 86; photoBottom = top + 88; } catch(e){}
+  }
+  const meanGrade = correctMarksStudentGrade(v.exam, st, rows);
+  doc.autoTable({
+    startY: top, margin: { left, right: margin }, theme: 'grid',
+    body: [
+      ['NAME', fullName(st), 'EXAM NAME', v.exam],
+      ['ADM NO', st.admissionNumber, 'YEAR', String(v.year)],
+      ['GRADE', st.grade || '', 'TERM', String(term).replace(/^Term\s*/i, '')],
+      ['STREAM', st.stream || '', 'GRADE', meanGrade],
+      ['GENDER', st.gender || '', '', ''],
+    ],
+    styles: { font:'times', fontSize:9.5, cellPadding:3, lineWidth:0.6, lineColor:[0,0,0], textColor:[0,0,0] },
+    columnStyles: { 0:{ fontStyle:'bold', cellWidth:60 }, 2:{ fontStyle:'bold', cellWidth:70 } },
+  });
+  const afterInfo = Math.max((doc.lastAutoTable && doc.lastAutoTable.finalY) || top, photoBottom);
+  doc.autoTable({
+    startY: afterInfo + 14, margin: { left: margin, right: margin, bottom: 30 }, theme: 'grid',
+    head: [['S/NO', 'SUBJECT', 'MARKS', 'TEACHER', 'CORRECTED MARKS', 'TEACHER']],
+    body: body.length ? body : [['', 'No subjects found for this learner.', '', '', '', '']],
+    styles: { font:'times', fontSize:9.5, cellPadding:3, lineWidth:0.6, lineColor:[0,0,0], textColor:[0,0,0], valign:'middle' },
+    headStyles: { fillColor:[255,255,255], textColor:[0,0,0], fontStyle:'normal', halign:'left', lineWidth:0.6, lineColor:[0,0,0] },
+    columnStyles: { 0:{ cellWidth:36 }, 2:{ cellWidth:50 }, 4:{ cellWidth:90 } },
+  });
+  const np = doc.internal.getNumberOfPages();
+  if(np > 1) for(let pi = 1; pi <= np; pi++){ doc.setPage(pi); doc.setFont('times', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text('Page ' + pi + ' of ' + np, pw / 2, ph - 14, { align:'center' }); }
+  const slug = t => String(t).replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '');
+  doc.save(`${slug(school)}_Corrected_Marks_${slug(v.exam)}_${slug(st.admissionNumber)}.pdf`);
+}
+function renderCorrectMarksTab(){
+  if(!marksCanCorrect()) return `<div class="panel"><div class="empty" style="padding:40px 24px;">Only an administrator or Examination Officer can correct marks.</div></div>`;
+  return correctMarksView ? renderCorrectMarksStudentPage() : renderCorrectMarksSearch();
+}
 function renderMarksEntryTab(){
   return renderMarksReportsTab();
 }
@@ -49274,7 +50129,7 @@ function renderAcademics(){
   if(!academicTab){
     return `
       <div class="exams-hub-cards reg-card-row">
-        ${ACADEMIC_TABS.map(t => `
+        ${ACADEMIC_TABS.filter(t => t.key !== 'correctMarks' || marksCanCorrect()).map(t => `
           <button class="reg-card" onclick="setAcademicTab('${t.key}')">
             <div class="reg-card-icon"><i class="fa-solid ${t.icon}"></i></div>
             <div class="reg-card-label">${t.label}</div>
@@ -49307,6 +50162,7 @@ function renderAcademics(){
   switch(academicTab){
     case "examSetup": body = renderExamSetupTab(); break;
     case "manageExams": body = renderManageExamsTab(); break;
+    case "correctMarks": body = renderCorrectMarksTab(); break;
     case "papers": body = renderPaperRatiosTab(); break;
     case "marksEntry": body = renderMarksEntryTab(); break;
     case "reportsExports": body = renderExamsReportsTab(); break;
@@ -49340,10 +50196,12 @@ function renderAcademics(){
 // Questions are one shared checklist: once a question is ticked under one
 // task it locks and is inactive for every other task.
 const SCORE_SHEET_MAX_TASKS = 30;
-let scoreSheet = { pathway:"", subject:"", exam:"", postMsg:"", task:"", totalQ:1, topics:{}, tasks:[], entryGrade:"Grade 10", entryStream:"", entries:{}, entryLocks:{} };
+let scoreSheet = { pathway:"", subject:"", exam:"", postMsg:"", task:"", totalQ:1, topics:{}, tasks:[], entryGrade:"Grade 10", entryStream:"", entries:{}, entryLocks:{}, entryPosts:{}, justSaved:false };
 try{
-  const _ssSaved = JSON.parse(localStorage.getItem("maestroScoreSheetEntries") || "null");
-  if(_ssSaved){ scoreSheet.entries = _ssSaved.entries || {}; scoreSheet.entryLocks = _ssSaved.locks || {}; }
+  // Online-only build (hosted site / Android app): nothing is kept on the device, so any copy left by an older version is deleted.
+  if(window.MASMS_ONLINE_ONLY){ try{ localStorage.removeItem("maestroScoreSheetEntries"); }catch(_e){} }
+  const _ssSaved = window.MASMS_ONLINE_ONLY ? null : JSON.parse(localStorage.getItem("maestroScoreSheetEntries") || "null");
+  if(_ssSaved){ scoreSheet.entries = _ssSaved.entries || {}; scoreSheet.entryLocks = _ssSaved.locks || {}; scoreSheet.entryPosts = _ssSaved.posts || {}; }
 }catch(_e){}
 function scoreSheetEnsure(){
   while(scoreSheet.tasks.length < SCORE_SHEET_MAX_TASKS){
@@ -49514,31 +50372,67 @@ function scoreSheetSetEntryGrade(v){ scoreSheet.entryGrade = v; scoreSheet.entry
 function scoreSheetSetEntryStream(v){ scoreSheet.entryStream = v; render(); }
 function scoreSheetEntryLocked(){ return !!scoreSheet.entryLocks[scoreSheetEntryKey()]; }
 function scoreSheetEntryPersist(){
-  try{ localStorage.setItem("maestroScoreSheetEntries", JSON.stringify({ entries: scoreSheet.entries, locks: scoreSheet.entryLocks })); }catch(_e){}
+  if(window.MASMS_ONLINE_ONLY) return;   // online-only build: marks are never written to this phone
+  try{ localStorage.setItem("maestroScoreSheetEntries", JSON.stringify({ entries: scoreSheet.entries, locks: scoreSheet.entryLocks, posts: scoreSheet.entryPosts })); }catch(_e){}
 }
 function scoreSheetSetAss(adm, v){ if(scoreSheetEntryLocked()) return; scoreSheetEntryRec(adm).ass = v; }
 function scoreSheetRowTotal(adm){
   const rec = scoreSheetEntryRec(adm);
-  let sum = 0, any = false;
-  scoreSheet.tasks.forEach((t, i) => { if(t.saved && rec.marks[i] !== undefined && rec.marks[i] !== ""){ sum += Number(rec.marks[i]) || 0; any = true; } });
-  return any ? Math.round(sum * 100) / 100 : "";
+  let sum = 0, any = false, abs = 0, nT = 0;
+  scoreSheet.tasks.forEach((t, i) => {
+    if(!t.saved) return;
+    nT++;
+    const m = rec.marks[i];
+    if(m === "AB"){ abs++; return; }
+    if(m !== undefined && m !== "" && m !== "A"){ sum += Number(m) || 0; any = true; }
+  });
+  if(any) return Math.round(sum * 100) / 100;
+  return (nT && abs === nT) ? "AB" : "";
+}
+// Save / Post stays hidden until every learner has a figure (or AB) for every task.
+function scoreSheetEntryRemaining(){
+  const idx = scoreSheet.tasks.map((t, i) => t.saved ? i : -1).filter(i => i !== -1);
+  if(!idx.length) return 0;
+  return scoreSheetEntryList().filter(s => {
+    const rec = scoreSheetEntryRec(s.admissionNumber);
+    return !idx.every(i => { const m = rec.marks[i]; return m === "AB" || (m !== undefined && m !== "" && marksIsFigureAny(m, scoreSheet.tasks[i].saved.max)); });
+  }).length;
+}
+function scoreSheetEntryComplete(){
+  return scoreSheet.tasks.some(t => t.saved) && scoreSheetEntryList().length > 0 && scoreSheetEntryRemaining() === 0;
+}
+function scoreSheetRemainText(){ const n = scoreSheetEntryRemaining(); return n + ' learner' + (n === 1 ? '' : 's') + ' still without a valid mark. Enter a mark (01 to 99, or 100; not above Max Marks) or AB (capital letters) for absent to unlock Save.'; }
+function scoreSheetSyncSave(){
+  const done = scoreSheetEntryComplete();
+  const b = document.getElementById('ssSaveBtn'), h = document.getElementById('ssRemainHint');
+  if(b) b.style.display = done ? '' : 'none';
+  if(h){ h.style.display = done ? 'none' : ''; if(!done) h.textContent = scoreSheetRemainText(); }
 }
 function scoreSheetSetMark(adm, ti, el, rowId){
   if(scoreSheetEntryLocked()) return;
   const max = Number(scoreSheet.tasks[ti].saved.max);
-  let v = el.value;
+  let v = String(el.value);   // AB in capitals only
   if(v !== ""){
-    let n = Number(v);
-    if(isNaN(n) || n < 0) n = 0;
-    if(n > max){ n = max; el.value = n; }
-    v = n;
+    if(v[0] === "A"){ v = v.startsWith("AB") ? "AB" : "A"; if(el.value !== v) el.value = v; }   // figures or AB only
+    else {
+      let t = marksTwoOrHundred(v.replace(/\D/g, "").slice(0, marksMaxDigits(max)));   // two figures, or exactly 100
+      if(t !== el.value) el.value = t;
+      v = t;
+      if(v !== ""){
+        let n = Number(v);
+        if(isNaN(n) || n < 0) n = 0;
+        if(n > max){ n = max; el.value = n; }
+        v = n;
+      } else v = "";
+    }
   }
   scoreSheetEntryRec(adm).marks[ti] = v;
   const cell = document.getElementById(rowId);
   if(cell) cell.textContent = scoreSheetRowTotal(adm);
+  scoreSheetSyncSave();
 }
 // ---- Marks entry: Edit / Save / Upload / Action menu ----
-function scoreSheetEntryEdit(){ delete scoreSheet.entryLocks[scoreSheetEntryKey()]; render(); }
+function scoreSheetEntryEdit(){ delete scoreSheet.entryLocks[scoreSheetEntryKey()]; delete scoreSheet.entryPosts[scoreSheetEntryKey()]; scoreSheetEntryPersist(); render(); }
 // Sends the saved totals to Manage Exams: lists the exam (current term, this grade)
 // and stores each learner's total score for the subject.
 function scoreSheetPushToManageExams(){
@@ -49556,7 +50450,9 @@ function scoreSheetPushToManageExams(){
   scoreSheetEntryList().forEach(st => {
     const tot = scoreSheetRowTotal(st.admissionNumber);
     if(tot === "") return;
-    marksData[marksDataKey(exam, grade, subject, st.admissionNumber)] = tot;
+    const mk = marksDataKey(exam, grade, subject, st.admissionNumber);
+    if(tot === "AB"){ delete marksData[mk]; marksRemarks[mk] = "X"; }
+    else { marksData[mk] = tot; if(marksRemarks[mk] === "X") delete marksRemarks[mk]; }
     count++;
   });
   let row = group.rows.find(r => r.class === grade);
@@ -49568,12 +50464,27 @@ function scoreSheetPushToManageExams(){
 function scoreSheetEntrySave(){
   if(!scoreSheet.exam){ alert('Select an exam at the top of the SBA SCORE SHEET first.'); return; }
   if(!(scoreSheetTotal() > 0)){ alert('Save at least one task with marks first.'); return; }
-  scoreSheet.entryLocks[scoreSheetEntryKey()] = true;
+  if(!scoreSheetEntryComplete()){ alert('Cannot save: ' + scoreSheetRemainText().replace(' to unlock Save.', '.')); return; }
+  const k = scoreSheetEntryKey();
+  scoreSheet.entryLocks[k] = true;
+  delete scoreSheet.entryPosts[k];
   scoreSheetEntryPersist();
-  let msg = "";
-  try{ const r = scoreSheetPushToManageExams(); msg = r.count + ' learner score(s) saved to Manage Exams: ' + scoreSheet.exam + ' (' + r.term + ', ' + scoreSheet.entryGrade + ').'; }catch(e){ msg = 'Saved, but could not update Manage Exams: ' + e.message; }
+  // Button reads "Saved" for a moment, then becomes "Post Marks".
+  scoreSheet.justSaved = true;
   render();
-  alert(msg);
+  setTimeout(() => { scoreSheet.justSaved = false; render(); }, 1500);
+}
+// Post Marks: sends the saved totals to Manage Exams, then the button turns green.
+function scoreSheetEntryPost(){
+  const k = scoreSheetEntryKey();
+  if(!scoreSheetEntryLocked() || scoreSheet.entryPosts[k] === 'posted') return;
+  if(!scoreSheetEntryComplete()){ alert('Cannot post: ' + scoreSheetRemainText().replace(' to unlock Save.', '.')); return; }
+  if(!scoreSheet.exam){ alert('Select an exam at the top of the SBA SCORE SHEET first.'); return; }
+  try{ scoreSheetPushToManageExams(); }
+  catch(e){ alert('Could not post to Manage Exams: ' + e.message); return; }
+  scoreSheet.entryPosts[k] = 'posted';
+  scoreSheetEntryPersist();
+  render();
 }
 // learners on the sheet; a Teacher login only gets the streams it teaches in this grade
 function scoreSheetTeacherFilter(l){
@@ -49690,7 +50601,7 @@ function scoreSheetUploadFile(input){
         });
         matched++;
       });
-      delete scoreSheet.entryLocks[scoreSheetEntryKey()];
+      delete scoreSheet.entryLocks[scoreSheetEntryKey()]; delete scoreSheet.entryPosts[scoreSheetEntryKey()];
       render();
       alert(`Uploaded marks for ${matched} learner${matched === 1 ? '' : 's'}.` + (skipped ? ` ${skipped} row${skipped === 1 ? '' : 's'} skipped (ADM NO not found in ${scoreSheet.entryGrade}).` : '') + ' Review, then click Save.');
     }catch(err){ alert('Could not read that file: ' + err.message); }
@@ -49733,7 +50644,7 @@ function renderScoreSheetEntry(){
     const rec = scoreSheetEntryRec(s.admissionNumber), adm = jsq(s.admissionNumber), rowId = 'ssTot_' + n;
     const cells = savedIdx.map(i => {
       const v = rec.marks[i] === undefined ? '' : rec.marks[i];
-      return `<td class="xl-num"><input type="number" min="0" max="${esc(scoreSheet.tasks[i].saved.max)}" step="any" value="${esc(v)}" ${locked ? 'readonly' : ''} data-r="${n}" data-c="t${i}" onkeydown="scoreSheetXlNav(event)" oninput="scoreSheetSetMark('${adm}',${i},this,'${rowId}')"></td>`;
+      return `<td class="xl-num"><input type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="3" placeholder="AB" title="Figures only (01 to ${esc(scoreSheet.tasks[i].saved.max)}) or AB (capital letters) for absent" value="${esc(v)}" ${locked ? 'readonly' : ''} data-r="${n}" data-c="t${i}" onkeydown="scoreSheetXlNav(event)" oninput="scoreSheetSetMark('${adm}',${i},this,'${rowId}')"></td>`;
     }).join('');
     return `<tr><td class="xl-ctr">${n+1}</td><td>${esc(s.admissionNumber)}</td>
       <td><input type="text" value="${esc(rec.ass)}" ${locked ? 'readonly' : ''} data-r="${n}" data-c="ass" onkeydown="scoreSheetXlNav(event)" oninput="scoreSheetSetAss('${adm}',this.value)"></td>
@@ -49810,7 +50721,12 @@ function renderScoreSheetEntry(){
             <input id="ssUploadFile" type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="scoreSheetUploadFile(this)">
             <button type="button" class="xl-btn" title="Upload marks from an Excel/CSV file" onclick="scoreSheetUploadPick()"><i class="fa-solid fa-upload"></i> Upload</button>
             <button type="button" class="xl-btn" ${locked ? '' : 'disabled'} onclick="scoreSheetEntryEdit()">Edit</button>
-            <button type="button" class="xl-btn pri" ${locked ? 'disabled' : ''} onclick="scoreSheetEntrySave()">Save</button>
+            ${(() => { const posted = scoreSheet.entryPosts[scoreSheetEntryKey()] === 'posted';
+              if(posted) return `<button type="button" class="xl-btn pri" disabled style="background:#1e8e3e;border-color:#1e8e3e;color:#fff;opacity:1;">Marks Posted Successful</button>`;
+              if(locked && scoreSheet.justSaved) return `<button type="button" class="xl-btn pri" disabled style="background:#b26a00;border-color:#b26a00;color:#fff;opacity:1;">Saved</button>`;
+              if(locked) return `<button type="button" class="xl-btn pri" onclick="scoreSheetEntryPost()">Post Marks</button>`;
+              const done = scoreSheetEntryComplete();
+              return `<span id="ssRemainHint" style="font-size:12px;font-weight:600;color:#b45309;margin-right:8px;${done ? 'display:none;' : ''}">${scoreSheetRemainText()}</span><button type="button" id="ssSaveBtn" class="xl-btn pri" style="${done ? '' : 'display:none;'}" onclick="scoreSheetEntrySave()">Save</button>`; })()}
           </div>
         </div>
       </div>
@@ -60161,7 +61077,7 @@ const MEDICAL_ALERT_ROUTES = {
 // alerts that have been pushed, and only the details the principal ticked. Conditions below are never shareable.
 const MEDICAL_CONFIDENTIAL_CONDITIONS = ["HIV/AIDS"];
 const MEDICAL_SHAREABLE_FIELDS = [["allergies","Allergies"],["chronicIllness","Chronic illness"],["otherMedicalInfo","Other medical info"],["previousInjuries","Previous injuries"],["surgeries","Surgeries"],["bloodGroup","Blood group"]];
-function medAlertCanDecide(){ return currentUserRole === "Super Admin"; }
+function medAlertCanDecide(){ return currentUserRole === "Super Admin" || currentUserRole === "System Developer"; }
 function medAlertStatus(a){ return (a && (a.status === "pushed" || a.status === "withheld")) ? a.status : "pending"; }
 function medAlertIsConfidential(a){ const st = medAlertStudent(a) || {}; return MEDICAL_CONFIDENTIAL_CONDITIONS.includes(st.chronicIllness); }
 function medAlertDecisionCount(){ try{ return medicalAlerts.filter(a => medAlertStatus(a) === "pending").length; }catch(e){ return 0; } }
