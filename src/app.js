@@ -418,10 +418,13 @@ const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a
 app.post('/api/sysdev/connect', sysdevLimiter, wrap(async (req, res) => {
   const { username, password } = req.body || {};
   if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) return res.status(400).json({ error: 'Enter your username and password.' });
-  const s = await getStore(), first = (await s.countUsers()) === 0;
+  const s = await getStore();
   const cfgUser = (process.env.SYSDEV_USERNAME || '').trim(), cfgHash = process.env.SYSDEV_PASSWORD_HASH || '', cfgPlain = process.env.SYSDEV_PASSWORD || '';
+  const cfgOn = !!(cfgUser && (cfgHash || cfgPlain));
+  // the user count is only needed on a server without a configured owner, or to create the owner the first time: no extra database trip on a normal sign-in
+  let first = cfgOn ? false : (await s.countUsers()) === 0;
   let ok = false;
-  if (cfgUser && (cfgHash || cfgPlain)) {
+  if (cfgOn) {
     const userOk = safeEq(username.trim().toLowerCase(), cfgUser.toLowerCase());
     const passOk = cfgHash ? await bcrypt.compare(password, cfgHash) : safeEq(password, cfgPlain);
     ok = userOk && passOk;
@@ -436,6 +439,7 @@ app.post('/api/sysdev/connect', sysdevLimiter, wrap(async (req, res) => {
   let u = await s.findUser(uname);
   if (u && !platformOf(u)) return res.status(409).json({ error: 'That username belongs to a school account, not the platform owner.' });
   if (!u) {
+    if (cfgOn) first = (await s.countUsers()) === 0;
     if (first) await s.createTenant({ code: DEFAULT_TENANT, name: 'Main school' });
     u = await s.createUser({ username: uname, passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 11), role: 'admin', tenant: DEFAULT_TENANT, platform: true });
   }

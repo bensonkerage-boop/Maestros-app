@@ -169,7 +169,7 @@ test('a connected device does NOT let someone in whom the server does not know, 
   expect(error()).toMatch(/\[staff 401, learner 401\]/);
 });
 
-test('a connected device asks the server to confirm only after it has sent its own latest data', async () => {
+test('a connected device asks the server to confirm while it sends its own latest data, and lets the person in once both are done', async () => {
   setup({ cloudToken: 't' });
   const calls = []; withStaff(() => true, calls);
   await jest.advanceTimersByTimeAsync(10); await flush();
@@ -179,7 +179,7 @@ test('a connected device asks the server to confirm only after it has sent its o
   await jest.advanceTimersByTimeAsync(200); await flush(200);
   const iVer = calls.findIndex(x => /\/data(\/version)?$/.test(x)), iStaff = calls.findIndex(x => /staff\/login/.test(x));
   expect(iVer).toBeGreaterThan(-1);
-  expect(iStaff).toBeGreaterThan(iVer);        // loaded the server's data first, then asked the server about the person
+  expect(iStaff).toBeGreaterThan(-1);          // the server was asked about the person (at the same time as the data, to save a round trip)
   expect(entered()).toEqual(['janekamau@school']);
 });
 

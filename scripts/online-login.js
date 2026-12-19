@@ -13,6 +13,9 @@
 (function(){
   var OFFLINE_LIMIT_MIN = 30, CHECK_MS = 15000, PING_TIMEOUT = 10000, STAMP_KEY = 'masmsOnlineAt', TOKEN_KEY = 'masmsCloudToken';
   var API = (window.MASMS_API_BASE || '') + '/api';
+  // How much longer than on a fast 4G line to wait: 1 on a good network, up to 4 on 2G / a weak signal (see cloud-sync.js).
+  function nf(){ try{ return (window.MASMS_NETF && window.MASMS_NETF.factor()) || 1; }catch(e){ return 1; } }
+  function slowNet(){ try{ if(window.MASMS_NETF) window.MASMS_NETF.slow(); }catch(e){} }
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
   function active(){ return !!window.MASMS_CLOUD; }
@@ -35,17 +38,40 @@
       return new Promise(function(res){ setTimeout(res,800); }).then(pingOnce).then(function(s2){ return s2==='slow'?'offline':s2; });
     });
   }
+  // Why the last server check failed: 'net' (no connection), 'timeout' (no answer in time), 'http' (the server answered with an error),
+  // 'notmasms' (an answer that is not the MASMS server's). The sign-in page uses it to say what is really wrong instead of always
+  // claiming there is no internet when the phone is online and the server is the one with the problem.
+  var why = { kind: '', status: 0 };
+  function offlineMsg(){
+    if(why.kind === 'http' && why.status >= 500) return 'Your internet is working, but the MASMS server has a problem (server error ' + why.status + ', code: http' + why.status + '). Wait a minute and try again. If it keeps happening, the System Developer must check the server settings on the host (MONGODB_URI, JWT_SECRET, SYSDEV_USERNAME and SYSDEV_PASSWORD).';
+    if(why.kind === 'http') return 'Your internet is working, but the MASMS server address did not answer correctly (code: http' + why.status + '). Check that the app points to the right MASMS site.';
+    if(why.kind === 'notmasms') return 'No internet connection to the MASMS server: the address answered with something that is not MASMS. If you use public Wi-Fi, open its sign-in page first; otherwise check that the app points to the right MASMS site.';
+    if(why.kind === 'timeout') return nf() > 1.5 ? 'The network is weak and the MASMS server could not be reached in time. Move to a better signal and tap Log In again. (code: timeout)' : 'Your internet is working, but the MASMS server did not answer in time. It may be starting up: wait a few seconds and tap Log In again.';
+    return 'No internet connection to the MASMS server. Check that mobile data or Wi-Fi is on. If other websites open but MASMS does not, your network provider (for example Airtel) may be blocking or slowing this address: try another network, or ask the school to use its own domain name for MASMS. (code: ' + (why.kind || 'net') + ')';
+  }
+  // fetch that gives up after `ms` (a server that never answers must not leave the sign-in button dead)
+  function fetchT(url, opts, ms){
+    // one attempt, scaled to the network; a sign-in request is safe to send again, so a dropped or timed-out attempt is retried once
+    function once(){
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null, timer = null;
+      var o = {}; for(var k in opts) o[k] = opts[k]; if(ctl) o.signal = ctl.signal;
+      var kill = new Promise(function(_, rej){ timer = setTimeout(function(){ why = { kind: 'timeout', status: 0 }; slowNet(); if(ctl) ctl.abort(); rej(new Error('timeout')); }, (ms || 15000) * nf()); });
+      var req = fetch(url, o).then(function(r){ return r; }, function(e){ if(why.kind !== 'timeout') why = { kind: 'net', status: 0 }; throw e; });
+      return Promise.race([req, kill]).then(function(r){ clearTimeout(timer); return r; }, function(e){ clearTimeout(timer); throw e; });
+    }
+    return once().then(null, function(){ return new Promise(function(r){ setTimeout(r, 600); }).then(once); });
+  }
   function pingOnce(){
     if(unlinked()) return Promise.resolve('offline');
     // navigator.onLine is NOT trusted: Firefox and Edge report false on VPNs, some Wi-Fi/proxy set-ups and Windows "limited
     // connectivity" even when the server is reachable, which used to block every sign-in. The real request below decides.
     var token = lsGet(TOKEN_KEY), ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = setTimeout(function(){ if(ctl) ctl.abort(); }, PING_TIMEOUT);
+    var timer = setTimeout(function(){ why = { kind: 'timeout', status: 0 }; if(ctl) ctl.abort(); }, PING_TIMEOUT * nf());
     var opts = { cache: 'no-store', headers: token ? { Authorization: 'Bearer ' + token } : {} };
     if(ctl) opts.signal = ctl.signal;
     return fetch(API + (token ? '/auth/me' : '/auth/status'), opts).then(function(r){
       if(r.status === 401 || r.status === 403){ clearTimeout(timer); return 'rejected'; }
-      if(!r.ok){ clearTimeout(timer); return (r.status===502||r.status===503||r.status===504)?'slow':'offline'; }
+      if(!r.ok){ clearTimeout(timer); why = { kind: 'http', status: r.status }; return (r.status===502||r.status===503||r.status===504)?'slow':'offline'; }
       return r.json().then(function(j){
         clearTimeout(timer);
         var real = j && typeof j === 'object' && (token ? typeof j.username === 'string' : typeof j.needsSetup === 'boolean');
@@ -53,9 +79,10 @@
           lsSet(TOKEN_KEY, j.token);
           try{ if(window.MASMS_CLOUD && MASMS_CLOUD.setToken) MASMS_CLOUD.setToken(j.token); }catch(e){}
         }
+        if(!real) why = { kind: 'notmasms', status: r.status };
         return real ? 'ok' : 'offline';
-      }, function(){ clearTimeout(timer); return 'offline'; });
-    }).catch(function(){ clearTimeout(timer); return 'slow'; });
+      }, function(){ clearTimeout(timer); why = { kind: 'notmasms', status: r.status }; return 'offline'; });
+    }).catch(function(){ clearTimeout(timer); if(why.kind !== 'timeout') why = { kind: 'net', status: 0 }; return 'slow'; });
   }
   function stamp(){ lsSet(STAMP_KEY, String(Date.now())); }
 
@@ -72,7 +99,7 @@
     var u = document.getElementById('login_username'), p = document.getElementById('login_password');
     var user = u && u.value.trim(), pass = p && p.value.trim();
     if(!user || !pass) return Promise.resolve(false);
-    return fetch(API + '/portal/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) })
+    return fetchT(API + '/portal/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) }, 15000)
       .then(function(r){
         lastLearnerStatus = r.status;
         if(r.status !== 200 && r.status !== 409) return false;
@@ -81,27 +108,37 @@
   }
 
   // Ask the server whether the typed details are a staff account in some school. 200 gives this device that school's token.
+  // The body of a sign-in answer as an object. A server error (5xx) or a page that is not the server's JSON is reported as such instead of
+  // being read as "wrong password" (it ends in offlineMsg()).
+  function bodyOf(r){
+    return r.json().then(function(j){
+      if(r.status >= 500 && r.status !== 501){ why = { kind: 'http', status: r.status }; throw new Error('http'); }
+      return (j && typeof j === 'object') ? j : {};
+    }, function(){
+      if(r.status === 400 || r.status === 401 || r.status === 403 || r.status === 409 || r.status === 429) return {};   // a normal refusal that came without a JSON body
+      why = r.status === 200 ? { kind: 'notmasms', status: r.status } : { kind: 'http', status: r.status };
+      throw new Error('body');
+    });
+  }
   function staffConnect(){
     var u = document.getElementById('login_username'), p = document.getElementById('login_password');
     var user = u && u.value.trim(), pass = p && p.value.trim();
     if(!user || !pass) return Promise.resolve({ status: 400 });
-    return fetch(API + '/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) })
+    return fetchT(API + '/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) }, 15000)
       .then(function(r){
-        return r.json().then(function(j){
-          j = (j && typeof j === 'object') ? j : {};
+        return bodyOf(r).then(function(j){
           return { status: r.status, token: (r.status === 200 && typeof j.token === 'string') ? j.token : null, error: typeof j.error === 'string' ? j.error : '', tenant: (j.user && typeof j.user.tenant === 'string') ? j.user.tenant : '' };
-        }, function(){ return { status: r.status }; });
+        });
       });
   }
 
   // System Developer: the server checks the typed details and connects this device to the platform account by itself (POST /api/sysdev/connect).
   function sysdevConnect(user, pass){
-    return fetch(API + '/sysdev/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) })
+    return fetchT(API + '/sysdev/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) }, 15000)
       .then(function(r){
-        return r.json().then(function(j){
-          j = (j && typeof j === 'object') ? j : {};
+        return bodyOf(r).then(function(j){
           return { status: r.status, token: (r.status === 200 && typeof j.token === 'string') ? j.token : null, error: typeof j.error === 'string' ? j.error : '' };
-        }, function(){ return { status: r.status }; });
+        });
       });
   }
 
@@ -118,14 +155,14 @@
     var c = window.MASMS_CLOUD;
     if(r.token){
       // same school as this device is already connected to: just keep the renewed token (no restart of the sync)
-      if(signedIn && c.tenant && r.tenant && c.tenant() === r.tenant){ if(c.setToken) c.setToken(r.token); checking = false; stamp(); go(); return; }
+      if(signedIn && c.tenant && r.tenant && c.tenant() === r.tenant){ if(c.setToken) c.setToken(r.token); endCheck(); stamp(); go(); return; }
       if(c.connect){
         var tu = document.getElementById('login_username').value, tp = document.getElementById('login_password').value;
         return c.connect(r.token).then(function(){
           var u1 = document.getElementById('login_username'), p1 = document.getElementById('login_password');
           if(u1) u1.value = tu; if(p1) p1.value = tp;
-          checking = false; stamp(); go();
-        });
+          endCheck(); stamp(); go();
+        }, function(){ fail('Connected to the MASMS server, but loading the school data failed. Tap Log In to try again.'); });
       }
     }
     if(r.status === 400) return fail('Enter your username and password. (A fingerprint works once this device has signed in with a password.)');
@@ -133,10 +170,10 @@
     // A sales agent (kept in the System Developer's roster, not in a school): the server checks the details and sends the agent's own data.
     var agentP = (window.MASMS_AGENT && MASMS_AGENT.login && r.status !== 429) ? (function(){ var u2 = document.getElementById('login_username'), p2 = document.getElementById('login_password'); return MASMS_AGENT.login(u2 ? u2.value.trim() : '', p2 ? p2.value.trim() : ''); })() : Promise.resolve({ ok: false });
     return agentP.then(function(ag){
-      if(ag && ag.ok){ checking = false; stamp(); go(); return; }
+      if(ag && ag.ok){ endCheck(); stamp(); go(); return; }
       if(ag && ag.status === 409 && ag.error) return fail(ag.error);
       return learnerAccepted().then(function(ok){
-        if(ok){ checking = false; go(); return; }
+        if(ok){ endCheck(); go(); return; }
         if(r.status === 429 || lastLearnerStatus === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
         var code = ' [staff ' + (r.status || '?') + ', learner ' + lastLearnerStatus + ']';
         // Sales agents are kept only in the System Developer's platform data, which a school phone does not hold, so the server cannot
@@ -150,19 +187,48 @@
   }
 
   // Run `go` only when the server can be reached and the cloud sign-in is valid; otherwise explain and stay on the login page.
-  var checking = false;
-  function gate(go){
-    if(!active()) return go();
+  var checking = false, gen = 0, busyT = [], dog = null, btnHtml = null;
+  // The Log In button shows that something is happening (it used to look dead for up to 30 s while a slow server answered) and says
+  // so when the server is slow. endCheck() puts it back; it runs whenever a sign-in attempt finishes, passes or fails.
+  function loginBtn(){ try{ return document.querySelector('button.nl-submit'); }catch(e){ return null; } }
+  function btnText(t){ var b = loginBtn(); if(!b) return; if(btnHtml === null) btnHtml = b.innerHTML; b.disabled = true; b.textContent = t; }
+  function beginCheck(){
+    checking = true; gen++;
+    btnText('Signing in…');
+    busyT.push(setTimeout(function(){ if(checking) btnText(nf() > 1.5 ? 'Weak network, please wait…' : 'Contacting the server…'); }, 3000));
+    busyT.push(setTimeout(function(){ if(checking) btnText(nf() > 1.5 ? 'Weak network, still trying…' : 'Server is slow, still trying…'); }, 12000));
+    var mine = gen;
+    dog = setTimeout(function(){ if(checking && mine === gen){ gen++; endCheck(); say('The network is too weak or slow to finish signing in. Move to a place with a better signal (or switch Wi-Fi / mobile data) and tap Log In again.'); } }, 70000 * Math.max(nf(), 1.5));
+  }
+  function endCheck(){
+    checking = false; busyT.forEach(clearTimeout); busyT = []; clearTimeout(dog); dog = null;
+    var b = loginBtn(); if(b){ b.disabled = false; if(btnHtml !== null) b.innerHTML = btnHtml; } btnHtml = null;
+  }
+  function gate(go0){
+    if(!active()) return go0();
     if(checking) return;
-    checking = true;
-    ping().then(function(st){
-      if(st === 'offline'){ checking = false; say(unlinked() ? 'This app is not linked to the MASMS server yet. Open the MASMS website on this phone and tap "Open it and connect to this school server", or install the latest app.' : 'No internet connection. Connect to the internet to sign in.'); return; }
+    beginCheck();
+    var myGen = gen;
+    // an attempt the watchdog gave up on must not open the sign-in later
+    var go = function(){ if(myGen !== gen) return; go0.apply(this, arguments); };
+    // A device that is not connected to a school yet already knows what comes next (connect it), so the separate "is the server up?"
+    // round trip is skipped: the connect request itself fails with the right message if the server cannot be reached.
+    var cc = window.MASMS_CLOUD, firstTime = !unlinked() && !!cc && !!cc.signedIn && !cc.signedIn();
+    // A connected device asks the server to confirm the typed details AT THE SAME TIME as the reachability check and the sync.
+    var spec = null;
+    if(!firstTime && !unlinked() && cc && cc.signedIn && cc.signedIn() && !typedSysDev() && !(cc.isPlatform && cc.isPlatform())){
+      var su = document.getElementById('login_username'), sp = document.getElementById('login_password');
+      if(su && sp && su.value.trim() && sp.value.trim()){ spec = staffConnect(); spec.catch(function(){}); }
+    }
+    (firstTime ? Promise.resolve('rejected') : ping()).then(function(st){
+      if(myGen !== gen) return;
+      if(st === 'offline'){ endCheck(); say(unlinked() ? 'This app is not linked to the MASMS server yet. Open the MASMS website on this phone and tap "Open it and connect to this school server", or install the latest app.' : offlineMsg()); return; }
       var c = window.MASMS_CLOUD;
       if(st === 'rejected' || !c.signedIn()){
         // This device is not connected to a school yet. Nobody is asked to sign in to the cloud: the server finds the school that
         // holds the typed staff details and connects the device to it by itself, then the normal sign-in carries on. (The System
         // Developer, whose details are not in any school, makes the one-time platform connection instead.)
-        var fail = function(msg){ checking = false; say(msg); };
+        var fail = function(msg){ endCheck(); say(msg); };
         if(typedSysDev() && c.connect){
           var u0 = document.getElementById('login_username'), p0 = document.getElementById('login_password'), tu0 = u0.value, tp0 = p0.value;
           // The System Developer's device links itself: the server checks the typed details (no cloud username/password is asked for).
@@ -171,33 +237,38 @@
               return c.connect(r.token).then(function(){
                 var u1 = document.getElementById('login_username'), p1 = document.getElementById('login_password');
                 if(u1) u1.value = tu0; if(p1) p1.value = tp0;
-                checking = false; stamp(); go();
-              });
+                endCheck(); stamp(); go();
+              }, function(){ fail('Connected to the MASMS server, but loading the school data failed. Tap Log In to try again.'); });
             }
             if(r.status === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
             if(r.status === 501) return fail(r.error || 'This server is not set up to connect the System Developer automatically.');
             return fail(r.error || 'Could not connect this device to the MASMS server. Check the connection and try again.');
-          }, function(){ fail('No internet connection. Connect to the internet to sign in.'); });
+          }, function(e){ fail(offlineMsg()); });
         }
-        staffConnect().then(function(r){ return staffAnswer(r, fail, go, false); }, function(){ fail('No internet connection. Connect to the internet to sign in.'); });
+        staffConnect().then(function(r){ return staffAnswer(r, fail, go, false); }, function(e){ fail(offlineMsg()); });
         return;
       }
       // Server-first. This device already holds a school's cloud sign-in. First send this device's latest changes and load the server's
       // newest data (max ~8s), then have the SERVER confirm the typed details, exactly as on a device that has never signed in. A person
       // known only to this device's own copy of the data is no longer let in. The platform owner's device and the System Developer's own
       // sign-in are not school accounts, so they carry on as before.
-      var done = false, proceed = function(){ if(done) return; done = true; checking = false; stamp(); go(); };
+      var done = false, proceed = function(){ if(done) return; done = true; endCheck(); stamp(); go(); };
       var skipVerify = false; try{
         var tu0 = document.getElementById('login_username'), tp0 = document.getElementById('login_password');
         var typedNothing = !(tu0 && tu0.value.trim() && tp0 && tp0.value.trim());   // fingerprint sign-in: no password was typed, so there is nothing for the server to check
         skipVerify = typedSysDev() || typedNothing || !!(c.isPlatform && c.isPlatform());
       }catch(e){}
-      var fail2 = function(msg){ checking = false; say(msg); };
+      var fail2 = function(msg){ endCheck(); say(msg); };
       var synced = Promise.resolve().then(function(){ return c.syncNow(); }).then(function(){}, function(){});
-      var limit = new Promise(function(res){ setTimeout(res, 8000); });
-      if(skipVerify){ Promise.race([synced, limit]).then(proceed); return; }
-      Promise.race([synced, limit]).then(function(){ return staffConnect(); }).then(function(r){ return staffAnswer(r, fail2, proceed, true); },
-        function(){ fail2('No internet connection. Connect to the internet to sign in.'); });
+      var limit = new Promise(function(res){ setTimeout(res, 3000 * nf()); });
+      var syncDone = Promise.race([synced, limit]);
+      if(skipVerify){ syncDone.then(proceed); return; }
+      // The server's answer (already on its way) is used when it accepts the details. Only when it refuses, the sync is awaited and the
+      // server asked again, so a person added a moment ago on this device and not yet uploaded is still found.
+      var first = spec || staffConnect();
+      first.then(function(r){ return r && r.token ? r : syncDone.then(function(){ return staffConnect(); }); })
+        .then(function(r){ var ok = r && r.token; return (ok ? syncDone : Promise.resolve()).then(function(){ return staffAnswer(r, fail2, proceed, true); }); },
+          function(e){ fail2(offlineMsg()); });
     });
   }
 

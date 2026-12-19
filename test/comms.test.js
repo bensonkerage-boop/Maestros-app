@@ -4,7 +4,7 @@ jest.mock('nodemailer', () => ({ createTransport: () => ({ sendMail: async m => 
 const app = require('../src/app');
 const { normalizePhone, smsUnits } = require('../src/comms');
 const realFetch = global.fetch;
-let srv, ext = [], token;
+let srv, ext = [], token, stkN = 0, queryAnswer = { ResponseCode: '0', ResultCode: '1037', ResultDesc: 'Timeout' };
 beforeAll(async () => {
   await new Promise(r => { srv = app.listen(0, r); });
   global.fetch = (url, o) => {
@@ -13,7 +13,9 @@ beforeAll(async () => {
     const json = b => Promise.resolve({ ok: true, status: 200, json: async () => b });
     if (/africastalking/.test(url)) return json({ SMSMessageData: { Recipients: String(o.body.get('to')).split(',').map(n => ({ number: n, statusCode: 100, status: 'Success', cost: 'KES 0.8', messageId: 'm' + n })) } });
     if (/oauth/.test(url)) return json({ access_token: 'tok' });
-    if (/stkpush/.test(url)) return json({ ResponseCode: '0', CheckoutRequestID: 'ws_CO_1', CustomerMessage: 'ok' });
+    if (/stkpushquery/.test(url)) return json(queryAnswer);
+    if (/stkpush/.test(url)) return json({ ResponseCode: '0', CheckoutRequestID: 'ws_CO_' + (++stkN), CustomerMessage: 'ok' });
+    if (/registerurl/.test(url)) return json({ ResponseCode: '0', ResponseDescription: 'Success' });
     return Promise.reject(new Error('unexpected ' + url));
   };
   const r = await call('POST', '/api/auth/register', { username: 'admin', password: 'password123' });
@@ -83,6 +85,7 @@ test('M-Pesa: STK push, callback marks paid once, secret enforced', async () => 
   expect((await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 0 })).s).toBe(400);
   const r = await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 1500, reference: 'ADM123', purpose: 'fee', meta: { adm: '123' } });
   expect(r.s).toBe(202); expect(r.j.checkoutId).toBe('ws_CO_1');
+  expect(ext.filter(e => /oauth/.test(e.url)).length).toBe(1);
   const stk = JSON.parse(ext.find(e => /stkpush/.test(e.url)).o.body);
   expect(stk).toMatchObject({ Amount: 1500, PartyA: '254712345678', CallBackURL: 'https://x.test/api/mpesa/callback/sec' });
   expect((await call('GET', '/api/mpesa/status/ws_CO_1')).j.status).toBe('pending');
@@ -96,4 +99,55 @@ test('M-Pesa: STK push, callback marks paid once, secret enforced', async () => 
   expect((await call('GET', '/api/mpesa/status/ws_CO_1')).j.status).toBe('paid');
   const rec = (await call('GET', '/api/mpesa/recent')).j.payments;
   expect(rec).toHaveLength(1); expect(rec[0]).toMatchObject({ receipt: 'QWE123', amount: 1500, meta: { adm: '123' } });
+});
+
+test('M-Pesa: token is cached between prompts', async () => {
+  const before = ext.filter(e => /oauth/.test(e.url)).length;
+  await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 10, reference: 'SMS10', purpose: 'sms' });
+  expect(ext.filter(e => /oauth/.test(e.url)).length).toBe(before);
+});
+
+test('M-Pesa: a prompt with no callback is settled by asking Safaricom (STK Query)', async () => {
+  const r = await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 700, reference: 'ADM9', purpose: 'fee' });
+  const id = r.j.checkoutId;
+  expect((await call('GET', '/api/mpesa/status/' + id)).j.status).toBe('pending');            // too soon to query
+  expect(ext.some(e => /stkpushquery/.test(e.url))).toBe(false);
+  const realNow = Date.now; Date.now = () => realNow() + 30000;
+  try {
+    const st = (await call('GET', '/api/mpesa/status/' + id)).j;
+    expect(st.status).toBe('failed'); expect(st.reason).toBe('Timeout');
+    expect(JSON.parse(ext.filter(e => /stkpushquery/.test(e.url)).pop().o.body)).toMatchObject({ CheckoutRequestID: id, BusinessShortCode: '174379' });
+    // a payment Safaricom says succeeded but whose callback is missing stays pending (a query carries no M-Pesa code)
+    const r2 = await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 5, purpose: 'fee' });
+    queryAnswer = { ResponseCode: '0', ResultCode: '0', ResultDesc: 'ok' };
+    Date.now = () => realNow() + 60000;
+    const s2 = (await call('GET', '/api/mpesa/status/' + r2.j.checkoutId)).j;
+    expect(s2.status).toBe('pending'); expect(s2.reason).toMatch(/Safaricom confirms/);
+  } finally { Date.now = realNow; queryAnswer = { ResponseCode: '0', ResultCode: '1037', ResultDesc: 'Timeout' }; }
+});
+
+test('M-Pesa C2B: register, validate, confirm once, listed for receipting, twin of a prompt dropped', async () => {
+  expect((await call('POST', '/api/mpesa/c2b/register', {}, null)).s).toBe(401);
+  const rg = await call('POST', '/api/mpesa/c2b/register', {});
+  expect(rg.s).toBe(200); expect(rg.j.registered).toBe(true);
+  const reg = JSON.parse(ext.filter(e => /registerurl/.test(e.url)).pop().o.body);
+  expect(reg).toMatchObject({ ShortCode: '174379', ResponseType: 'Completed', ConfirmationURL: 'https://x.test/api/pay/c2b/confirm/sec', ValidationURL: 'https://x.test/api/pay/c2b/validate/sec' });
+  expect(reg.ConfirmationURL + reg.ValidationURL).not.toMatch(/mpesa|safaricom/i);          // Daraja refuses URLs containing these words
+  expect((await call('POST', '/api/pay/c2b/validate/sec', {}, null)).j.ResultCode).toBe(0);
+  expect((await call('POST', '/api/pay/c2b/validate/nope', {}, null)).j.ResultCode).not.toBe(0);
+  const pay = { TransactionType: 'Pay Bill', TransID: 'SLK1A2B3C4', TransTime: '20261218093000', TransAmount: '2500.00', BillRefNumber: '1045', MSISDN: '254712345678', FirstName: 'Jane', LastName: 'Wanjiku' };
+  await call('POST', '/api/pay/c2b/confirm/nope', pay, null);
+  expect((await call('GET', '/api/mpesa/recent')).j.payments.some(p => p.receipt === 'SLK1A2B3C4')).toBe(false);
+  expect((await call('POST', '/api/pay/c2b/confirm/sec', pay, null)).j.ResultCode).toBe(0);
+  await call('POST', '/api/pay/c2b/confirm/sec', pay, null);                                  // redelivery
+  await call('POST', '/api/pay/c2b/confirm/sec', { ...pay, TransID: 'bad id', TransAmount: '0' }, null);
+  let list = (await call('GET', '/api/mpesa/recent')).j.payments.filter(p => p.receipt === 'SLK1A2B3C4');
+  expect(list).toHaveLength(1);
+  expect(list[0]).toMatchObject({ amount: 2500, purpose: 'fee', reference: '1045', meta: { adm: '1045', payer: 'Jane Wanjiku' }, paidAt: '2026-12-18T06:30:00.000Z' });
+  // the same code reported by an STK prompt raised here: only the prompt's record is kept
+  const r = await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 800, reference: '1046', purpose: 'fee', meta: { adm: '1046' } });
+  await call('POST', '/api/mpesa/callback/sec', { Body: { stkCallback: { CheckoutRequestID: r.j.checkoutId, ResultCode: 0, CallbackMetadata: { Item: [{ Name: 'Amount', Value: 800 }, { Name: 'MpesaReceiptNumber', Value: 'TWIN123456' }, { Name: 'PhoneNumber', Value: 254712345678 }] } } } }, null);
+  await call('POST', '/api/pay/c2b/confirm/sec', { ...pay, TransID: 'TWIN123456', TransAmount: '800', BillRefNumber: '1046' }, null);
+  list = (await call('GET', '/api/mpesa/recent')).j.payments.filter(p => p.receipt === 'TWIN123456');
+  expect(list).toHaveLength(1); expect(list[0].meta).toMatchObject({ adm: '1046' });
 });

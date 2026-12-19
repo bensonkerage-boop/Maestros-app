@@ -263,9 +263,28 @@
   // If the server cannot be reached (no signal, too slow, error) the cache is used so work can continue, and start-up is retried every 15s
   // until the server answers; changes made meanwhile are then combined with the server's data (or the person chooses), never lost.
   var offlineApplied=false, retryTimer=null, startP=null, REQ_LIMIT=15000;
+  // Weak networks (2G / 3G / a poor 4G signal) are slow, not down: every waiting time is stretched by this factor instead of giving up
+  // after a time that suits a fast 4G line. It comes from the phone's own connection report when the browser gives one, and grows
+  // by itself (up to x4) whenever a request has just run out of time, so the next try waits longer.
+  var learnedNet=1;
+  function netFactor(){
+    var f=1;
+    try{
+      var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+      if(c){
+        var t=c.effectiveType;
+        if(t==='slow-2g') f=4; else if(t==='2g') f=3.5; else if(t==='3g') f=2.2;
+        else if((c.downlink&&c.downlink<1.2)||(c.rtt&&c.rtt>700)) f=2.2;
+        if(c.saveData) f=Math.max(f,2);
+      }
+    }catch(e){}
+    return Math.min(4,Math.max(f,learnedNet));
+  }
+  window.MASMS_NETF={ factor:netFactor, slow:function(){ learnedNet=Math.min(4,learnedNet*1.6); } };
   function withLimit(p,ms){
+    ms=ms*netFactor();
     return new Promise(function(res,rej){
-      var t=setTimeout(function(){ var e=new Error('The server did not answer in time'); e.offline=true; rej(e); },ms);
+      var t=setTimeout(function(){ learnedNet=Math.min(4,learnedNet*1.6); var e=new Error('The server did not answer in time'); e.offline=true; rej(e); },ms);
       p.then(function(v){ clearTimeout(t); res(v); },function(e){ clearTimeout(t); rej(e); });
     });
   }
@@ -281,7 +300,7 @@
     if(!token){ localSettle(); setState('off'); return Promise.resolve(); }
     if(retryTimer){ clearTimeout(retryTimer); retryTimer=null; }
     setState('sync');
-    return localReady().then(function(){ if(lastPub===null) lastPub=pubSet(); }).then(checkSchool).then(function(){ try{ pullTerms(); }catch(e){} return withLimit(api('GET','/data'),REQ_LIMIT); }).then(function(r){
+    return localReady().then(function(){ if(lastPub===null) lastPub=pubSet(); }).then(function(){ try{ pullTerms(); }catch(e){} return Promise.all([checkSchool(),withLimit(api('GET','/data'),REQ_LIMIT)]); }).then(function(both){ var r=both[1];
       version=r.version||0; setNetDown(false);
       var L=LS();
       // changes this device holds that the server never received: from the saved copy, or made while the server could not be reached

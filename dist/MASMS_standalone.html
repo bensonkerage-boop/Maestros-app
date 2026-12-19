@@ -54359,6 +54359,14 @@ async function loadReconServerPayments(){
   catch(e){ reconServerPaid = []; reconServerError = commsSignedIn() ? e.message : "Your school's server could not be reached, so M-Pesa prompts raised from this app are not shown. Check your internet connection, then log out and log in again."; }
   render();
 }
+function reconPayerLabel(t){
+  const m = t.meta || {};
+  if(m.student) return m.student;
+  // Paybill/Till payments (no prompt) only carry the account number the parent typed: show the learner it points to.
+  const stu = students.find(x => String(x.admissionNumber).trim() === String(m.adm || t.reference || '').trim());
+  if(stu) return fullName(stu) + (t.by === 'paybill' ? ' (paid to Paybill)' : '');
+  return (t.reference ? 'Account ' + t.reference : t.phone || '') + (m.payer ? ' · ' + m.payer : '');
+}
 function reconCodeSet(){ return new Set(activePayments().map(p => String(p.transactionCode || '').trim().toUpperCase()).filter(Boolean)); }
 function receiptFromMpesaTx(i){
   const tx = (reconServerPaid || [])[i]; if(!tx) return;
@@ -54464,7 +54472,7 @@ function renderFinanceReconcileTab(){
         <button class="btn-ghost" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick="loadReconServerPayments()"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
       ${reconServerError ? `<div style="padding:10px 18px;color:var(--rose);font-size:12.5px;">${esc(reconServerError)}</div>` : ''}
       <div class="streams-scroll"><table>${th(['M-Pesa code','Learner','Term','Amount','Paid on',''])}<tbody>
-        ${pending.map(({t,i}) => `<tr><td style="font-family:var(--font-mono);">${esc(t.receipt)}</td><td>${esc((t.meta && t.meta.student) || t.reference || t.phone)}</td><td>${esc((t.meta && t.meta.term) || '')}</td><td style="font-weight:700;color:var(--green);">${formatKsh(t.amount)}</td><td style="color:var(--muted);">${esc((t.paidAt || '').slice(0,10))}</td><td><button class="link-btn" onclick="receiptFromMpesaTx(${i})">Issue receipt</button></td></tr>`).join('')
+        ${pending.map(({t,i}) => `<tr><td style="font-family:var(--font-mono);">${esc(t.receipt)}</td><td>${esc(reconPayerLabel(t))}</td><td>${esc((t.meta && t.meta.term) || '')}</td><td style="font-weight:700;color:var(--green);">${formatKsh(t.amount)}</td><td style="color:var(--muted);">${esc((t.paidAt || '').slice(0,10))}</td><td><button class="link-btn" onclick="receiptFromMpesaTx(${i})">Issue receipt</button></td></tr>`).join('')
           || `<tr><td colspan="6" class="empty">${commsSignedIn() ? 'Every confirmed M-Pesa payment has been receipted.' : 'Your school\'s server could not be reached, so M-Pesa prompts raised from this app are not shown. Check your internet connection, then log out and log in again.'}</td></tr>`}
       </tbody></table></div>
     </div>`;
