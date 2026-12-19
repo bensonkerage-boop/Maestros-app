@@ -278,7 +278,7 @@
         if(c.saveData) f=Math.max(f,2);
       }
     }catch(e){}
-    return Math.min(4,Math.max(f,learnedNet));
+    return Math.min(4,Math.max(f,Math.min(learnedNet,2)));
   }
   window.MASMS_NETF={ factor:netFactor, slow:function(){ learnedNet=Math.min(4,learnedNet*1.6); } };
   function withLimit(p,ms){

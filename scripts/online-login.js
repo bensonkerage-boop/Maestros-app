@@ -46,7 +46,7 @@
     if(why.kind === 'http' && why.status >= 500) return 'Your internet is working, but the MASMS server has a problem (server error ' + why.status + ', code: http' + why.status + '). Wait a minute and try again. If it keeps happening, the System Developer must check the server settings on the host (MONGODB_URI, JWT_SECRET, SYSDEV_USERNAME and SYSDEV_PASSWORD).';
     if(why.kind === 'http') return 'Your internet is working, but the MASMS server address did not answer correctly (code: http' + why.status + '). Check that the app points to the right MASMS site.';
     if(why.kind === 'notmasms') return 'No internet connection to the MASMS server: the address answered with something that is not MASMS. If you use public Wi-Fi, open its sign-in page first; otherwise check that the app points to the right MASMS site.';
-    if(why.kind === 'timeout') return nf() > 1.5 ? 'The network is weak and the MASMS server could not be reached in time. Move to a better signal and tap Log In again. (code: timeout)' : 'Your internet is working, but the MASMS server did not answer in time. It may be starting up: wait a few seconds and tap Log In again.';
+    if(why.kind === 'timeout') return 'The MASMS server did not answer in time. Other websites may open normally because only this address is not getting through on this network. Tap Log In again; if it keeps failing, switch between Wi-Fi and mobile data (or try another SIM). (code: timeout)';
     return 'No internet connection to the MASMS server. Check that mobile data or Wi-Fi is on. If other websites open but MASMS does not, your network provider (for example Airtel) may be blocking or slowing this address: try another network, or ask the school to use its own domain name for MASMS. (code: ' + (why.kind || 'net') + ')';
   }
   // fetch that gives up after `ms` (a server that never answers must not leave the sign-in button dead)
@@ -60,6 +60,16 @@
       return Promise.race([req, kill]).then(function(r){ clearTimeout(timer); return r; }, function(e){ clearTimeout(timer); throw e; });
     }
     return once().then(null, function(){ return new Promise(function(r){ setTimeout(r, 600); }).then(once); });
+  }
+  // After a sign-in request ran out of time, one quick plain GET tells whether the server is reachable at all from this network.
+  function probe(){
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null, t = setTimeout(function(){ if(ctl) ctl.abort(); }, 6000);
+    return fetch(API + '/auth/status?p=' + Date.now(), ctl ? { signal: ctl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function(r){ clearTimeout(t); return 'GET ok ' + r.status; }, function(){ clearTimeout(t); return 'GET failed'; });
+  }
+  function failNet(f){
+    if(why.kind === 'timeout' || why.kind === 'net'){ var m = offlineMsg(); probe().then(function(x){ f(m.replace(/\)$/, ', ' + x + ')')); }); }
+    else f(offlineMsg());
   }
   function pingOnce(){
     if(unlinked()) return Promise.resolve('offline');
@@ -194,11 +204,12 @@
   function btnText(t){ var b = loginBtn(); if(!b) return; if(btnHtml === null) btnHtml = b.innerHTML; b.disabled = true; b.textContent = t; }
   function beginCheck(){
     checking = true; gen++;
+    try{ var oe = document.querySelector('.login-error-banner'); if(oe) oe.style.display = 'none'; }catch(e){}
     btnText('Signing in…');
-    busyT.push(setTimeout(function(){ if(checking) btnText(nf() > 1.5 ? 'Weak network, please wait…' : 'Contacting the server…'); }, 3000));
-    busyT.push(setTimeout(function(){ if(checking) btnText(nf() > 1.5 ? 'Weak network, still trying…' : 'Server is slow, still trying…'); }, 12000));
+    busyT.push(setTimeout(function(){ if(checking) btnText('Contacting the server…'); }, 3000));
+    busyT.push(setTimeout(function(){ if(checking) btnText('Still trying…'); }, 12000));
     var mine = gen;
-    dog = setTimeout(function(){ if(checking && mine === gen){ gen++; endCheck(); say('The network is too weak or slow to finish signing in. Move to a place with a better signal (or switch Wi-Fi / mobile data) and tap Log In again.'); } }, 70000 * Math.max(nf(), 1.5));
+    dog = setTimeout(function(){ if(checking && mine === gen){ gen++; endCheck(); say('Signing in is taking too long: the MASMS server is not answering on this network. Switch between Wi-Fi and mobile data and tap Log In again. (code: timeout)'); } }, 70000 * Math.max(nf(), 1.5));
   }
   function endCheck(){
     checking = false; busyT.forEach(clearTimeout); busyT = []; clearTimeout(dog); dog = null;
@@ -243,9 +254,9 @@
             if(r.status === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
             if(r.status === 501) return fail(r.error || 'This server is not set up to connect the System Developer automatically.');
             return fail(r.error || 'Could not connect this device to the MASMS server. Check the connection and try again.');
-          }, function(e){ fail(offlineMsg()); });
+          }, function(e){ failNet(fail); });
         }
-        staffConnect().then(function(r){ return staffAnswer(r, fail, go, false); }, function(e){ fail(offlineMsg()); });
+        staffConnect().then(function(r){ return staffAnswer(r, fail, go, false); }, function(e){ failNet(fail); });
         return;
       }
       // Server-first. This device already holds a school's cloud sign-in. First send this device's latest changes and load the server's
@@ -268,7 +279,7 @@
       var first = spec || staffConnect();
       first.then(function(r){ return r && r.token ? r : syncDone.then(function(){ return staffConnect(); }); })
         .then(function(r){ var ok = r && r.token; return (ok ? syncDone : Promise.resolve()).then(function(){ return staffAnswer(r, fail2, proceed, true); }); },
-          function(e){ fail2(offlineMsg()); });
+          function(e){ failNet(fail2); });
     });
   }
 

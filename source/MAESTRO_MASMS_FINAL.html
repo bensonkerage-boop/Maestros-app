@@ -6048,8 +6048,7 @@ function fpLoginButtonHtml(){
   var first = s ? userFirstName(s.name) : "";
   var label = s ? "Fingerprint Sign in" + (first ? " (" + first + ")" : "") : "Fingerprint Sign in";
   return `<div class="nl-or"><span>or quick access</span></div>
-          <button type="button" class="nl-fp${s ? " fp-ready" : ""}" onclick="fpIconClick()" title="${label}" aria-label="${label}"><i class="fa-solid fa-fingerprint"></i><span>${label}</span></button>
-          ${s ? '<div class="nl-fp-note"><a href="#" onclick="fpRemove();return false;">Not you? Remove fingerprint sign-in</a></div>' : ""}`;
+          <button type="button" class="nl-fp${s ? " fp-ready" : ""}" onclick="fpIconClick()" title="${label}" aria-label="${label}"><i class="fa-solid fa-fingerprint"></i><span>${label}</span></button>`;
 }
 // Tap on the fingerprint symbol: sign in if set up, otherwise explain how to set it up.
 function fpIconClick(){
