@@ -151,3 +151,69 @@ test('M-Pesa C2B: register, validate, confirm once, listed for receipting, twin 
   list = (await call('GET', '/api/mpesa/recent')).j.payments.filter(p => p.receipt === 'TWIN123456');
   expect(list).toHaveLength(1); expect(list[0].meta).toMatchObject({ adm: '1046' });
 });
+
+test('status names exactly which settings are missing or unusable (names only, never values)', async () => {
+  const keys = ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'PUBLIC_URL', 'MPESA_CALLBACK_SECRET'];
+  const saved = {}; keys.forEach(k => { saved[k] = process.env[k]; delete process.env[k]; });
+  try {
+    let st = (await call('GET', '/api/comms/status')).j;
+    expect(st.mpesa).toBe(false);
+    expect(st.missing.mpesa).toEqual(keys);
+    setEnv({ MPESA_CONSUMER_KEY: 'k', MPESA_CONSUMER_SECRET: 's', MPESA_SHORTCODE: '174379', MPESA_PASSKEY: 'pk', PUBLIC_URL: 'http://not-secure.example', MPESA_CALLBACK_SECRET: 'has/slash' });
+    st = (await call('GET', '/api/comms/status')).j;
+    expect(st.mpesa).toBe(false);
+    expect(st.missing.mpesa.join(' ')).toMatch(/PUBLIC_URL \(must start with https/);
+    expect(st.missing.mpesa.join(' ')).toMatch(/MPESA_CALLBACK_SECRET \(letters/);
+    expect(JSON.stringify(st)).not.toMatch(/has\/slash|pk"/);
+    setEnv({ PUBLIC_URL: 'https://masms.example.com', MPESA_CALLBACK_SECRET: 'Abc123XyZ' });
+    st = (await call('GET', '/api/comms/status')).j;
+    expect(st.mpesa).toBe(true); expect(st.missing.mpesa).toEqual([]);
+    // and a prompt is then really sent, with the callback address Safaricom will call back
+    ext.length = 0;
+    const r = await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 10, reference: 'ADM1' });
+    expect(r.s).toBe(202);
+    const body = JSON.parse(ext.find(e => /stkpush\/v1\/processrequest/.test(e.url)).o.body);
+    expect(body.CallBackURL).toBe('https://masms.example.com/api/mpesa/callback/Abc123XyZ');
+    expect(body.PhoneNumber).toBe('254712345678');
+  } finally { keys.forEach(k => { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }); }
+});
+
+test('platform owner saves M-Pesa / SMS / email details in the app: encrypted, masked, used straight away, testable', async () => {
+  const keys = ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'PUBLIC_URL', 'MPESA_CALLBACK_SECRET', 'MPESA_ENV'];
+  const saved = {}; keys.forEach(k => { saved[k] = process.env[k]; delete process.env[k]; });
+  try {
+    expect((await call('GET', '/api/comms/config', null, null)).s).toBe(401);
+    // bad values are refused with a plain reason
+    expect((await call('PUT', '/api/comms/config', { values: { PUBLIC_URL: 'http://x.com' } })).s).toBe(400);
+    expect((await call('PUT', '/api/comms/config', { values: { MPESA_CALLBACK_SECRET: 'a/b' } })).s).toBe(400);
+    expect((await call('PUT', '/api/comms/config', { values: { NOT_A_SETTING: 'x' } })).s).toBe(400);
+    const put = await call('PUT', '/api/comms/config', { values: { MPESA_ENV: 'sandbox', MPESA_CONSUMER_KEY: 'KEY12345', MPESA_CONSUMER_SECRET: 'SECRET6789', MPESA_SHORTCODE: '174379', MPESA_PASSKEY: 'PASSKEY-ABCD', PUBLIC_URL: 'https://school.example.com/', MPESA_CALLBACK_SECRET: 'CallbackSecret9' } });
+    expect(put.s).toBe(200); expect(put.j.mpesa).toBe(true);
+    // the browser never gets a secret back, only the last 4 characters
+    const cfg = (await call('GET', '/api/comms/config')).j;
+    const f = Object.fromEntries(cfg.fields.map(x => [x.key, x]));
+    expect(f.MPESA_CONSUMER_SECRET.set).toBe(true); expect(f.MPESA_CONSUMER_SECRET.preview).toBe('••••6789'); expect(f.MPESA_CONSUMER_SECRET.value).toBe('');
+    expect(f.PUBLIC_URL.value).toBe('https://school.example.com'); expect(f.PUBLIC_URL.source).toBe('app');
+    expect(JSON.stringify(cfg)).not.toMatch(/SECRET6789|PASSKEY-ABCD|CallbackSecret9/);
+    // stored encrypted
+    const { getStore } = require('../src/store');
+    const raw = await (await getStore()).getTx('__comms_config__');
+    expect(JSON.stringify(raw)).not.toMatch(/SECRET6789|PASSKEY-ABCD|CallbackSecret9|school\.example/);
+    // a prompt now works with the saved details, and the test button reaches Safaricom
+    ext.length = 0;
+    expect((await call('POST', '/api/mpesa/stkpush', { phone: '0712345678', amount: 5 })).s).toBe(202);
+    expect(JSON.parse(ext.find(e => /processrequest/.test(e.url)).o.body).CallBackURL).toBe('https://school.example.com/api/mpesa/callback/CallbackSecret9');
+    const t = (await call('POST', '/api/comms/config/test', { kind: 'mpesa' })).j;
+    expect(t.ok).toBe(true);
+    // leaving a box empty keeps the value; null removes it
+    await call('PUT', '/api/comms/config', { values: { MPESA_PASSKEY: '' } });
+    expect((await call('GET', '/api/comms/status')).j.mpesa).toBe(true);
+    await call('PUT', '/api/comms/config', { values: { MPESA_PASSKEY: null } });
+    const st = (await call('GET', '/api/comms/status')).j;
+    expect(st.mpesa).toBe(false); expect(st.missing.mpesa).toEqual(['MPESA_PASSKEY']);
+    expect((await call('POST', '/api/comms/config/test', { kind: 'mpesa' })).j.message).toMatch(/MPESA_PASSKEY/);
+  } finally {
+    await call('PUT', '/api/comms/config', { values: Object.fromEntries(['MPESA_ENV', 'MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'PUBLIC_URL', 'MPESA_CALLBACK_SECRET'].map(k => [k, null])) });
+    keys.forEach(k => { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; });
+  }
+});

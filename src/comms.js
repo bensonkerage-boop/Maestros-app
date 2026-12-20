@@ -5,7 +5,41 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { getStore } = require('./store');
 
-const env = () => process.env;
+// Settings can come from the server environment (Vercel) or be saved inside the app by the platform owner (System Developer > Payments & SMS).
+// A value saved in the app wins. They are kept encrypted in the database (key derived from JWT_SECRET) and never sent back to the browser.
+const crypto = require('crypto');
+let saved = {}, savedAt = 0;
+const env = () => (Object.keys(saved).length ? { ...process.env, ...saved } : process.env);
+const CFG_ID = '__comms_config__';
+const cfgKey = () => crypto.createHash('sha256').update('masms-comms-config-v1:' + (process.env.JWT_SECRET || 'dev-only-secret')).digest();
+const seal = obj => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', cfgKey(), iv); const enc = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]); return [iv, c.getAuthTag(), enc].map(b => b.toString('base64')).join('.'); };
+const unseal = str => { try { const [iv, tag, enc] = String(str).split('.').map(x => Buffer.from(x, 'base64')); const d = crypto.createDecipheriv('aes-256-gcm', cfgKey(), iv); d.setAuthTag(tag); return JSON.parse(Buffer.concat([d.update(enc), d.final()]).toString('utf8')); } catch (e) { return {}; } };
+// Fields the platform owner may set in the app. secret = shown only as "saved (••••1234)".
+const FIELDS = [
+  { key: 'MPESA_ENV', group: 'mpesa', label: 'Mode', secret: false, hint: 'sandbox (testing) or production (real money)', choices: ['sandbox', 'production'] },
+  { key: 'MPESA_CONSUMER_KEY', group: 'mpesa', label: 'Consumer Key', secret: true, hint: 'From your app on developer.safaricom.co.ke' },
+  { key: 'MPESA_CONSUMER_SECRET', group: 'mpesa', label: 'Consumer Secret', secret: true, hint: 'From the same Daraja app' },
+  { key: 'MPESA_SHORTCODE', group: 'mpesa', label: 'Paybill / Store number', secret: false, hint: 'Sandbox: 174379. Live: your Paybill (or the Till\'s Store number)' },
+  { key: 'MPESA_PASSKEY', group: 'mpesa', label: 'Passkey', secret: true, hint: 'Sandbox passkey from the Daraja portal, or the live one Safaricom emailed you' },
+  { key: 'MPESA_TXN_TYPE', group: 'mpesa', label: 'Collect on', secret: false, hint: 'Paybill, or Buy Goods Till', choices: ['', 'CustomerPayBillOnline', 'CustomerBuyGoodsOnline'] },
+  { key: 'MPESA_TILL', group: 'mpesa', label: 'Till number', secret: false, hint: 'Only for Buy Goods Till' },
+  { key: 'PUBLIC_URL', group: 'mpesa', label: 'Site address', secret: false, hint: 'Your site with https and no slash at the end, e.g. https://masms.yourschool.co.ke' },
+  { key: 'MPESA_CALLBACK_SECRET', group: 'mpesa', label: 'Callback secret', secret: true, hint: 'Any long word of letters and numbers (you choose it; Safaricom calls back on a link containing it)' },
+  { key: 'AT_USERNAME', group: 'sms', label: 'Africa\'s Talking username', secret: false, hint: 'Use sandbox for testing' },
+  { key: 'AT_API_KEY', group: 'sms', label: 'API key', secret: true, hint: 'Africa\'s Talking > Settings > API Key' },
+  { key: 'AT_SENDER_ID', group: 'sms', label: 'Sender name (optional)', secret: false, hint: 'Your approved sender ID, e.g. MASMS' },
+  { key: 'SMTP_HOST', group: 'email', label: 'SMTP host', secret: false, hint: 'Gmail: smtp.gmail.com' },
+  { key: 'SMTP_PORT', group: 'email', label: 'SMTP port', secret: false, hint: '587 (or 465)' },
+  { key: 'SMTP_USER', group: 'email', label: 'Email address', secret: false, hint: 'The full email address that sends' },
+  { key: 'SMTP_PASS', group: 'email', label: 'Password', secret: true, hint: 'Gmail: a 16-letter App Password, not the normal password' },
+  { key: 'SMTP_FROM', group: 'email', label: 'From (optional)', secret: false, hint: 'School Name <office@school.ac.ke>' },
+];
+const FIELD = Object.fromEntries(FIELDS.map(f => [f.key, f]));
+// Loads the saved settings (at most one database read every 20 s per server instance).
+async function loadConfig(force) {
+  if (!force && Date.now() - savedAt < 20000) return;
+  try { const t = await (await getStore()).getTx(CFG_ID); saved = t && t.enc ? unseal(t.enc) : {}; savedAt = Date.now(); } catch (e) { /* database busy: keep what we have */ }
+}
 const MAX_SMS = 1000, MAX_EMAIL = 300;
 
 // Kenyan numbers -> +2547XXXXXXXX (also accepts other international numbers written with +).
@@ -24,7 +58,18 @@ const configured = {
   sms: () => !!(env().AT_USERNAME && env().AT_API_KEY),
   email: () => !!(env().SMTP_HOST && env().SMTP_USER && env().SMTP_PASS),
   whatsapp: () => !!(env().WHATSAPP_TOKEN && env().WHATSAPP_PHONE_ID),
-  mpesa: () => !!(env().MPESA_CONSUMER_KEY && env().MPESA_CONSUMER_SECRET && env().MPESA_SHORTCODE && env().MPESA_PASSKEY && env().PUBLIC_URL && env().MPESA_CALLBACK_SECRET),
+  mpesa: () => missing.mpesa().length === 0,
+};
+// Names (never values) of the settings still missing or unusable, so the app can tell the administrator exactly what to add.
+const missing = {
+  sms: () => ['AT_USERNAME', 'AT_API_KEY'].filter(k => !env()[k]),
+  email: () => ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'].filter(k => !env()[k]),
+  mpesa: () => {
+    const out = ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'PUBLIC_URL', 'MPESA_CALLBACK_SECRET'].filter(k => !env()[k]);
+    if (env().PUBLIC_URL && !/^https:\/\/[^\s/]+/i.test(String(env().PUBLIC_URL).trim())) out.push('PUBLIC_URL (must start with https://)');
+    if (env().MPESA_CALLBACK_SECRET && !/^[A-Za-z0-9_.~-]+$/.test(String(env().MPESA_CALLBACK_SECRET))) out.push('MPESA_CALLBACK_SECRET (letters, numbers, - and _ only)');
+    return out;
+  },
 };
 const notConfigured = (res, what, vars) => res.status(503).json({ error: `${what} is not set up on the server. Add ${vars} to the server environment.` });
 
@@ -121,7 +166,78 @@ const auth = (req, res, next) => req.app.locals.auth(req, res, next);
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const limiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests, slow down' } });
 
-router.get('/comms/status', auth, (req, res) => res.json({ sms: configured.sms(), email: configured.email(), mpesa: configured.mpesa(), smsSender: env().AT_SENDER_ID || '' }));
+// Load the saved settings before anything that depends on them (not for the other API routes: no extra database read there).
+router.use(['/comms', '/sms', '/email', '/mpesa', '/pay'], wrap(async (req, res, next) => { await loadConfig(); next(); }));
+const platformOnly = (req, res, next) => (req.user && req.user.platform) ? next() : res.status(403).json({ error: 'Only the platform administrator can change these settings' });
+const maskOf = v => (v && v.length > 4 ? '••••' + v.slice(-4) : v ? '••••' : '');
+
+// What is set (secrets only as ••••1234) and where each value comes from: 'app' (saved here) or 'server' (host settings).
+router.get('/comms/config', auth, platformOnly, wrap(async (req, res) => {
+  await loadConfig(true);
+  res.set('Cache-Control', 'no-store');
+  res.json({ fields: FIELDS.map(f => { const fromApp = Object.prototype.hasOwnProperty.call(saved, f.key) && saved[f.key] !== '', v = String(env()[f.key] || ''); return { key: f.key, group: f.group, label: f.label, hint: f.hint, secret: f.secret, choices: f.choices || null, set: v !== '', source: v === '' ? '' : (fromApp ? 'app' : 'server'), value: f.secret ? '' : v, preview: f.secret ? maskOf(v) : '' }; }),
+    callbackUrl: callbackBase() ? `${callbackBase()}/api/mpesa/callback/<your callback secret>` : '', suggestedUrl: '' });
+}));
+
+// Body: { values: { KEY: "text" } }. A key sent as "" or left out is unchanged; null removes the saved value (the server setting, if any, applies again).
+router.put('/comms/config', auth, platformOnly, limiter, wrap(async (req, res) => {
+  const v = req.body && req.body.values;
+  if (!v || typeof v !== 'object') return res.status(400).json({ error: 'Nothing to save' });
+  await loadConfig(true);
+  const next = { ...saved };
+  for (const [k, raw] of Object.entries(v)) {
+    if (!FIELD[k]) return res.status(400).json({ error: 'Unknown setting ' + k });
+    if (raw === null) { delete next[k]; continue; }
+    if (typeof raw !== 'string') return res.status(400).json({ error: k + ' must be text' });
+    let val = raw.trim();
+    if (val === '') continue;
+    if (val.length > 400) return res.status(400).json({ error: k + ' is too long' });
+    if (k === 'PUBLIC_URL') { val = val.replace(/\/+$/, ''); if (!/^https:\/\/[^\s/]+/i.test(val)) return res.status(400).json({ error: 'Site address must start with https:// (Safaricom only calls back to secure addresses)' }); }
+    if (k === 'MPESA_CALLBACK_SECRET' && !/^[A-Za-z0-9_.~-]{8,}$/.test(val)) return res.status(400).json({ error: 'Callback secret: at least 8 letters or numbers (no spaces or symbols like / # ?)' });
+    if (k === 'MPESA_ENV' && !['sandbox', 'production'].includes(val)) return res.status(400).json({ error: 'Mode must be sandbox or production' });
+    if (k === 'MPESA_TXN_TYPE' && !['CustomerPayBillOnline', 'CustomerBuyGoodsOnline'].includes(val)) return res.status(400).json({ error: 'Collect on must be Paybill or Buy Goods Till' });
+    if (k === 'SMTP_PORT' && !/^\d{2,5}$/.test(val)) return res.status(400).json({ error: 'SMTP port must be a number such as 587' });
+    if ((k === 'MPESA_SHORTCODE' || k === 'MPESA_TILL') && !/^\d{4,10}$/.test(val)) return res.status(400).json({ error: (k === 'MPESA_TILL' ? 'Till number' : 'Paybill / Store number') + ' must be digits only' });
+    next[k] = val;
+  }
+  await (await getStore()).saveTx(CFG_ID, { checkoutId: CFG_ID, status: 'config', enc: seal(next), updatedAt: new Date().toISOString(), by: req.user.username });
+  saved = next; savedAt = Date.now(); transport = null; tokenCache = { token: '', exp: 0, key: '' };
+  res.json({ saved: true, sms: configured.sms(), email: configured.email(), mpesa: configured.mpesa(), missing: { sms: missing.sms(), email: missing.email(), mpesa: missing.mpesa() } });
+}));
+
+// Checks the saved details really work: Safaricom login (M-Pesa), account balance (SMS), SMTP login (email). Sends nothing.
+router.post('/comms/config/test', auth, platformOnly, limiter, wrap(async (req, res) => {
+  const kind = req.body && req.body.kind;
+  await loadConfig(true);
+  try {
+    if (kind === 'mpesa') {
+      const m = missing.mpesa();
+      if (m.length) return res.json({ ok: false, message: 'Still missing: ' + m.join(', ') });
+      tokenCache = { token: '', exp: 0, key: '' };
+      await darajaToken();
+      return res.json({ ok: true, message: 'Safaricom accepted your Consumer Key and Secret (' + (env().MPESA_ENV === 'production' ? 'production' : 'sandbox') + '). STK prompts are ready. Make one small payment to confirm the passkey and shortcode.' });
+    }
+    if (kind === 'sms') {
+      const m = missing.sms();
+      if (m.length) return res.json({ ok: false, message: 'Still missing: ' + m.join(', ') });
+      const sandbox = env().AT_USERNAME === 'sandbox';
+      const r = await fetch(`https://api${sandbox ? '.sandbox' : ''}.africastalking.com/version1/user?username=${encodeURIComponent(env().AT_USERNAME)}`, { headers: { apiKey: env().AT_API_KEY, Accept: 'application/json' } });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.UserData) return res.json({ ok: false, message: r.status === 401 ? 'Africa\'s Talking refused the username or API key' : 'Africa\'s Talking did not accept the details (' + r.status + ')' });
+      return res.json({ ok: true, message: 'Connected to Africa\'s Talking. Balance: ' + (j.UserData.balance || 'unknown') });
+    }
+    if (kind === 'email') {
+      const m = missing.email();
+      if (m.length) return res.json({ ok: false, message: 'Still missing: ' + m.join(', ') });
+      transport = null;
+      await mailer().verify();
+      return res.json({ ok: true, message: 'The email server accepted the sign-in. Emails will be sent from ' + (env().SMTP_FROM || env().SMTP_USER) });
+    }
+  } catch (e) { return res.json({ ok: false, message: 'Could not connect: ' + String(e && e.message || e).slice(0, 160) }); }
+  res.status(400).json({ error: 'Unknown test' });
+}));
+
+router.get('/comms/status', auth, (req, res) => res.json({ sms: configured.sms(), email: configured.email(), mpesa: configured.mpesa(), smsSender: env().AT_SENDER_ID || '', missing: { sms: missing.sms(), email: missing.email(), mpesa: missing.mpesa() }, mpesaEnv: env().MPESA_ENV === 'production' ? 'production' : 'sandbox' }));
 
 // Body: { to, message }  or  { messages: [{ to, message }, ...] } (personalised texts, one request).
 router.post('/sms/send', auth, limiter, wrap(async (req, res) => {
@@ -273,4 +389,4 @@ router.post('/pay/c2b/confirm/:secret', wrap(async (req, res) => {
   res.json({ ResultCode: 0, ResultDesc: 'Accepted' });   // always 200, as for the STK callback
 }));
 
-module.exports = { router, normalizePhone, smsUnits, sendSms, sendWhatsAppCode, sendEmail, validEmail, configured };
+module.exports = { router, normalizePhone, smsUnits, sendSms, sendWhatsAppCode, sendEmail, validEmail, configured, loadConfig };

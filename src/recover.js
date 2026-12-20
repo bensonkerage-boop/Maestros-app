@@ -19,7 +19,7 @@ const crypto = require('crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { getStore } = require('./store');
-const { sendSms, sendWhatsAppCode, sendEmail, normalizePhone, validEmail, configured } = require('./comms');
+const { sendSms, sendWhatsAppCode, sendEmail, normalizePhone, validEmail, configured, loadConfig } = require('./comms');
 const { saveDirectory } = require('./directory');
 
 const CODE_TTL_MS = 10 * 60 * 1000, RESEND_MS = 60 * 1000, MAX_TRIES = 5, PW_MIN_LENGTH = 8, PW_HASH_ROUNDS = 1500, WELCOME = 'welcome';
@@ -122,6 +122,7 @@ router.post('/auth/recover/send', sendLimiter, wrap(async (req, res) => {
   let via = b0.via;
   if (!key) return res.status(400).json({ error: 'Enter your phone number, email address or (learners) admission number.' });
   if (ident.kind === 'email' && !via) via = 'email';
+  await loadConfig();
   if (!configured.sms() && !configured.email() && !configured.whatsapp()) return res.status(503).json({ error: 'A code cannot be sent right now: SMS, WhatsApp and email are not set up on the server. Ask your administrator to reset the password (Settings > Users & Roles).' });
   const s = await getStore(), id = txId(key), cur = await s.getTx(id);
   if (cur && cur.at && Date.now() - cur.at < RESEND_MS) return res.status(429).json({ error: 'A code was just sent. Wait a minute before asking for another.' });
