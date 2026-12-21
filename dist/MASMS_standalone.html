@@ -5281,16 +5281,32 @@ html.force-desktop #mobileViewBtn{display:block;position:fixed;right:14px;bottom
 .m-search-in input{flex:1;min-width:0;border:2px solid #1f72bb;border-radius:0;padding:12px 14px;font-size:15px;outline:none;font-family:inherit;}
 .m-search-in button{border:0;border-radius:0;background:#1f72bb;color:#fff;font-weight:800;padding:0 18px;font-size:14px;cursor:pointer;}
 .m-search-hint{font-size:12px;color:#6b7280;margin:10px 2px 6px;}
-.m-kebab-menu{position:fixed;top:64px;right:10px;background:#fff;border-radius:0;box-shadow:0 10px 30px rgba(0,0,0,.3);min-width:210px;z-index:1600;overflow:hidden;}
+.m-kebab-menu{position:fixed;top:58px;right:8px;background:#fff;border-radius:0;box-shadow:0 10px 30px rgba(0,0,0,.3);min-width:210px;z-index:1600;overflow:hidden;}
 .m-kebab-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;background:#fff;font-size:14px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit;color:#111;}
 .m-kebab-menu button:hover{background:#f3f4f6;}
 .m-kebab-menu button i{width:18px;text-align:center;color:#076b3a;}
 .m-kebab-menu button.danger,.m-kebab-menu button.danger i{color:#b42318;}
 
 @media all{
-  html.is-mobile{--mh-h:64px;--mb-h:70px;}
+  html.is-mobile{--mh-h:60px;--mb-h:68px;}
   html.is-mobile #mChromeRoot{display:block;}
-  html.is-mobile .sidebar{display:none !important;}
+  /* ---- Side menu (opens from the menu button at the top left) ---- */
+  html.is-mobile .sidebar{display:flex !important;flex-direction:column !important;position:fixed !important;top:0 !important;bottom:0 !important;left:0 !important;right:auto !important;width:min(84vw,320px) !important;height:auto !important;z-index:1400 !important;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;overflow-y:auto;overflow-x:hidden;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;box-shadow:none !important;}
+  html.is-mobile.m-nav-open .sidebar{transform:none;visibility:visible;transition:transform .22s ease;box-shadow:8px 0 30px rgba(0,0,0,.4) !important;}
+  html.is-mobile .sidebar .brand{display:flex !important;}
+  html.is-mobile .sidebar .sidebar-footer{display:block !important;}
+  html.is-mobile .sidebar .m-drawer-school{display:block;font-size:12.5px;font-weight:700;letter-spacing:.3px;color:#cfe3ff;text-transform:uppercase;padding:0 4px 4px;}
+  html.is-mobile .sidebar .nav{display:flex;flex-direction:column;align-items:stretch;gap:0;margin-top:2px;padding:2px 0;overflow:visible;flex:1 1 auto;}
+  html.is-mobile .sidebar .nav-item{flex:0 0 auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;width:auto;padding:8px 10px;font-size:14px;font-weight:600;text-align:left;white-space:normal;line-height:1.2;border-radius:8px;}
+  html.is-mobile .sidebar .nav-item i{width:22px;font-size:15px;text-align:center;flex:0 0 22px;}
+  html.is-mobile .sidebar .brand{padding:0 4px 2px !important;margin:0 !important;gap:10px !important;}
+  html.is-mobile .sidebar .brand-icon{width:46px !important;height:46px !important;flex:0 0 46px;}
+  html.is-mobile .sidebar .brand-name{font-size:19px !important;}
+  html.is-mobile .sidebar .sidebar-footer{margin-top:6px !important;padding-top:6px !important;}
+  html.is-mobile .sidebar .nav-item.active{background:rgba(255,255,255,.18);}
+  .m-nav-back{display:none;}
+  html.is-mobile.m-nav-open .m-nav-back{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1390;}
+  .sidebar .m-drawer-school{display:none;}
   html.is-mobile .topbar{display:none !important;}
   /* Parent/Student Portal: its header carries the Log out button, so it stays visible on phones and in the Android app */
   html.is-mobile .portal-topbar{display:flex !important;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:400;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px !important;}
@@ -5299,27 +5315,25 @@ html.force-desktop #mobileViewBtn{display:block;position:fixed;right:14px;bottom
   html.is-mobile .main{padding-top:var(--mh-h) !important;padding-bottom:calc(var(--mb-h) + 10px + env(safe-area-inset-bottom,0px)) !important;}
   html.is-mobile .subbar{top:var(--mh-h) !important;}
 
-  html.is-mobile .m-head{position:fixed;top:0;left:0;right:0;z-index:700;height:var(--mh-h);background:#076b3a;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;color:#fff;box-sizing:border-box;}
-  html.is-mobile .m-head-logo{width:44px;height:44px;flex:0 0 44px;border-radius:0;background:#0a7a3f;display:flex;align-items:center;justify-content:center;overflow:hidden;}
-  html.is-mobile .m-head-logo img{width:100%;height:100%;object-fit:contain;}
-  html.is-mobile .m-head-title{flex:1;min-width:0;line-height:1.15;}
-  html.is-mobile .m-head-title b{display:block;font-size:14.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;}
-  html.is-mobile .m-online{font-size:11.5px;font-weight:800;color:#7dff9b;display:flex;align-items:center;gap:4px;margin-top:5px;}
-  html.is-mobile .m-online::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;}
-  html.is-mobile .m-online.off{color:#ffb4a8;}
-  html.is-mobile .m-hbtn{flex:0 0 auto;width:70px;height:48px;border-radius:0;border:2px solid rgba(255,255,255,.55);font-size:10px;font-weight:800;line-height:1.1;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:0 4px;}
-  html.is-mobile .m-hbtn.acc{background:#7c3aed;color:#fff;}
-  html.is-mobile .m-hbtn.mod{background:#ffc84a;color:#4a2e00;border-color:rgba(255,236,170,.9);}
-  html.is-mobile .m-kebab{flex:0 0 24px;width:24px;height:44px;background:transparent;border:0;color:#fff;font-size:26px;font-weight:700;line-height:1;cursor:pointer;padding:0;}
+  /* ---- Header: [menu] [Search] [Online chip] [avatar] [Log out] ---- */
+  html.is-mobile .m-head{position:fixed;top:0;left:0;right:0;z-index:700;height:var(--mh-h);background:#fff;border-bottom:1px solid #dfe8e2;display:flex;align-items:center;gap:7px;padding:0 8px;color:#111;box-sizing:border-box;}
+  html.is-mobile .m-burger{flex:0 0 42px;width:42px;height:42px;border:0;border-radius:11px;background:#e4f3ea;color:#0a7a3f;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  html.is-mobile .m-hsearch{flex:1 1 0;min-width:70px;height:42px;border:1.5px solid #c9ddd0;border-radius:22px;background:#fff;color:#6b7c71;font-size:16px;font-family:inherit;text-align:left;padding:0 14px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  html.is-mobile .m-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;background:#e4f3ea;color:#176b43;font-size:12px;font-weight:700;white-space:nowrap;}
+  html.is-mobile .m-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;}
+  html.is-mobile .m-chip.off{background:#fde4e1;color:#a3261b;}
+  html.is-mobile .m-avatar{flex:0 0 40px;width:40px;height:40px;border:0;border-radius:50%;background:#e4f3ea;color:#0a7a3f;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;padding:0;text-transform:uppercase;}
+  html.is-mobile .m-logout{flex:0 0 auto;height:38px;border:0;border-radius:11px;background:#e4f3ea;color:#176b43;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;padding:0 11px;white-space:nowrap;}
+  html.is-mobile .m-burger:active,html.is-mobile .m-avatar:active,html.is-mobile .m-logout:active,html.is-mobile .m-hsearch:active{filter:brightness(.93);}
 
-  html.is-mobile .m-bar{position:fixed;left:0;right:0;bottom:0;z-index:650;background:#f5f5f5;display:flex;gap:6px;padding:6px 7px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 12px rgba(0,0,0,.12);box-sizing:border-box;}
-  html.is-mobile .m-bbtn{flex:1;height:52px;border:0;border-radius:0;color:#fff;font-weight:800;font-size:14px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;font-family:inherit;}
-  html.is-mobile .m-bbtn.home{background:#0a7a3f;}
-  html.is-mobile .m-bbtn.back{background:#e67e22;}
-  html.is-mobile .m-bbtn.search{background:#1f72bb;}
-  html.is-mobile .m-bbtn.next{background:#7b3f98;}
-  html.is-mobile .m-bbtn:active{filter:brightness(.88);}
-  /* "WhatsApp us Now" card: phone website and Android app (identical), sits just above the Home / Back / Search / Next bar */
+  /* ---- Bottom bar: Home + three modules + More (opens the side menu) ---- */
+  html.is-mobile .m-bar{position:fixed;left:0;right:0;bottom:0;z-index:650;background:#fff;border-top:1px solid #dfe8e2;display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 12px rgba(0,0,0,.07);box-sizing:border-box;}
+  html.is-mobile .m-tab{flex:1 1 0;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:54px;border-radius:26px;color:#475569;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;padding:0 2px;}
+  html.is-mobile .m-tab i{font-size:19px;}
+  html.is-mobile .m-tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  html.is-mobile .m-tab.on{background:#e4f3ea;color:#0a7a3f;font-weight:800;}
+  html.is-mobile .m-tab:active{filter:brightness(.93);}
+  /* "WhatsApp us Now" card: phone website and Android app (identical), sits just above the bottom bar */
   .m-wa{display:none;}
   html.is-mobile .m-wa{display:flex;align-items:center;gap:12px;position:fixed;left:8px;right:8px;bottom:calc(var(--mb-h) + env(safe-area-inset-bottom,0px) + 6px);z-index:649;box-sizing:border-box;padding:9px 14px;background:#fff;border:1px solid #cfe9d9;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.16);text-decoration:none;color:#0f172a;}
   html.is-mobile .m-wa:active{filter:brightness(.95);}
@@ -5329,11 +5343,12 @@ html.force-desktop #mobileViewBtn{display:block;position:fixed;right:14px;bottom
   .m-wa-txt span{font-size:11.5px;color:#64748b;}
   .m-wa-go{margin-left:auto;color:#25D366;font-size:16px;}
   html.is-mobile .main{padding-bottom:calc(var(--mb-h) + 74px + env(safe-area-inset-bottom,0px)) !important;}
-  html.is-mobile .m-bbtn:disabled{opacity:.4;cursor:default;}
 }
 @media (max-width:360px){
-  html.is-mobile .m-hbtn{width:60px;font-size:9px;}
-  html.is-mobile .m-head-title b{font-size:13px;}
+  html.is-mobile .m-head{gap:5px;padding:0 6px;}
+  html.is-mobile .m-chip{padding:0 8px;font-size:11px;}
+  html.is-mobile .m-logout{padding:0 8px;font-size:12px;}
+  html.is-mobile .m-tab{font-size:10.5px;}
 }
 </style>
 <script>/* MASMS dark mode: toggle button + smooth transition, remembers choice, follows the system by default.
@@ -5637,7 +5652,15 @@ html.is-mobile .app-footer{display:none;}
 @media(max-width:1000px){html:not(.is-mobile) .tb-school,html:not(.is-mobile) .lang-cell{display:none;} html:not(.is-mobile) .search-cell input{width:90px;} html:not(.is-mobile) .topbar{padding:8px 12px;gap:8px;} html:not(.is-mobile) .topbar-right{gap:8px;}}
 @media(max-width:1180px){.hm-stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:900px){.hm-charts{grid-template-columns:1fr;}}
-@media(max-width:520px){.hm-stats{grid-template-columns:1fr;} .hm-val{font-size:24px;}}
+@media(max-width:520px){
+  .hm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .hm-stat{flex-direction:column;align-items:flex-start;gap:8px;padding:13px 12px;}
+  .hm-ico{width:44px;height:44px;font-size:19px;border-radius:13px;}
+  .hm-stat-body{width:100%;}
+  .hm-label{font-size:14px;}
+  .hm-val{font-size:20px;}
+  .hm-delta{font-size:12px;padding:3px 10px;margin-top:6px;}
+}
 /* ---- Dashboard text: Arial Narrow, titles on ONE line on phones ----
    Arial Narrow is an Office font (Windows/Mac); on Android and elsewhere the closest narrow system font is used (Roboto Condensed, Liberation Sans Narrow...),
    so the text stays narrow everywhere. Icons (Font Awesome) are left alone. */
@@ -6024,6 +6047,7 @@ html[data-theme="dark"]:not(.is-mobile) .app{background:#f1f2f6;}
       <!-- Active-school switching is now controlled from the System
            Developer console, not from the sidebar — see the "Active
            school" selector in renderSystemDeveloperPage(). -->
+      <div class="m-drawer-school" id="mDrawerSchool"></div>
       <nav class="nav" id="navList"></nav>
       <div class="sidebar-footer">© MASMS 2026<br>Version 1.0</div>
     </aside>
@@ -6404,8 +6428,7 @@ function fpLoginButtonHtml(){
   var first = s ? userFirstName(s.name) : "";
   var label = s ? "Fingerprint Sign in" + (first ? " (" + first + ")" : "") : "Fingerprint Sign in";
   return `<div class="nl-or"><span>or quick access</span></div>
-          <button type="button" class="nl-fp${s ? " fp-ready" : ""}" onclick="fpIconClick()" title="${label}" aria-label="${label}"><i class="fa-solid fa-fingerprint"></i><span>${label}</span></button>
-          ${s ? '<div class="nl-fp-note"><a href="#" onclick="fpRemove();return false;">Not you? Remove fingerprint sign-in</a></div>' : ""}`;
+          <button type="button" class="nl-fp${s ? " fp-ready" : ""}" onclick="fpIconClick()" title="${label}" aria-label="${label}"><i class="fa-solid fa-fingerprint"></i><span>${label}</span></button>`;
 }
 // Tap on the fingerprint symbol: sign in if set up, otherwise explain how to set it up.
 function fpIconClick(){
@@ -7042,6 +7065,7 @@ function recordLoginAudit(username, outcome, extra){
     outcome, device: loginDeviceInfo(), geo: null, geoPending: true,
     tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || "")
   }, extra || {});
+  try{ const g = window.MASMS_LAST_GPS; if(g && Date.now() - g.at < 900000) entry.gps = { lat:g.lat, lng:g.lng, acc:g.acc }; }catch(_e){}
   loginAuditLog.push(entry); persistLoginAudit();
   lookupLoginGeo().then(g => {
     entry.geoPending = false; entry.geo = g; persistLoginAudit();
@@ -14474,7 +14498,7 @@ function renderLoginMonitor(){
       <td>${i+1}</td><td style="white-space:nowrap;">${lmEsc(new Date(e.at).toLocaleString())}</td>
       <td><div style="font-weight:700;">${lmEsc(e.name || e.username)}</div>${e.name ? `<div style="font-size:11.5px;color:var(--muted);">${lmEsc(e.username)}</div>` : ""}</td>
       <td>${lmEsc(e.role || "-")}${e.portal ? ' <span style="font-size:11px;color:var(--muted);">(portal)</span>' : ""}</td><td>${lmEsc(e.school || "-")}</td><td>${outBadge(e.outcome)}</td>
-      <td>${lmEsc(lmPlace(e.geo, e.geoPending))}</td><td style="font-size:12.5px;">${lmEsc((e.geo && e.geo.ip) || "-")}</td><td style="font-size:12.5px;">${lmEsc(e.device)}</td>
+      <td>${lmEsc(lmPlace(e.geo, e.geoPending))}${e.gps && isFinite(e.gps.lat) && isFinite(e.gps.lng) ? `<br><a href="https://www.google.com/maps?q=${Number(e.gps.lat)},${Number(e.gps.lng)}" target="_blank" rel="noopener" style="font-size:12px;white-space:nowrap;"><i class="fa-solid fa-location-dot"></i> GPS ${Number(e.gps.lat).toFixed(4)}, ${Number(e.gps.lng).toFixed(4)}${e.gps.acc ? ` (±${Number(e.gps.acc)} m)` : ""}</a>` : ""}</td><td style="font-size:12.5px;">${lmEsc((e.geo && e.geo.ip) || "-")}</td><td style="font-size:12.5px;">${lmEsc(e.device)}</td>
       <td style="color:#b91c1c;font-weight:700;font-size:12.5px;">${alerts.map(lmEsc).join("<br>")}</td></tr>`;
   }).join("");
   const sel = "padding:10px 12px;border:1px solid var(--border,#cbd5e1);";
@@ -15908,6 +15932,93 @@ function renderSdWebPage(){
       <div><button type="button" class="btn-ghost" onclick="swpResetText()"><i class="fa-solid fa-rotate-left"></i> Put home text and contacts back to original</button></div>
     </div>`;
 }
+// ---- System Developer > Payments & SMS ------------------------------------------
+// The platform owner pastes the M-Pesa (Daraja STK prompt), SMS (Africa's Talking) and email (SMTP) details here. They are saved on the
+// server, encrypted, and take effect at once: no host settings and no redeploy. Secrets are never sent back to this page (only the last 4 characters).
+let sdPay = { loaded:false, loading:false, fields:[], busy:"", msg:{}, draft:{}, err:"" };
+function sdPayLoad(force){
+  if(sdPay.loading || (sdPay.loaded && !force)) return;
+  sdPay.loading = true; sdPay.err = "";
+  commsApi('GET', '/comms/config').then(r => { sdPay.fields = r.fields || []; sdPay.loaded = true; })
+    .catch(e => { sdPay.err = (e && e.message) || "Could not load the settings"; })
+    .then(() => { sdPay.loading = false; if(isLoggedIn && active === "sysdev" && sdMainTab === "payments") render(); });
+}
+function sdPayDraftSet(k, v){ sdPay.draft[k] = v; }
+function sdPayCollect(group){
+  const values = {};
+  sdPay.fields.filter(f => f.group === group).forEach(f => { const el = document.getElementById("sdpay_" + f.key); const v = el ? String(el.value || "").trim() : ""; if(v) values[f.key] = v; });
+  return values;
+}
+function sdPaySave(group){
+  const values = sdPayCollect(group);
+  if(!Object.keys(values).length){ sdPay.msg[group] = { ok:false, t:"Nothing new to save. Type the details first." }; render(); return; }
+  sdPay.busy = group + ":save"; sdPay.msg[group] = null; render();
+  commsApi('PUT', '/comms/config', { values }).then(() => { sdPay.draft = {}; sdPay.msg[group] = { ok:true, t:"Saved. Now press Test connection." }; return refreshCommsStatus(); })
+    .then(() => { sdPay.loaded = false; })
+    .catch(e => { sdPay.msg[group] = { ok:false, t:(e && e.message) || "Could not save" }; })
+    .then(() => { sdPay.busy = ""; sdPay.loaded = false; sdPayLoad(true); render(); });
+}
+function sdPayTest(group){
+  sdPay.busy = group + ":test"; sdPay.msg[group] = null; render();
+  commsApi('POST', '/comms/config/test', { kind: group }).then(r => { sdPay.msg[group] = { ok: !!r.ok, t: r.message || (r.ok ? "Works" : "Did not work") }; })
+    .catch(e => { sdPay.msg[group] = { ok:false, t:(e && e.message) || "Test failed" }; })
+    .then(() => { sdPay.busy = ""; render(); });
+}
+function sdPayClear(key, group){
+  if(!confirm("Remove the saved " + key + " from the app?")) return;
+  commsApi('PUT', '/comms/config', { values: { [key]: null } }).then(() => refreshCommsStatus()).catch(() => {}).then(() => { sdPay.loaded = false; sdPayLoad(true); });
+}
+function sdPayUseThisSite(){
+  const el = document.getElementById("sdpay_PUBLIC_URL"); if(!el) return;
+  if(!/^https:/.test(location.origin)){ alert("This page is not on a secure (https) address. Open the MASMS website from its https address, then press this again, or type the address."); return; }
+  el.value = location.origin;
+}
+function sdPayMakeSecret(){
+  const el = document.getElementById("sdpay_MPESA_CALLBACK_SECRET"); if(!el) return;
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; let out = "";
+  try{ const r = new Uint32Array(28); crypto.getRandomValues(r); r.forEach(n => { out += a[n % a.length]; }); }catch(_e){ for(let i=0;i<28;i++) out += a[Math.floor(Math.random()*a.length)]; }
+  el.value = out; el.type = "text";
+}
+function renderSdPayments(){
+  const esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  if(!commsSignedIn()) return `<div class="panel" style="padding:20px 24px;max-width:720px;">${esc(commsBlockedMessage('sms'))}</div>`;
+  if(!sdPay.loaded){ sdPayLoad(false); return `<div class="panel" style="padding:20px 24px;max-width:720px;">${sdPay.err ? `<span style="color:var(--red,#c0392b);font-weight:600;">${esc(sdPay.err)}</span> <button class="btn-ghost" onclick="sdPay.err='';sdPayLoad(true);render()">Try again</button>` : "Loading…"}</div>`; }
+  const groups = [
+    ["mpesa", "M-Pesa STK prompt (Safaricom Daraja)", "fa-mobile-screen-button", "Lets parents pay fees and SMS bundles by a prompt on their phone. Get the Key, Secret and Passkey at developer.safaricom.co.ke."],
+    ["sms", "SMS (Africa's Talking)", "fa-comment-sms", "Sends fee reminders, results and notices as text messages."],
+    ["email", "Email (SMTP)", "fa-envelope", "Sends emails and password-reset codes. Gmail needs an App Password."],
+  ];
+  return groups.map(([g, title, icon, intro]) => {
+    const fs = sdPay.fields.filter(f => f.group === g);
+    const ready = fs.length && (g === "mpesa" ? commsStatus.mpesa : g === "sms" ? commsStatus.sms : commsStatus.email);
+    const miss = (commsStatus.missing && commsStatus.missing[g]) || [];
+    const m = sdPay.msg[g], busy = sdPay.busy;
+    const fieldHtml = fs.map(f => {
+      const id = "sdpay_" + f.key, src = f.source === "server" ? ` <span style="font-weight:500;color:#6b7a99;">(set on the host)</span>` : "";
+      let input;
+      if(f.choices) input = `<select id="${id}">${f.choices.map(c => `<option value="${esc(c)}" ${(f.value||"") === c ? "selected" : ""}>${esc(c === "" ? "Paybill (default)" : c === "CustomerPayBillOnline" ? "Paybill" : c === "CustomerBuyGoodsOnline" ? "Buy Goods Till" : c)}</option>`).join("")}</select>`;
+      else input = `<input id="${id}" type="${f.secret ? "password" : "text"}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${f.secret && f.set ? "Saved " + esc(f.preview) + " · type to replace" : esc(f.hint)}" value="${f.secret ? "" : esc(sdPay.draft[f.key] != null ? sdPay.draft[f.key] : f.value)}" oninput="sdPayDraftSet('${f.key}', this.value)">`;
+      const extra = f.key === "PUBLIC_URL" ? `<button type="button" class="btn-ghost" style="margin-top:6px;" onclick="sdPayUseThisSite()">Use this site's address</button>`
+        : f.key === "MPESA_CALLBACK_SECRET" ? `<button type="button" class="btn-ghost" style="margin-top:6px;" onclick="sdPayMakeSecret()">Make one for me</button>` : "";
+      const rm = f.set && f.source === "app" ? ` <a href="#" style="font-weight:500;font-size:12px;" onclick="sdPayClear('${f.key}','${g}');return false;">remove</a>` : "";
+      return `<label class="field"><span>${esc(f.label)}${f.set ? ` <i class="fa-solid fa-circle-check" style="color:var(--green);"></i>` : ""}${src}${rm}</span>${input}${extra}</label>`;
+    }).join("");
+    return `<div class="panel" style="max-width:760px;margin-bottom:18px;">
+      <div class="panel-header"><h3><i class="fa-solid ${icon}" style="color:var(--blue);"></i>&nbsp;${title}</h3>
+        <span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;${ready ? "background:#e3f7ea;color:#1b7a3d;" : "background:#fff3d6;color:#8a5a00;"}">${ready ? "Ready" : "Not set up"}</span></div>
+      <div style="padding:6px 20px 20px;">
+        <p style="margin:0 0 12px;color:#6b7a99;font-size:13.5px;">${intro}</p>
+        ${!ready && miss.length ? `<p style="margin:0 0 12px;font-size:13px;color:#8a5a00;font-weight:600;">Still needed: ${esc(miss.join(", "))}</p>` : ""}
+        <div class="profile-form-grid">${fieldHtml}</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn-primary auto" ${busy ? "disabled" : ""} onclick="sdPaySave('${g}')"><i class="fa-solid fa-floppy-disk"></i> ${busy === g + ":save" ? "Saving…" : "Save"}</button>
+          <button type="button" class="btn-ghost" ${busy ? "disabled" : ""} onclick="sdPayTest('${g}')"><i class="fa-solid fa-plug-circle-check"></i> ${busy === g + ":test" ? "Testing…" : "Test connection"}</button>
+        </div>
+        ${m ? `<div role="status" style="margin-top:12px;padding:10px 14px;border-radius:10px;font-size:13.5px;font-weight:600;${m.ok ? "background:#e3f7ea;color:#1b7a3d;" : "background:#fdecea;color:#b3261e;"}">${esc(m.t)}</div>` : ""}
+        ${g === "mpesa" ? `<p style="margin:14px 0 0;font-size:12.5px;color:#6b7a99;word-break:break-word;overflow-wrap:anywhere;">Safaricom reports each payment to <b>${esc((sdPay.fields.find(x => x.key === "PUBLIC_URL") || {}).value || "your site address")}/api/mpesa/callback/&lt;callback secret&gt;</b>. Nothing else needs to be registered for STK prompts. Details are kept encrypted on the server; this page only ever shows the last 4 characters of a secret.</p>` : ""}
+      </div></div>`;
+  }).join("");
+}
 function renderSystemDeveloperPage(){
   if(currentUserRole === "System Developer") saEnsureDeveloperAgent();
   if(isSalesAgentRole()){
@@ -15917,7 +16028,7 @@ function renderSystemDeveloperPage(){
     if(sdMainTab === "dashmgmt") return `<div class="dash2-topline"><div><h1 class="dash2-title">School Dashboard Management</h1><p class="dash2-sub">Choose which dashboard sections the schools you registered see, and post a notice on their dashboard</p></div></div>` + aBar + renderSchoolModules() + renderSchoolDashMgmt();
     return `<div class="dash2-topline"><div><h1 class="dash2-title">Registered Schools</h1><p class="dash2-sub">Schools you registered &mdash; register new ones, and generate, download or print their invoices and receipts</p></div></div>` + aBar + renderSystemDeveloperPageSchools();
   }
-  const tabs = [["schools","Registered Schools","fa-school"],["logins","Login Monitor","fa-user-shield"],["dashmgmt","School Dashboard Management","fa-table-columns"],["pricing","Pricing","fa-tags"],["account","Account Information","fa-id-card"],["documents","Documents","fa-folder-open"],["webpage","Web Page","fa-globe"],["terms","Academic Term","fa-calendar-days"]];
+  const tabs = [["schools","Registered Schools","fa-school"],["logins","Login Monitor","fa-user-shield"],["dashmgmt","School Dashboard Management","fa-table-columns"],["pricing","Pricing","fa-tags"],["account","Account Information","fa-id-card"],["documents","Documents","fa-folder-open"],["webpage","Web Page","fa-globe"],["terms","Academic Term","fa-calendar-days"],["payments","Payments & SMS","fa-mobile-screen-button"]];
   const bar = `<div class="class-tab-row" style="margin-bottom:16px;flex-wrap:wrap;">${tabs.map(([k,l,i]) => `<button class="class-tab-cell ${sdMainTab===k?'active':''}" onclick="sdSetMainTab('${k}')"><i class="fa-solid ${i}"></i>&nbsp;${l}</button>`).join("")}</div>`;
   if(sdMainTab === "logins") return `<div class="dash2-topline"><div><h1 class="dash2-title">Login Monitor</h1><p class="dash2-sub">Who logged in, to which school, when and from where &mdash; for security</p></div></div>` + bar + sdLoginGuideHtml() + renderLoginMonitor();
   if(sdMainTab === "pricing") return `<div class="dash2-topline"><div><h1 class="dash2-title">Pricing</h1><p class="dash2-sub">Fixed and variable cost for each registered school &mdash; total = fixed cost + (variable cost &times; enrollment)</p></div></div>` + bar + renderSdPricing();
@@ -15925,6 +16036,7 @@ function renderSystemDeveloperPage(){
   if(sdMainTab === "terms") return `<div class="dash2-topline"><div><h1 class="dash2-title">Academic Term</h1><p class="dash2-sub">Set the term dates once &mdash; every school follows them and the current term changes automatically</p></div></div>` + bar + `<div class="panel" style="padding:20px 24px;">${renderSettingsTermDatesTab()}</div>`;
   if(sdMainTab === "webpage") return `<div class="dash2-topline"><div><h1 class="dash2-title">Web Page</h1><p class="dash2-sub">Edit the information, contacts and photos visitors see on the web page before they log in</p></div></div>` + bar + renderSdWebPage();
   if(sdMainTab === "documents") return `<div class="dash2-topline"><div><h1 class="dash2-title">Documents</h1><p class="dash2-sub">Contracts, licences, invoices and other files you keep for the platform</p></div></div>` + bar + renderSdDocuments();
+  if(sdMainTab === "payments") return `<div class="dash2-topline"><div><h1 class="dash2-title">Payments &amp; SMS</h1><p class="dash2-sub">Connect M-Pesa STK prompts, SMS and email &mdash; paste the details, press Save, then Test connection</p></div></div>` + bar + renderSdPayments();
   if(sdMainTab === "dashmgmt") return `<div class="dash2-topline"><div><h1 class="dash2-title">School Dashboard Management</h1><p class="dash2-sub">Choose which dashboard sections each registered school sees, and post a notice on its dashboard</p></div></div>` + bar + renderSchoolModules() + renderSchoolDashMgmt();
   return bar + renderSystemDeveloperPageSchools();
 }
@@ -58913,6 +59025,8 @@ const COMMS_ENV_HINT = { sms:"AT_USERNAME and AT_API_KEY (Africa's Talking)", em
 function commsBlockedMessage(kind){
   const label = { sms:"SMS", email:"Email", mpesa:"M-Pesa" }[kind];
   if(!commsSignedIn()) return `${label} is sent through your school's server. Your school's server could not be reached. Check your internet connection, then log out and log in again.`;
+  const miss = commsStatus && commsStatus.missing && commsStatus.missing[kind];
+  if(miss && miss.length) return `${label} isn't set up on the server yet. Ask your administrator to add or correct: ${miss.join(", ")} in the server settings (see SETUP-PAYMENTS-SMS.md), then try again.`;
   return `${label} isn't set up on the server yet. Ask your administrator to add ${COMMS_ENV_HINT[kind]} to the server settings (see README), then try again.`;
 }
 function smsUnitsFor(text){ const n = String(text || '').length; return n <= 160 ? 1 : Math.ceil(n / 153); }
@@ -60378,7 +60492,7 @@ function renderMessaging(){
     body = `<div class="empty" style="padding:60px 24px;text-align:center;">${t ? t.label : ''} — coming soon.</div>`;
   }
   const notReady = !commsSignedIn() ? commsBlockedMessage('sms')
-    : (commsStatus.loaded && !commsStatus.sms && !commsStatus.email) ? "Sending isn't set up on the server yet. Ask your administrator to add the SMS (AT_*) and email (SMTP_*) settings — see README." : "";
+    : (commsStatus.loaded && !commsStatus.sms && !commsStatus.email) ? ("Sending isn't set up on the server yet. Ask your administrator to add: " + [].concat((commsStatus.missing && commsStatus.missing.sms) || ["AT_USERNAME","AT_API_KEY"], (commsStatus.missing && commsStatus.missing.email) || []).join(", ") + " in the server settings (see SETUP-PAYMENTS-SMS.md).") : "";
   return `
     ${notReady ? `<div style="margin-bottom:12px;padding:10px 14px;background:#fff7e6;border:1px solid #f5d38a;color:#7a5200;font-size:13px;"><i class="fa-solid fa-circle-info"></i>&nbsp; ${notReady}</div>` : ''}
     <div class="panel" style="overflow:hidden;padding:0;">
@@ -61776,7 +61890,7 @@ function mTrackNav(){
   mNavPos = mNavHist.length - 1;
 }
 function mHome(){
-  mSheet = null;
+  mSheet = null; mCloseNav();
   const k = canAccessModule('dashboard') ? 'dashboard' : firstAllowedModule();
   active = k; render();
 }
@@ -61798,9 +61912,24 @@ function mDesktopView(){
   try{ localStorage.setItem('masms_desktop_view','1'); }catch(e){}
   location.reload();
 }
+const M_TAB_LABELS = { dashboard:'Home', students:'Students', finance:'Finance', examinations:'Exams', attendance:'Attendance', classes:'Classes', teachers:'Staff', academics:'Academics', communication:'Comms', myprofile:'Profile', announcements:'Notices', sysdev:'Developer', timetable:'Timetable', reports:'Reports', settings:'Settings' };
+// Bottom bar: Home, then up to three of the most used modules this person may open (the rest are in the side menu behind "More")
+function mTabs(){
+  const ok = k => canAccessModule(k);
+  const home = ok('dashboard') ? 'dashboard' : firstAllowedModule();
+  const out = [home];
+  ['students','finance','examinations','attendance','classes','teachers','academics'].forEach(k => { if(out.length < 4 && ok(k) && out.indexOf(k) < 0) out.push(k); });
+  NAV_ITEMS.forEach(n => { if(out.length < 4 && ok(n.key) && out.indexOf(n.key) < 0 && n.key !== 'legal') out.push(n.key); });
+  return out.filter(Boolean);
+}
+function mOpenNav(){ mSheet = null; document.documentElement.classList.add('m-nav-open'); }
+function mCloseNav(){ document.documentElement.classList.remove('m-nav-open'); }
+function mToggleNav(){ if(document.documentElement.classList.contains('m-nav-open')) mCloseNav(); else { mOpenNav(); renderMobileChrome(); } }
+document.addEventListener('click', e => { if(e.target && e.target.closest && e.target.closest('#navList .nav-item')) setTimeout(mCloseNav, 0); }, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') mCloseNav(); });
 function mOpenSheet(name){ mSheet = (mSheet === name ? null : name); renderMobileChrome(); if(mSheet === 'search'){ const i = document.getElementById('mSearchInput'); if(i) i.focus(); } }
 function mCloseSheet(){ mSheet = null; renderMobileChrome(); }
-function mGo(key){ mSheet = null; if(canAccessModule(key)){ active = key; } render(); }
+function mGo(key){ mSheet = null; mCloseNav(); if(canAccessModule(key)){ active = key; } render(); }
 function mSearchModules(q){
   q = String(q || '').trim().toLowerCase();
   const el = document.getElementById('mSearchMods');
@@ -61821,7 +61950,7 @@ function mSearchGo(){
   mSheet = null;
   globalSearch();
 }
-function mDoLogout(){ mSheet = null; renderMobileChrome(); logout(); }
+function mDoLogout(){ mSheet = null; mCloseNav(); renderMobileChrome(); logout(); }
 function mRefresh(){ mSheet = null; render(); }
 
 // "WhatsApp us Now": always opens a WhatsApp chat with the System Developer / company. The number is taken from
@@ -61857,14 +61986,7 @@ function renderMobileChrome(){
   const canBack = mNavPos > 0, canNext = mNavPos < mNavHist.length - 1;
 
   let sheet = '';
-  if(mSheet === 'modules'){
-    const items = NAV_ITEMS.filter(n => canAccessModule(n.key));
-    const cur = active === 'subjects' ? 'academics' : active;
-    sheet = `<div class="m-sheet-back" onclick="if(event.target===this) mCloseSheet()"><div class="m-sheet">
-      <div class="m-sheet-h"><span>All modules</span><button onclick="mCloseSheet()">&#10005;</button></div>
-      <div class="m-sheet-b"><div class="m-mod-grid">${items.map(n => `<button class="m-mod ${cur===n.key?'on':''}" onclick="mGo('${n.key}')"><i class="fa-solid ${n.icon}"></i>${esc(t(n.key))}</button>`).join('')}</div></div>
-    </div></div>`;
-  } else if(mSheet === 'account'){
+  if(mSheet === 'account'){
     sheet = `<div class="m-sheet-back" onclick="if(event.target===this) mCloseSheet()"><div class="m-sheet">
       <div class="m-sheet-h"><span>My account</span><button onclick="mCloseSheet()">&#10005;</button></div>
       <div class="m-sheet-b">
@@ -61901,13 +62023,19 @@ function renderMobileChrome(){
       </div></div>`;
   }
 
+  const nm = String(typeof currentUserName !== 'undefined' ? currentUserName : '').trim(), parts = nm.split(/\s+/).filter(Boolean);
+  const initials = ((parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || '?').slice(0, 2))).toUpperCase();
+  const dsEl = document.getElementById('mDrawerSchool'); if(dsEl) dsEl.textContent = school;
+  const cur = active === 'subjects' ? 'academics' : active, tabs = mTabs(), inTabs = tabs.some(k => k === cur);
+  const tabBtn = k => { const n = NAV_ITEMS.find(x => x.key === k) || { icon:'fa-table-cells-large' }; return `<button class="m-tab ${cur===k?'on':''}" onclick="mGo('${k}')"><i class="fa-solid ${n.icon}"></i><span>${esc(M_TAB_LABELS[k] || t(k))}</span></button>`; };
+
   root.innerHTML = `
+    <div class="m-nav-back" onclick="mCloseNav()"></div>
     <header class="m-head">
-      <div class="m-head-logo">${logo}</div>
-      <div class="m-head-title"><b title="${esc(school)}">${esc(school)}</b><div class="m-online ${mOnline ? '' : 'off'}">${mOnline ? 'ONLINE' : 'OFFLINE'}</div></div>
-      <button class="m-hbtn acc" onclick="mOpenSheet('account')">My<br>Account</button>
-      <button class="m-hbtn mod" onclick="mOpenSheet('modules')">All<br>Modules</button>
-      <button class="m-kebab" aria-label="More" onclick="mOpenSheet('menu')">&#8942;</button>
+      <button class="m-burger" aria-label="Open the menu" onclick="mToggleNav()"><i class="fa-solid fa-bars"></i></button>
+      <button class="m-hsearch" onclick="mOpenSheet('search')">Search</button>
+      <button class="m-avatar" aria-label="My account" title="${esc(nm)}" onclick="mOpenSheet('menu')">${esc(initials)}</button>
+      <button class="m-logout" onclick="mDoLogout()">Log out</button>
     </header>
     <a class="m-wa" href="${waSupportUrl()}" target="_blank" rel="noopener" aria-label="WhatsApp us now">
       <span class="m-wa-ico"><i class="fa-brands fa-whatsapp"></i></span>
@@ -61915,10 +62043,8 @@ function renderMobileChrome(){
       <i class="fa-solid fa-chevron-right m-wa-go"></i>
     </a>
     <nav class="m-bar">
-      <button class="m-bbtn home" onclick="mHome()">Home</button>
-      <button class="m-bbtn back" onclick="mBack()">&#9664; Back</button>
-      <button class="m-bbtn search" onclick="mOpenSheet('search')">Search</button>
-      <button class="m-bbtn next" onclick="mNext()">Next &#9654;</button>
+      ${tabs.map(tabBtn).join('')}
+      <button class="m-tab ${inTabs ? '' : 'on'}" onclick="mToggleNav()"><i class="fa-solid fa-bars"></i><span>More</span></button>
     </nav>
     ${sheet}
   `;

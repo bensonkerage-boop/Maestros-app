@@ -5215,16 +5215,32 @@ html.force-desktop #mobileViewBtn{display:block;position:fixed;right:14px;bottom
 .m-search-in input{flex:1;min-width:0;border:2px solid #1f72bb;border-radius:0;padding:12px 14px;font-size:15px;outline:none;font-family:inherit;}
 .m-search-in button{border:0;border-radius:0;background:#1f72bb;color:#fff;font-weight:800;padding:0 18px;font-size:14px;cursor:pointer;}
 .m-search-hint{font-size:12px;color:#6b7280;margin:10px 2px 6px;}
-.m-kebab-menu{position:fixed;top:64px;right:10px;background:#fff;border-radius:0;box-shadow:0 10px 30px rgba(0,0,0,.3);min-width:210px;z-index:1600;overflow:hidden;}
+.m-kebab-menu{position:fixed;top:58px;right:8px;background:#fff;border-radius:0;box-shadow:0 10px 30px rgba(0,0,0,.3);min-width:210px;z-index:1600;overflow:hidden;}
 .m-kebab-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;background:#fff;font-size:14px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit;color:#111;}
 .m-kebab-menu button:hover{background:#f3f4f6;}
 .m-kebab-menu button i{width:18px;text-align:center;color:#076b3a;}
 .m-kebab-menu button.danger,.m-kebab-menu button.danger i{color:#b42318;}
 
 @media all{
-  html.is-mobile{--mh-h:64px;--mb-h:70px;}
+  html.is-mobile{--mh-h:60px;--mb-h:68px;}
   html.is-mobile #mChromeRoot{display:block;}
-  html.is-mobile .sidebar{display:none !important;}
+  /* ---- Side menu (opens from the menu button at the top left) ---- */
+  html.is-mobile .sidebar{display:flex !important;flex-direction:column !important;position:fixed !important;top:0 !important;bottom:0 !important;left:0 !important;right:auto !important;width:min(84vw,320px) !important;height:auto !important;z-index:1400 !important;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;overflow-y:auto;overflow-x:hidden;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;box-shadow:none !important;}
+  html.is-mobile.m-nav-open .sidebar{transform:none;visibility:visible;transition:transform .22s ease;box-shadow:8px 0 30px rgba(0,0,0,.4) !important;}
+  html.is-mobile .sidebar .brand{display:flex !important;}
+  html.is-mobile .sidebar .sidebar-footer{display:block !important;}
+  html.is-mobile .sidebar .m-drawer-school{display:block;font-size:12.5px;font-weight:700;letter-spacing:.3px;color:#cfe3ff;text-transform:uppercase;padding:0 4px 4px;}
+  html.is-mobile .sidebar .nav{display:flex;flex-direction:column;align-items:stretch;gap:0;margin-top:2px;padding:2px 0;overflow:visible;flex:1 1 auto;}
+  html.is-mobile .sidebar .nav-item{flex:0 0 auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;width:auto;padding:8px 10px;font-size:14px;font-weight:600;text-align:left;white-space:normal;line-height:1.2;border-radius:8px;}
+  html.is-mobile .sidebar .nav-item i{width:22px;font-size:15px;text-align:center;flex:0 0 22px;}
+  html.is-mobile .sidebar .brand{padding:0 4px 2px !important;margin:0 !important;gap:10px !important;}
+  html.is-mobile .sidebar .brand-icon{width:46px !important;height:46px !important;flex:0 0 46px;}
+  html.is-mobile .sidebar .brand-name{font-size:19px !important;}
+  html.is-mobile .sidebar .sidebar-footer{margin-top:6px !important;padding-top:6px !important;}
+  html.is-mobile .sidebar .nav-item.active{background:rgba(255,255,255,.18);}
+  .m-nav-back{display:none;}
+  html.is-mobile.m-nav-open .m-nav-back{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1390;}
+  .sidebar .m-drawer-school{display:none;}
   html.is-mobile .topbar{display:none !important;}
   /* Parent/Student Portal: its header carries the Log out button, so it stays visible on phones and in the Android app */
   html.is-mobile .portal-topbar{display:flex !important;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:400;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px !important;}
@@ -5233,27 +5249,25 @@ html.force-desktop #mobileViewBtn{display:block;position:fixed;right:14px;bottom
   html.is-mobile .main{padding-top:var(--mh-h) !important;padding-bottom:calc(var(--mb-h) + 10px + env(safe-area-inset-bottom,0px)) !important;}
   html.is-mobile .subbar{top:var(--mh-h) !important;}
 
-  html.is-mobile .m-head{position:fixed;top:0;left:0;right:0;z-index:700;height:var(--mh-h);background:#076b3a;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;color:#fff;box-sizing:border-box;}
-  html.is-mobile .m-head-logo{width:44px;height:44px;flex:0 0 44px;border-radius:0;background:#0a7a3f;display:flex;align-items:center;justify-content:center;overflow:hidden;}
-  html.is-mobile .m-head-logo img{width:100%;height:100%;object-fit:contain;}
-  html.is-mobile .m-head-title{flex:1;min-width:0;line-height:1.15;}
-  html.is-mobile .m-head-title b{display:block;font-size:14.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;}
-  html.is-mobile .m-online{font-size:11.5px;font-weight:800;color:#7dff9b;display:flex;align-items:center;gap:4px;margin-top:5px;}
-  html.is-mobile .m-online::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;}
-  html.is-mobile .m-online.off{color:#ffb4a8;}
-  html.is-mobile .m-hbtn{flex:0 0 auto;width:70px;height:48px;border-radius:0;border:2px solid rgba(255,255,255,.55);font-size:10px;font-weight:800;line-height:1.1;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:0 4px;}
-  html.is-mobile .m-hbtn.acc{background:#7c3aed;color:#fff;}
-  html.is-mobile .m-hbtn.mod{background:#ffc84a;color:#4a2e00;border-color:rgba(255,236,170,.9);}
-  html.is-mobile .m-kebab{flex:0 0 24px;width:24px;height:44px;background:transparent;border:0;color:#fff;font-size:26px;font-weight:700;line-height:1;cursor:pointer;padding:0;}
+  /* ---- Header: [menu] [Search] [Online chip] [avatar] [Log out] ---- */
+  html.is-mobile .m-head{position:fixed;top:0;left:0;right:0;z-index:700;height:var(--mh-h);background:#fff;border-bottom:1px solid #dfe8e2;display:flex;align-items:center;gap:7px;padding:0 8px;color:#111;box-sizing:border-box;}
+  html.is-mobile .m-burger{flex:0 0 42px;width:42px;height:42px;border:0;border-radius:11px;background:#e4f3ea;color:#0a7a3f;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  html.is-mobile .m-hsearch{flex:1 1 0;min-width:70px;height:42px;border:1.5px solid #c9ddd0;border-radius:22px;background:#fff;color:#6b7c71;font-size:16px;font-family:inherit;text-align:left;padding:0 14px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  html.is-mobile .m-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;background:#e4f3ea;color:#176b43;font-size:12px;font-weight:700;white-space:nowrap;}
+  html.is-mobile .m-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;}
+  html.is-mobile .m-chip.off{background:#fde4e1;color:#a3261b;}
+  html.is-mobile .m-avatar{flex:0 0 40px;width:40px;height:40px;border:0;border-radius:50%;background:#e4f3ea;color:#0a7a3f;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;padding:0;text-transform:uppercase;}
+  html.is-mobile .m-logout{flex:0 0 auto;height:38px;border:0;border-radius:11px;background:#e4f3ea;color:#176b43;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;padding:0 11px;white-space:nowrap;}
+  html.is-mobile .m-burger:active,html.is-mobile .m-avatar:active,html.is-mobile .m-logout:active,html.is-mobile .m-hsearch:active{filter:brightness(.93);}
 
-  html.is-mobile .m-bar{position:fixed;left:0;right:0;bottom:0;z-index:650;background:#f5f5f5;display:flex;gap:6px;padding:6px 7px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 12px rgba(0,0,0,.12);box-sizing:border-box;}
-  html.is-mobile .m-bbtn{flex:1;height:52px;border:0;border-radius:0;color:#fff;font-weight:800;font-size:14px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;font-family:inherit;}
-  html.is-mobile .m-bbtn.home{background:#0a7a3f;}
-  html.is-mobile .m-bbtn.back{background:#e67e22;}
-  html.is-mobile .m-bbtn.search{background:#1f72bb;}
-  html.is-mobile .m-bbtn.next{background:#7b3f98;}
-  html.is-mobile .m-bbtn:active{filter:brightness(.88);}
-  /* "WhatsApp us Now" card: phone website and Android app (identical), sits just above the Home / Back / Search / Next bar */
+  /* ---- Bottom bar: Home + three modules + More (opens the side menu) ---- */
+  html.is-mobile .m-bar{position:fixed;left:0;right:0;bottom:0;z-index:650;background:#fff;border-top:1px solid #dfe8e2;display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 12px rgba(0,0,0,.07);box-sizing:border-box;}
+  html.is-mobile .m-tab{flex:1 1 0;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:54px;border-radius:26px;color:#475569;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;padding:0 2px;}
+  html.is-mobile .m-tab i{font-size:19px;}
+  html.is-mobile .m-tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  html.is-mobile .m-tab.on{background:#e4f3ea;color:#0a7a3f;font-weight:800;}
+  html.is-mobile .m-tab:active{filter:brightness(.93);}
+  /* "WhatsApp us Now" card: phone website and Android app (identical), sits just above the bottom bar */
   .m-wa{display:none;}
   html.is-mobile .m-wa{display:flex;align-items:center;gap:12px;position:fixed;left:8px;right:8px;bottom:calc(var(--mb-h) + env(safe-area-inset-bottom,0px) + 6px);z-index:649;box-sizing:border-box;padding:9px 14px;background:#fff;border:1px solid #cfe9d9;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.16);text-decoration:none;color:#0f172a;}
   html.is-mobile .m-wa:active{filter:brightness(.95);}
@@ -5263,11 +5277,12 @@ html.force-desktop #mobileViewBtn{display:block;position:fixed;right:14px;bottom
   .m-wa-txt span{font-size:11.5px;color:#64748b;}
   .m-wa-go{margin-left:auto;color:#25D366;font-size:16px;}
   html.is-mobile .main{padding-bottom:calc(var(--mb-h) + 74px + env(safe-area-inset-bottom,0px)) !important;}
-  html.is-mobile .m-bbtn:disabled{opacity:.4;cursor:default;}
 }
 @media (max-width:360px){
-  html.is-mobile .m-hbtn{width:60px;font-size:9px;}
-  html.is-mobile .m-head-title b{font-size:13px;}
+  html.is-mobile .m-head{gap:5px;padding:0 6px;}
+  html.is-mobile .m-chip{padding:0 8px;font-size:11px;}
+  html.is-mobile .m-logout{padding:0 8px;font-size:12px;}
+  html.is-mobile .m-tab{font-size:10.5px;}
 }
 </style>
 <script>/* MASMS dark mode: toggle button + smooth transition, remembers choice, follows the system by default.
@@ -5571,7 +5586,15 @@ html.is-mobile .app-footer{display:none;}
 @media(max-width:1000px){html:not(.is-mobile) .tb-school,html:not(.is-mobile) .lang-cell{display:none;} html:not(.is-mobile) .search-cell input{width:90px;} html:not(.is-mobile) .topbar{padding:8px 12px;gap:8px;} html:not(.is-mobile) .topbar-right{gap:8px;}}
 @media(max-width:1180px){.hm-stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:900px){.hm-charts{grid-template-columns:1fr;}}
-@media(max-width:520px){.hm-stats{grid-template-columns:1fr;} .hm-val{font-size:24px;}}
+@media(max-width:520px){
+  .hm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .hm-stat{flex-direction:column;align-items:flex-start;gap:8px;padding:13px 12px;}
+  .hm-ico{width:44px;height:44px;font-size:19px;border-radius:13px;}
+  .hm-stat-body{width:100%;}
+  .hm-label{font-size:14px;}
+  .hm-val{font-size:20px;}
+  .hm-delta{font-size:12px;padding:3px 10px;margin-top:6px;}
+}
 /* ---- Dashboard text: Arial Narrow, titles on ONE line on phones ----
    Arial Narrow is an Office font (Windows/Mac); on Android and elsewhere the closest narrow system font is used (Roboto Condensed, Liberation Sans Narrow...),
    so the text stays narrow everywhere. Icons (Font Awesome) are left alone. */
@@ -5668,6 +5691,7 @@ html[data-theme="dark"]:not(.is-mobile) .app{background:#f1f2f6;}
       <!-- Active-school switching is now controlled from the System
            Developer console, not from the sidebar — see the "Active
            school" selector in renderSystemDeveloperPage(). -->
+      <div class="m-drawer-school" id="mDrawerSchool"></div>
       <nav class="nav" id="navList"></nav>
       <div class="sidebar-footer">© MASMS 2026<br>Version 1.0</div>
     </aside>
@@ -61510,7 +61534,7 @@ function mTrackNav(){
   mNavPos = mNavHist.length - 1;
 }
 function mHome(){
-  mSheet = null;
+  mSheet = null; mCloseNav();
   const k = canAccessModule('dashboard') ? 'dashboard' : firstAllowedModule();
   active = k; render();
 }
@@ -61532,9 +61556,24 @@ function mDesktopView(){
   try{ localStorage.setItem('masms_desktop_view','1'); }catch(e){}
   location.reload();
 }
+const M_TAB_LABELS = { dashboard:'Home', students:'Students', finance:'Finance', examinations:'Exams', attendance:'Attendance', classes:'Classes', teachers:'Staff', academics:'Academics', communication:'Comms', myprofile:'Profile', announcements:'Notices', sysdev:'Developer', timetable:'Timetable', reports:'Reports', settings:'Settings' };
+// Bottom bar: Home, then up to three of the most used modules this person may open (the rest are in the side menu behind "More")
+function mTabs(){
+  const ok = k => canAccessModule(k);
+  const home = ok('dashboard') ? 'dashboard' : firstAllowedModule();
+  const out = [home];
+  ['students','finance','examinations','attendance','classes','teachers','academics'].forEach(k => { if(out.length < 4 && ok(k) && out.indexOf(k) < 0) out.push(k); });
+  NAV_ITEMS.forEach(n => { if(out.length < 4 && ok(n.key) && out.indexOf(n.key) < 0 && n.key !== 'legal') out.push(n.key); });
+  return out.filter(Boolean);
+}
+function mOpenNav(){ mSheet = null; document.documentElement.classList.add('m-nav-open'); }
+function mCloseNav(){ document.documentElement.classList.remove('m-nav-open'); }
+function mToggleNav(){ if(document.documentElement.classList.contains('m-nav-open')) mCloseNav(); else { mOpenNav(); renderMobileChrome(); } }
+document.addEventListener('click', e => { if(e.target && e.target.closest && e.target.closest('#navList .nav-item')) setTimeout(mCloseNav, 0); }, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') mCloseNav(); });
 function mOpenSheet(name){ mSheet = (mSheet === name ? null : name); renderMobileChrome(); if(mSheet === 'search'){ const i = document.getElementById('mSearchInput'); if(i) i.focus(); } }
 function mCloseSheet(){ mSheet = null; renderMobileChrome(); }
-function mGo(key){ mSheet = null; if(canAccessModule(key)){ active = key; } render(); }
+function mGo(key){ mSheet = null; mCloseNav(); if(canAccessModule(key)){ active = key; } render(); }
 function mSearchModules(q){
   q = String(q || '').trim().toLowerCase();
   const el = document.getElementById('mSearchMods');
@@ -61555,7 +61594,7 @@ function mSearchGo(){
   mSheet = null;
   globalSearch();
 }
-function mDoLogout(){ mSheet = null; renderMobileChrome(); logout(); }
+function mDoLogout(){ mSheet = null; mCloseNav(); renderMobileChrome(); logout(); }
 function mRefresh(){ mSheet = null; render(); }
 
 // "WhatsApp us Now": always opens a WhatsApp chat with the System Developer / company. The number is taken from
@@ -61591,14 +61630,7 @@ function renderMobileChrome(){
   const canBack = mNavPos > 0, canNext = mNavPos < mNavHist.length - 1;
 
   let sheet = '';
-  if(mSheet === 'modules'){
-    const items = NAV_ITEMS.filter(n => canAccessModule(n.key));
-    const cur = active === 'subjects' ? 'academics' : active;
-    sheet = `<div class="m-sheet-back" onclick="if(event.target===this) mCloseSheet()"><div class="m-sheet">
-      <div class="m-sheet-h"><span>All modules</span><button onclick="mCloseSheet()">&#10005;</button></div>
-      <div class="m-sheet-b"><div class="m-mod-grid">${items.map(n => `<button class="m-mod ${cur===n.key?'on':''}" onclick="mGo('${n.key}')"><i class="fa-solid ${n.icon}"></i>${esc(t(n.key))}</button>`).join('')}</div></div>
-    </div></div>`;
-  } else if(mSheet === 'account'){
+  if(mSheet === 'account'){
     sheet = `<div class="m-sheet-back" onclick="if(event.target===this) mCloseSheet()"><div class="m-sheet">
       <div class="m-sheet-h"><span>My account</span><button onclick="mCloseSheet()">&#10005;</button></div>
       <div class="m-sheet-b">
@@ -61635,13 +61667,19 @@ function renderMobileChrome(){
       </div></div>`;
   }
 
+  const nm = String(typeof currentUserName !== 'undefined' ? currentUserName : '').trim(), parts = nm.split(/\s+/).filter(Boolean);
+  const initials = ((parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || '?').slice(0, 2))).toUpperCase();
+  const dsEl = document.getElementById('mDrawerSchool'); if(dsEl) dsEl.textContent = school;
+  const cur = active === 'subjects' ? 'academics' : active, tabs = mTabs(), inTabs = tabs.some(k => k === cur);
+  const tabBtn = k => { const n = NAV_ITEMS.find(x => x.key === k) || { icon:'fa-table-cells-large' }; return `<button class="m-tab ${cur===k?'on':''}" onclick="mGo('${k}')"><i class="fa-solid ${n.icon}"></i><span>${esc(M_TAB_LABELS[k] || t(k))}</span></button>`; };
+
   root.innerHTML = `
+    <div class="m-nav-back" onclick="mCloseNav()"></div>
     <header class="m-head">
-      <div class="m-head-logo">${logo}</div>
-      <div class="m-head-title"><b title="${esc(school)}">${esc(school)}</b><div class="m-online ${mOnline ? '' : 'off'}">${mOnline ? 'ONLINE' : 'OFFLINE'}</div></div>
-      <button class="m-hbtn acc" onclick="mOpenSheet('account')">My<br>Account</button>
-      <button class="m-hbtn mod" onclick="mOpenSheet('modules')">All<br>Modules</button>
-      <button class="m-kebab" aria-label="More" onclick="mOpenSheet('menu')">&#8942;</button>
+      <button class="m-burger" aria-label="Open the menu" onclick="mToggleNav()"><i class="fa-solid fa-bars"></i></button>
+      <button class="m-hsearch" onclick="mOpenSheet('search')">Search</button>
+      <button class="m-avatar" aria-label="My account" title="${esc(nm)}" onclick="mOpenSheet('menu')">${esc(initials)}</button>
+      <button class="m-logout" onclick="mDoLogout()">Log out</button>
     </header>
     <a class="m-wa" href="${waSupportUrl()}" target="_blank" rel="noopener" aria-label="WhatsApp us now">
       <span class="m-wa-ico"><i class="fa-brands fa-whatsapp"></i></span>
@@ -61649,10 +61687,8 @@ function renderMobileChrome(){
       <i class="fa-solid fa-chevron-right m-wa-go"></i>
     </a>
     <nav class="m-bar">
-      <button class="m-bbtn home" onclick="mHome()">Home</button>
-      <button class="m-bbtn back" onclick="mBack()">&#9664; Back</button>
-      <button class="m-bbtn search" onclick="mOpenSheet('search')">Search</button>
-      <button class="m-bbtn next" onclick="mNext()">Next &#9654;</button>
+      ${tabs.map(tabBtn).join('')}
+      <button class="m-tab ${inTabs ? '' : 'on'}" onclick="mToggleNav()"><i class="fa-solid fa-bars"></i><span>More</span></button>
     </nav>
     ${sheet}
   `;
