@@ -150,9 +150,16 @@ const slug = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').repl
 
 app.locals.auth = auth;
 app.locals.snapKey = snapKey;
+// Who do these typed staff details belong to in one school? (used to confirm the school administrator before a sensitive change)
+app.locals.staffOf = async (code, username, password) => {
+  const s = await getStore(), t = (await s.getTenant(code)) || { code };
+  for (const src of await signInSources(s, t)) { const hit = findStaffLogin(src.data, username, password); if (hit) return hit; }
+  return null;
+};
 app.use('/api', require('./comms').router);
 app.use('/api', require('./recover').router);
 app.use('/api', require('./ai-mark').router);
+app.use('/api', require('./photos')({ auth, wrap, getStore }));
 
 app.get('/api/health', wrap(async (req, res) => { await getStore(); res.json({ ok: true }); }));
 
@@ -255,7 +262,8 @@ app.put('/api/users/:username/password', auth, adminOnly, wrap(async (req, res) 
 const ORPHAN_GRACE_MS = (process.env.ORPHAN_GRACE_HOURS === undefined || process.env.ORPHAN_GRACE_HOURS === '' ? 24 : Number(process.env.ORPHAN_GRACE_HOURS)) * 3600 * 1000;
 async function purgeTenant(s, t) {
   const users = await s.deleteUsersOfTenant(t.code);
-  await s.deleteSnapshot(snapKey(t.code)); await s.deleteTx('dir:' + t.code); await s.deleteTx('orphan:' + t.code);
+  await s.deleteSnapshot(snapKey(t.code)); await s.deleteTx('dir:' + t.code); await s.deleteTx('orphan:' + t.code); await s.deleteTx('__email__:' + t.code);
+  await s.deleteWallet(t.code); await s.deletePhotos(t.code); await s.deleteTx('__mpesa__:' + t.code);   // a later school with the same code starts clean
   await s.deleteTenant(t.code); forget();
   return users;
 }

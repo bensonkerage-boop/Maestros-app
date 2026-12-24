@@ -1358,6 +1358,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .cal-event-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
   .cal-event-title{font-size:13px;font-weight:600;color:var(--text);flex:1;}
   .cal-event-type{font-size:11px;color:var(--muted);white-space:nowrap;}
+  /* Calendar colours */
+  .cal-nav .cal-today-btn{width:auto;}
+  .cal-header{background:linear-gradient(90deg,#1e3f78,#2f5fa8);padding:12px 14px;}
+  .cal-header .cal-title{color:#fff;font-size:19px;}
+  .cal-header .cal-add-btn{background:#ffc83d;color:#152c58;}
+  .cal-header .cal-add-btn:hover{background:#ffd76b;}
+  .cal-legend-item{background:var(--c);color:#fff;padding:4px 10px;}
+  .cal-legend-dot{display:none;}
+  .cal-weekday{background:#2f5fa8;color:#fff;padding:7px 0;}
+  .cal-weekday.weekend{background:#c2410c;}
+  .cal-cell{min-width:0;background:#eaf1fb;border-color:#c5d8f3;}
+  .cal-cell.weekend{background:#fff0e2;border-color:#fbd3ae;}
+  .cal-cell.has-event{background:var(--c);background:color-mix(in srgb,var(--c) 24%,#fff);border-color:var(--c);border-top-width:4px;}
+  .cal-cell.outside{background:#f4f5f8;border-color:var(--border);}
+  .cal-cell.outside .cal-chip{opacity:.6;}
+  .cal-cell.today{border-color:#152c58;box-shadow:0 0 0 2px #152c58 inset;}
+  .cal-cell.selected{border-color:#d99a00;box-shadow:0 0 0 3px #ffc83d inset;}
+  .cal-chip{background:var(--c);background:color-mix(in srgb,var(--c) 72%,#000);color:#fff;font-size:10px;font-weight:600;line-height:1.5;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  @media(max-width:600px){ .cal-grid{gap:3px;} .cal-cell{padding:3px;min-height:60px;} .cal-chip{font-size:0;height:6px;} }
   .cal-form{
     background:#fafbfd;border:1px solid var(--border);border-radius:0;padding:16px;margin-bottom:16px;
     display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:end;
@@ -3715,19 +3734,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .merit-student-name{font-weight:600;color:var(--text);font-size:11px;}
   .merit-student-adm{font-size:9.5px;color:var(--muted);}
   .merit-mark{font-weight:700;color:var(--text);}
-  .merit-grade{display:block;font-size:8.5px;color:var(--muted);margin-top:1px;}
+  .merit-grade{display:inline;font-size:8.5px;color:var(--muted);margin-left:3px;}
   .merit-empty-cell{color:var(--border);}
   .merit-total{font-weight:700;color:var(--navy);}
   .merit-mean{font-weight:700;color:var(--green);}
-  /* Sign-off boxes at the end of the merit list (Prepared by / Confirmed by) */
-  .merit-signoff{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;padding:6px 14px 26px;}
-  .merit-signoff-box{flex:1 1 170px;max-width:230px;border:1px solid var(--text);padding:8px 10px 6px;font-size:12px;color:var(--text);background:var(--card,transparent);}
-  .merit-signoff-box .so-head{font-weight:700;text-align:center;margin-bottom:6px;}
-  .merit-signoff-box .so-row{display:flex;align-items:center;gap:6px;min-height:34px;}
-  .merit-signoff-box .so-name{min-height:20px;}
-  .merit-signoff-box .so-sig img{max-height:30px;max-width:100%;object-fit:contain;}
-  .merit-signoff-box .so-role{text-align:center;margin-top:4px;}
-
   /* Letterhead shown above the class list table, mirroring the printed layout */
   .letterhead{padding:20px 24px 16px;}
   .letterhead-top{display:flex;align-items:center;justify-content:space-between;gap:16px;}
@@ -4353,6 +4363,46 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .send-btn:hover{background:var(--blue-dark);}
 
   /* ---- Messaging: SMS-style inbox ---- */
+  .se-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;padding:18px;align-items:start;}
+  .se-main,.se-side{display:flex;flex-direction:column;gap:14px;min-width:0;}
+  .se-card{border:1px solid var(--border);padding:18px;font-size:13px;color:var(--text);}
+  .se-card h3{display:flex;align-items:center;gap:9px;font-size:14px;margin:0 0 12px;}
+  .se-card h3:not(:first-child){margin-top:22px;}
+  .se-card h3 span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#6d28d9;color:#fff;font-size:12px;}
+  .se-status{display:flex;gap:12px;align-items:center;padding:13px 16px;border:1px solid #f5d38a;background:#fff7e6;color:#7a5200;font-size:13px;}
+  .se-status.on{border-color:#a7e3c5;background:#e9f9f1;color:#0b6b45;}
+  .se-status i{font-size:20px;}
+  .se-status span{display:block;overflow-wrap:anywhere;}
+  .se-providers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .se-prov{display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 6px;border:1px solid var(--border);background:transparent;color:inherit;font:600 12.5px/1.3 inherit;font-family:inherit;cursor:pointer;text-align:center;}
+  .se-prov i{font-size:19px;color:var(--muted);}
+  .se-prov.on{border-color:#6d28d9;box-shadow:inset 0 0 0 1px #6d28d9;}
+  .se-prov.on i{color:#7c3aed;}
+  .se-steps{margin:0;padding-left:20px;line-height:1.65;overflow-wrap:anywhere;}
+  .se-hint{color:var(--muted);font-size:12px;line-height:1.55;margin:9px 0 0;}
+  .se-field{display:block;font-weight:600;font-size:12px;margin:0 0 12px;min-width:0;}
+  .se-field input,.se-field select{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 11px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-weight:400;font-size:13.5px;}
+  .se-row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px;}
+  .se-row.two{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .se-confirm{border-top:1px solid var(--border);padding-top:14px;margin-top:6px;}
+  .se-confirm .se-hint{margin:3px 0 10px;}
+  .se-actions{display:flex;gap:9px;flex-wrap:wrap;}
+  .se-btn{padding:10px 18px;border:1px solid #6d28d9;background:#6d28d9;color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;}
+  .se-btn.ghost{background:transparent;color:inherit;border-color:var(--border);}
+  .se-btn:disabled{opacity:.6;cursor:default;}
+  .se-note{margin:0 0 12px;padding:9px 11px;border:1px solid;line-height:1.5;}
+  .se-note.ok{border-color:#a7e3c5;background:#e9f9f1;color:#0b6b45;}
+  .se-note.bad{border-color:#fbc4cc;background:#fdecef;color:#a3142f;}
+  .se-note[hidden]{display:none;}
+  .se-mail{background:#fff;color:#1f2937;border:1px solid #dde2ea;overflow-wrap:anywhere;}
+  .se-mail-from{padding:9px 13px;font-size:12px;border-bottom:1px solid #e6eaf0;}
+  .se-mail-band{background:#152c58;border-bottom:3px solid #e2a526;color:#fff;padding:13px;font-weight:700;font-size:15px;}
+  .se-mail-body{padding:13px;line-height:1.55;}
+  .se-mail-body b{color:#152c58;}
+  .se-mail-body p{margin:7px 0 0;}
+  .se-mail-foot{padding:10px 13px;border-top:1px solid #e6eaf0;color:#6b7280;font-size:11px;}
+  @media (max-width:900px){.se-wrap{grid-template-columns:minmax(0,1fr);padding:12px;}}
+  @media (max-width:480px){.se-providers{grid-template-columns:repeat(2,minmax(0,1fr));}.se-row,.se-row.two{grid-template-columns:minmax(0,1fr);}}
   .msg-topbar{background:#6d28d9;display:flex;flex-wrap:wrap;}
   .msg-topbar-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;background:transparent;border:none;font-family:inherit;white-space:nowrap;}
   .msg-topbar-tab.active{background:#581fac;}
@@ -6099,17 +6149,17 @@ const NAV_ITEMS = [
   { key:"academics", label:"Academics", icon:"fa-book-open", note:"Subjects, pathways & syllabus" },
   { key:"examinations", label:"Examinations & Analysis", icon:"fa-file-lines", note:"Create exams, grading & marks" },
   { key:"finance", label:"Accounting & Finance", icon:"fa-wallet", note:"Fees & invoices" },
+  { key:"attendance", label:"Attendance", icon:"fa-clipboard-check", note:"Daily records" },
+  { key:"announcements", label:"Announcement", icon:"fa-bullhorn", note:"Post & manage school announcements" },
+  { key:"communication", label:"Communication", icon:"fa-comments", note:"Parent & staff comms" },
+  { key:"cocurricular", label:"Co-curricular", icon:"fa-trophy", note:"Clubs & sports" },
   { key:"stores", label:"Stores", icon:"fa-boxes-stacked", note:"Inventory, stock in/out & requisitions" },
   { key:"library", label:"Library", icon:"fa-book-bookmark", note:"Books & borrowing" },
   { key:"laboratory", label:"Laboratory", icon:"fa-flask", note:"Apparatus, chemicals & lab safety" },
-  { key:"cocurricular", label:"Co-curricular", icon:"fa-trophy", note:"Clubs & sports" },
-  { key:"attendance", label:"Attendance", icon:"fa-clipboard-check", note:"Daily records" },
   { key:"boarding", label:"Boarding", icon:"fa-bed", note:"Dormitories, roll call & exeats" },
   { key:"medicalalerts", label:"Medical Alerts", icon:"fa-briefcase-medical", note:"Learner health recommendations & acknowledgements" },
   { key:"portal", label:"Parent/Student Portal", icon:"fa-people-arrows", note:"Self-service access for parents & students" },
   { key:"transport", label:"Transport", icon:"fa-bus", note:"Routes & vehicles" },
-  { key:"communication", label:"Communication", icon:"fa-comments", note:"Parent & staff comms" },
-  { key:"announcements", label:"Announcement", icon:"fa-bullhorn", note:"Post & manage school announcements" },
   { key:"reports", label:"Reports", icon:"fa-chart-column", note:"Generate school reports" },
   { key:"settings", label:"Settings", icon:"fa-gear", note:"Schools & preferences" },
   { key:"legal", label:"Maestro Legal", icon:"fa-scale-balanced", note:"Terms of use, privacy & licence" },
@@ -6606,18 +6656,15 @@ function renderLoginPage(){
         <div class="nl-mtitle">Reset password</div>
         <p class="nl-msub">Choose where to send your 6-digit reset code</p>
 
-        <div class="nl-via" role="group" aria-label="Send the code to">
-          <button type="button" class="nl-viabtn on" id="reset_via_sms" aria-pressed="true" onclick="setResetVia('sms')"><i class="fa-solid fa-mobile-screen-button"></i><span>Phone (SMS)</span></button>
-          <button type="button" class="nl-viabtn" id="reset_via_email" aria-pressed="false" onclick="setResetVia('email')"><i class="fa-regular fa-envelope"></i><span>Email</span></button>
-        </div>
+        
 
         <div class="nl-field">
           <label for="reset_pw_phone">Phone, email or Adm No</label>
           <div class="nl-inwrap">
             <span class="nl-lead"><i class="fa-solid fa-mobile-screen-button" id="reset_via_icon"></i></span>
-            <input id="reset_pw_phone" type="text" autocomplete="username" placeholder="Phone or admission number">
+            <input id="reset_pw_phone" type="text" autocomplete="username" placeholder="Phone, email or admission number">
           </div>
-          <div class="nl-hint" id="reset_via_hint">The code is sent by SMS to the phone number on file.</div>
+          <div class="nl-hint" id="reset_via_hint">The code is sent to both the phone number and the email on file.</div>
         </div>
         <button type="button" class="nl-submit" id="reset_pw_send" onclick="sendResetCode()">Send code</button>
         <div class="nl-wa"><a href="#" id="reset_pw_wa_link" onclick="sendResetCode('whatsapp');return false;"><i class="fa-brands fa-whatsapp"></i> Send the code on WhatsApp instead</a></div>
@@ -6720,7 +6767,6 @@ function openResetPassword(){
   try{ clearInterval(resetPwWaitTimer); }catch(_e){}
   const sendBtn = document.getElementById('reset_pw_send'); if(sendBtn){ sendBtn.disabled = false; sendBtn.textContent = 'Send code'; }
   resetPwSay('');
-  setResetVia('sms');
   setTimeout(() => document.getElementById('reset_pw_phone')?.focus(), 0);
 }
 
@@ -6758,24 +6804,14 @@ function resetPwApi(path, body){
           () => { throw new Error('No internet connection. Connect to the internet to reset your password.'); });
 }
 let resetPwWaitTimer = null;
-let resetPwVia = 'sms';   // where the code goes: 'sms' (phone) or 'email'
-function setResetVia(v){
-  resetPwVia = v === 'email' ? 'email' : 'sms';
-  const sms = resetPwVia === 'sms';
-  [['reset_via_sms', sms], ['reset_via_email', !sms]].forEach(([id, on]) => { const b = document.getElementById(id); if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
-  const inp = document.getElementById('reset_pw_phone'); if(inp) inp.placeholder = sms ? 'Phone or admission number' : 'Email or admission number';
-  const ic = document.getElementById('reset_via_icon'); if(ic) ic.className = sms ? 'fa-solid fa-mobile-screen-button' : 'fa-regular fa-envelope';
-  const h = document.getElementById('reset_via_hint'); if(h) h.textContent = sms ? 'The code is sent by SMS to the phone number on file.' : 'The code is sent to the email address on file.';
-}
 function sendResetCode(via){
-  via = via || resetPwVia;
   if(!document.getElementById('reset_pw_phone').value.trim()){ resetPwSay('Enter your phone number, email address or admission number.', true); return; }
   const btn = document.getElementById('reset_pw_send');
   if(btn && btn.disabled) return;
   resetPwSay('Sending the code…');
   if(btn) btn.disabled = true;
-  resetPwApi('/auth/recover/send', { phone: document.getElementById('reset_pw_phone').value.trim(), via: (via === 'email' || via === 'whatsapp' || via === 'sms') ? via : undefined }).then(r => {
-    resetPwSay('If an account matches, a code has been sent to the phone, WhatsApp or email on file. It is valid for ' + (r.minutes || 10) + ' minutes.');
+  resetPwApi('/auth/recover/send', { phone: document.getElementById('reset_pw_phone').value.trim(), via: via === 'whatsapp' ? via : undefined }).then(r => {
+    resetPwSay('If an account matches, a code has been sent to the phone and email on file. It is valid for ' + (r.minutes || 10) + ' minutes.');
     const code = document.getElementById('reset_pw_code'); if(code) code.focus();
     let left = 60; clearInterval(resetPwWaitTimer);
     resetPwWaitTimer = setInterval(() => {
@@ -8356,7 +8392,7 @@ function renderFinanceDiscountsTab(){
         <form onsubmit="addFeeAdjustment(event)">
           <div class="form-grid-2">
             <label class="field"><span>Admission Number</span>
-              <input id="fa_admission" type="text" placeholder="e.g. 4001" onchange="faAutofillFromAdmission(this.value)">
+              <input id="fa_admission" type="text" placeholder="" onchange="faAutofillFromAdmission(this.value)">
             </label>
             <label class="field"><span>Student Name&nbsp;<span class="req">*</span></span>
               <input id="fa_student" type="text" list="fa_student_list" placeholder="Student name" onchange="faAutofillFromStudent(this.value)">
@@ -8368,17 +8404,17 @@ function renderFinanceDiscountsTab(){
               </select>
             </label>
             <label class="field"><span>Amount (Ksh)&nbsp;<span class="req">*</span></span>
-              <input id="fa_amount" type="number" min="0" placeholder="e.g. 20000" oninput="updateFeeAdjustmentPreview()">
+              <input id="fa_amount" type="number" min="0" placeholder="" oninput="updateFeeAdjustmentPreview()">
             </label>
             <label class="field"><span>Approved By&nbsp;<span class="req">*</span></span>
-              <input id="fa_approvedby" type="text" placeholder="e.g. Principal - Full name" value="${currentUserName||''}">
+              <input id="fa_approvedby" type="text" placeholder="" value="${currentUserName||''}">
             </label>
             <label class="field"><span>Date&nbsp;<span class="req">*</span></span>
               <input id="fa_date" type="date" value="${new Date().toISOString().slice(0,10)}">
             </label>
           </div>
           <label class="field"><span>Reason&nbsp;<span class="req">*</span></span>
-            <input id="fa_reason" type="text" placeholder="e.g. Academic excellence award">
+            <input id="fa_reason" type="text" placeholder="">
           </label>
           <label class="field"><span>Supporting Remarks</span>
             <textarea id="fa_remarks" rows="2" placeholder="Optional additional context, conditions, or references"></textarea>
@@ -8511,13 +8547,26 @@ let parentPortalNotifications = []; // log of statements pushed to the parent po
 // note: the school's payment accounts on the left, the Principal's
 // signature (if uploaded) and name on the right — so a printed statement is
 // both payable and authorised without extra steps.
+// Signature lines on fee statements: the head's name, then their title from Roles & Responsibilities.
+function feeStatementPrincipal(profile){
+  const titles = ["Chief Principal", "Senior Principal", "Principal"];
+  const words = v => String(v || '').toLowerCase().split(/\s+/).filter(Boolean).sort().join(' ');
+  let name = String(profile.principalName || '').trim();
+  if(titles.some(t => t.toLowerCase() === name.toLowerCase())) name = '';
+  const heads = teachersList.filter(t => titles.includes(t.responsibility))
+    .sort((a,b) => titles.indexOf(a.responsibility) - titles.indexOf(b.responsibility));
+  const match = name && teachersList.find(t => words(teacherFullName(t)) === words(name) || words(teacherTwoNames(t)) === words(name));
+  const head = match && titles.includes(match.responsibility) ? match : heads[0];
+  if(!name && head) name = teacherFullName(head);
+  return { name, title: head ? head.responsibility : 'Principal' };
+}
 function feeStatementSignoffBlockHtml(){
   const accounts = schoolAccountsFor(currentSchool);
   const profile = getSchoolProfile(currentSchool);
   const accountsHtml = accounts.length
     ? accounts.map(a => `<div style="margin-bottom:4px;">${formatSchoolAccount(a)}</div>`).join('')
     : `<div style="color:var(--muted);">No payment accounts on file.</div>`;
-  const principalName = profile.principalName || '';
+  const principal = feeStatementPrincipal(profile);
   const signatureImg = profile.principalSignature
     ? `<img src="${profile.principalSignature}" style="max-height:46px;max-width:180px;object-fit:contain;">`
     : `<div style="height:46px;"></div>`;
@@ -8529,8 +8578,8 @@ function feeStatementSignoffBlockHtml(){
       </div>
       <div style="flex:1;text-align:right;">
         ${signatureImg}
-        <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px;font-weight:700;color:var(--text);">${principalName || 'Principal'}</div>
-        <div style="color:var(--muted);">Principal</div>
+        <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px;font-weight:700;color:var(--text);min-height:18px;">${principal.name}</div>
+        <div style="color:var(--muted);">${principal.title}</div>
       </div>
     </div>
   `;
@@ -8721,7 +8770,7 @@ function renderPortalLoginPreviewModal(){
             <input id="portalPreviewPhone" type="text" placeholder="Phone number" autocomplete="off" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this)">
           </label>
           <label class="field"><span>Student Admission Number</span>
-            <input id="portalPreviewAdm" type="text" placeholder="e.g. 4001" autocomplete="off">
+            <input id="portalPreviewAdm" type="text" placeholder="" autocomplete="off">
           </label>
           ${portalPreviewError ? `<div class="login-error-banner"><i class="fa-solid fa-circle-exclamation"></i> ${portalPreviewError}</div>` : ''}
           <button type="submit" class="btn-primary" style="width:100%;"><i class="fa-solid fa-arrow-right-to-bracket"></i>&nbsp; Log in</button>
@@ -9522,9 +9571,11 @@ function downloadClassFeeStatementsPdf(){
     doc.setFont('times','normal');
     doc.setFontSize(12);
     doc.setTextColor(30,41,59);
-    doc.text(profile.principalName || 'Principal', rightX, sigY + 14, { align:'right' });
+    const principal = feeStatementPrincipal(profile);
+    if(principal.name) doc.text(principal.name, rightX, sigY + 14, { align:'right' });
+    doc.text(principal.title, rightX, sigY + 27, { align:'right' });
 
-    ny = Math.max(ny, sigY + 14);
+    ny = Math.max(ny, sigY + 27);
   }
 
   classStudents.forEach((student, i) => {
@@ -9749,7 +9800,7 @@ async function sendFeeSms(e){
     feeSendState = { sending: true, label: 'Sending SMS…', sub: `To ${built.length} guardian${built.length===1?'':'s'}` };
     renderSmsModal();
     const needed = smsCreditsNeeded(built.map(r => ({ phone: r.phone, message: r.message })));
-    if(smsCreditBalance < needed){
+    if(smsShort(needed)){
       feeSendState = null; renderSmsModal();
       alert(`You need ${needed} SMS credit${needed===1?'':'s'} but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`);
       return;
@@ -10289,11 +10340,11 @@ function renderLostDamagedForm(){
   const regOptions = libraryLoans.filter(l => !l.returnDate).map(l => l.regNumber).filter(Boolean);
   return `
     <label class="field"><span>Accession Number</span>
-      <input id="ld_accession" type="text" list="ldAccessionList" placeholder="e.g. LIB-0001-1" oninput="onLostDamagedAccessionInput(this.value)">
+      <input id="ld_accession" type="text" list="ldAccessionList" placeholder="" oninput="onLostDamagedAccessionInput(this.value)">
       <datalist id="ldAccessionList">${regOptions.map(r => `<option value="${r}">`).join('')}</datalist>
     </label>
     <label class="field"><span>Book Title&nbsp;<span class="req">*</span></span>
-      <input id="ld_title" type="text" placeholder="e.g. Things Fall Apart">
+      <input id="ld_title" type="text" placeholder="">
     </label>
     <label class="field"><span>Borrower&nbsp;<span class="req">*</span></span>
       <input id="ld_borrower" type="text" placeholder="Name">
@@ -10325,7 +10376,7 @@ function renderLostDamagedForm(){
       </select>
     </label>
     <label class="field"><span>Responsible Staff</span>
-      <input id="ld_staff" type="text" placeholder="e.g. John Kamau" value="${currentUserName || ''}">
+      <input id="ld_staff" type="text" placeholder="" value="${currentUserName || ''}">
     </label>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px;">
       <button class="btn-primary" style="width:auto;padding:11px 22px;" onclick="submitLostDamagedReport()"><i class="fa-solid fa-triangle-exclamation"></i> Log lost/damaged book</button>
@@ -10424,7 +10475,7 @@ function updateIssueBorrowerType(type){
   }
   if(idInput){
     idInput.value = "";
-    idInput.placeholder = type === "teacher" ? "e.g. TSC-55210" : "e.g. 4001";
+    idInput.placeholder = type === "teacher" ? "" : "";
   }
   updateIssueMemberDetails("");
 }
@@ -11359,20 +11410,20 @@ function renderQuizEditor(){
   const typedBody = (x, i) => qt === 'short' ? `
       <div style="margin-top:8px;">
         <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">Accepted answers — one per line (capital letters, extra spaces and a full stop at the end are ignored)</div>
-        <textarea rows="2" placeholder="e.g. photosynthesis" style="width:100%;box-sizing:border-box;padding:8px;font-family:inherit;font-size:13px;" oninput="qzSetAccepted(${i},this.value)">${qzEsc((Array.isArray(x.accepted) ? x.accepted : []).join('\n'))}</textarea>
+        <textarea rows="2" placeholder="" style="width:100%;box-sizing:border-box;padding:8px;font-family:inherit;font-size:13px;" oninput="qzSetAccepted(${i},this.value)">${qzEsc((Array.isArray(x.accepted) ? x.accepted : []).join('\n'))}</textarea>
         <div style="font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 4px;">Worked answer / explanation (optional, only teachers see it)</div>
         <textarea rows="2" style="width:100%;box-sizing:border-box;padding:8px;font-family:inherit;font-size:13px;" oninput="qzSetModel(${i},this.value)">${qzEsc(x.modelAnswer || '')}</textarea>
       </div>` : `
       <div style="margin-top:10px;border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--blue-tint, #f4f8ff);">
         <div style="font-weight:700;font-size:13px;margin-bottom:2px;"><i class="fa-solid fa-list-check" style="color:var(--blue);"></i>&nbsp;Marking scheme <span style="font-weight:400;color:var(--muted);font-size:12px;">(only teachers see it)</span></div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Write the worked answer, then list each point that earns marks. A learner's answer is compared with every point and earns its marks in full, in part (in proportion to how much of the point is there) or not at all. Numbers must match exactly. Equivalent working counts (1/2 = 0.5, 5 = x for x = 5, 2*x = 2x). In Mathematics, a step the learner skips is credited when a later step or the final answer is correct; tick <strong>Must be shown</strong> on a point that has to appear (a formula, a "show that" step). Questions with no points are marked by you.</div>
-        <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);">Worked / model answer<br><textarea rows="3" placeholder="e.g. 2 x 5 + 3 = 13. The answer is 13." style="width:100%;box-sizing:border-box;padding:8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetModel(${i},this.value)">${qzEsc(x.modelAnswer || '')}</textarea></label>
+        <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);">Worked / model answer<br><textarea rows="3" placeholder="" style="width:100%;box-sizing:border-box;padding:8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetModel(${i},this.value)">${qzEsc(x.modelAnswer || '')}</textarea></label>
         ${(Array.isArray(x.points) ? x.points : []).map((pt, k) => `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
           <span style="font-weight:700;color:var(--muted);width:22px;padding-top:7px;">${k+1}.</span>
-          <label style="flex:2;min-width:200px;font-size:11.5px;font-weight:700;color:var(--muted);">Point / step that earns marks<br><input type="text" value="${qzEsc(pt.text || '')}" placeholder="e.g. Substitutes correctly: 2 x 5 + 3" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetPtText(${i},${k},this.value)"></label>
-          <label style="flex:2;min-width:180px;font-size:11.5px;font-weight:700;color:var(--muted);">Other accepted wording / values (one per line, optional)<br><textarea rows="2" placeholder="e.g. 2(5)+3" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetPtAlt(${i},${k},this.value)">${qzEsc((Array.isArray(pt.alt) ? pt.alt : []).join('\n'))}</textarea></label>
-          <label style="flex:1;min-width:150px;font-size:11.5px;font-weight:700;color:var(--muted);" title="Words that must be spelled exactly, one per line (for example photosynthesis). Other words forgive small spelling slips."><span style="display:block;">Key terms (exact spelling)</span><textarea rows="2" placeholder="e.g. photosynthesis" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetPtTerms(${i},${k},this.value)">${qzEsc((Array.isArray(pt.terms) ? pt.terms : []).join('\n'))}</textarea></label>
+          <label style="flex:2;min-width:200px;font-size:11.5px;font-weight:700;color:var(--muted);">Point / step that earns marks<br><input type="text" value="${qzEsc(pt.text || '')}" placeholder="" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetPtText(${i},${k},this.value)"></label>
+          <label style="flex:2;min-width:180px;font-size:11.5px;font-weight:700;color:var(--muted);">Other accepted wording / values (one per line, optional)<br><textarea rows="2" placeholder="" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetPtAlt(${i},${k},this.value)">${qzEsc((Array.isArray(pt.alt) ? pt.alt : []).join('\n'))}</textarea></label>
+          <label style="flex:1;min-width:150px;font-size:11.5px;font-weight:700;color:var(--muted);" title="Words that must be spelled exactly, one per line (for example photosynthesis). Other words forgive small spelling slips."><span style="display:block;">Key terms (exact spelling)</span><textarea rows="2" placeholder="" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:400;" oninput="qzSetPtTerms(${i},${k},this.value)">${qzEsc((Array.isArray(pt.terms) ? pt.terms : []).join('\n'))}</textarea></label>
           <label style="font-size:11.5px;font-weight:700;color:var(--muted);">Marks<br><input type="number" min="1" max="100" step="1" value="${qzEsc(pt.marks == null ? 1 : pt.marks)}" style="width:70px;padding:6px 8px;" oninput="qzSetPtMarks(${i},${k},this.value)"></label>
           <label style="font-size:11.5px;font-weight:700;color:var(--muted);" title="Tick for a point that must be written down (for example a formula, or a 'show that' step). Other steps are credited when a later step or the final answer is correct."><span style="display:block;">Must be shown</span><input type="checkbox" ${pt.shown ? 'checked' : ''} onchange="qzSetPtShown(${i},${k},this.checked)" style="margin-top:8px;"></label>
           <button type="button" class="link-btn danger" style="margin-top:20px;" onclick="qzDelPt(${i},${k})" title="Remove this point"><i class="fa-solid fa-xmark"></i></button>
@@ -11412,7 +11463,7 @@ function renderQuizEditor(){
         ${quizMsg ? `<div style="margin-bottom:12px;color:${quizMsg.type==='error'?'var(--rose)':'var(--green)'};font-size:13px;font-weight:600;">${qzEsc(quizMsg.text)}</div>` : ''}
         <div class="form-grid-2">
           <label class="field"><span>Quiz Title&nbsp;<span class="req">*</span></span>
-            <input type="text" value="${qzEsc(q.title)}" placeholder="e.g. Fractions CAT 1" oninput="qzSet('title',this.value)"></label>
+            <input type="text" value="${qzEsc(q.title)}" placeholder="" oninput="qzSet('title',this.value)"></label>
           <label class="field"><span>Quiz Type&nbsp;<span class="req">*</span></span>
             <select onchange="qzSetType(this.value)">${Object.keys(QZ_TYPES).map(k => opt(k, qt, QZ_TYPES[k])).join('')}</select></label>
           <label class="field"><span>Class&nbsp;<span class="req">*</span></span>
@@ -13320,7 +13371,7 @@ function renderSystemDeveloperModal(){
               <input id="sd_principal" type="text" autocomplete="off" oninput="nameOnly(this)" placeholder="Principal's full name" value="${String(dv('principal', s ? (s.principalName || (schoolProfiles[s.name]||{}).principalName || '') : '')).replace(/"/g,'&quot;')}">
             </div>
             <div class="field"><span>Mobile No *</span>
-              <input id="sd_mobile" type="tel" inputmode="numeric" maxlength="12" autocomplete="off" oninput="digitsOnlyInput(this)" placeholder="e.g. 0712345678" value="${String(dv('mobile', s ? (s.mobile || (schoolProfiles[s.name]||{}).phone || '') : '')).replace(/"/g,'&quot;')}">
+              <input id="sd_mobile" type="tel" inputmode="numeric" maxlength="12" autocomplete="off" oninput="digitsOnlyInput(this)" placeholder="" value="${String(dv('mobile', s ? (s.mobile || (schoolProfiles[s.name]||{}).phone || '') : '')).replace(/"/g,'&quot;')}">
             </div>
             <div class="field"><span>Gender Type *</span>
               <select id="sd_gender">
@@ -13333,7 +13384,7 @@ function renderSystemDeveloperModal(){
               </select>
             </div>
             <div class="field"><span>Students Enrollment *</span>
-              <input id="sd_enrollment" type="number" min="0" placeholder="e.g. 640" value="${dv('enrollment', s ? s.enrollment : '')}">
+              <input id="sd_enrollment" type="number" min="0" placeholder="" value="${dv('enrollment', s ? s.enrollment : '')}">
             </div>
             <div class="field"><span>Date of Registration *</span>
               <input id="sd_dor" type="date" value="${dv('dor', s ? s.dor : '')}">
@@ -13521,13 +13572,13 @@ function renderSalesAgentModal(){
           <div id="sa_error" style="display:none;margin-bottom:12px;padding:10px 12px;background:#fdecea;color:#b42318;border:1px solid #f5c2c0;font-size:13px;"></div><div class="profile-form-grid">
             <div class="sa-name-row" style="grid-column:1 / -1;">
               <div class="field"><span>First Name *</span>
-                <input id="sa_first" type="text" autocomplete="off" oninput="nameOnly(this)" placeholder="e.g. Peter" value="${nm.first.replace(/"/g,'&quot;')}">
+                <input id="sa_first" type="text" autocomplete="off" oninput="nameOnly(this)" placeholder="" value="${nm.first.replace(/"/g,'&quot;')}">
               </div>
               <div class="field"><span>Middle Name</span>
                 <input id="sa_middle" type="text" autocomplete="off" oninput="nameOnly(this)" placeholder="Optional" value="${nm.middle.replace(/"/g,'&quot;')}">
               </div>
               <div class="field"><span>Last Name *</span>
-                <input id="sa_last" type="text" autocomplete="off" oninput="nameOnly(this)" placeholder="e.g. Mwangi" value="${nm.last.replace(/"/g,'&quot;')}">
+                <input id="sa_last" type="text" autocomplete="off" oninput="nameOnly(this)" placeholder="" value="${nm.last.replace(/"/g,'&quot;')}">
               </div>
             </div>
             <div class="field"><span>ID No *</span>
@@ -13545,10 +13596,10 @@ function renderSalesAgentModal(){
               </select>
             </div>
             <div class="field"><span>Schools Referred</span>
-              <input id="sa_schoolsReferred" type="number" min="0" placeholder="e.g. 5" value="${a ? a.schoolsReferred : ''}">
+              <input id="sa_schoolsReferred" type="number" min="0" placeholder="" value="${a ? a.schoolsReferred : ''}">
             </div>
             <div class="field"><span>Commission Rate (KES / school)</span>
-              <input id="sa_commissionRate" type="number" min="0" placeholder="e.g. 15000" value="${a ? a.commissionRate : ''}">
+              <input id="sa_commissionRate" type="number" min="0" placeholder="" value="${a ? a.commissionRate : ''}">
             </div>
             <div class="field" style="grid-column:1 / -1;"><span>Status *</span>
               <select id="sa_status">
@@ -13731,13 +13782,13 @@ function renderPaymentGuideModal(){
         <div class="preview-modal-body" style="padding:20px 22px;">
           <div class="profile-form-grid">
             <div class="field" style="grid-column:1 / -1;"><span>Enrollment Range *</span>
-              <input id="pg_enrollment" type="text" placeholder="e.g. 1 - 350" value="${r ? r.enrollment : ''}">
+              <input id="pg_enrollment" type="text" placeholder="" value="${r ? r.enrollment : ''}">
             </div>
             <div class="field"><span>Amount (KES) *</span>
-              <input id="pg_amount" type="number" min="0" placeholder="e.g. 24000" value="${r ? r.amount : ''}">
+              <input id="pg_amount" type="number" min="0" placeholder="" value="${r ? r.amount : ''}">
             </div>
             <div class="field"><span>Remarks</span>
-              <input id="pg_remarks" type="text" placeholder="e.g. Small schools" value="${r ? r.remarks : ''}">
+              <input id="pg_remarks" type="text" placeholder="" value="${r ? r.remarks : ''}">
             </div>
           </div>
         </div>
@@ -14924,12 +14975,12 @@ function renderSdPricing(){
 // The platform owner's account details (e.g. where schools send payment). Kept in this browser,
 // like the other console data.
 const SD_ACCOUNT_FIELDS = [
-  ["accountName","Account name","text","e.g. Maestro Technologies Ltd"],
+  ["accountName","Account name","text",""],
   ["bank","Bank / payment provider","select","Select bank..."],
-  ["accountNumber","Account number / Paybill","text","e.g. 0123456789"],
+  ["accountNumber","Account number / Paybill","text",""],
   ["branch","Branch / Account reference","text",""],
-  ["phone","Phone / WhatsApp number (opens in \"WhatsApp us Now\")","tel","e.g. 0724 743 019"],
-  ["email","Email","email","e.g. accounts@example.com"],
+  ["phone","Phone / WhatsApp number (opens in \"WhatsApp us Now\")","tel",""],
+  ["email","Email","email",""],
 ];
 const SD_BANKS = ["Kenya Commercial Bank","Equity Bank","KCB Bank","Co-operative Bank of Kenya","Absa Bank Kenya","Standard Chartered Bank Kenya","NCBA Bank","Stanbic Bank Kenya","I&M Bank","Diamond Trust Bank","Family Bank","Housing Finance (HF Group)","Bank of Africa Kenya","Sidian Bank","Prime Bank","Gulf African Bank","Consolidated Bank","National Bank of Kenya","Postbank (Kenya)","M-Pesa Paybill","Other"];
 const SD_ACCOUNT_DEFAULTS = { accountName:"", bank:"Kenya Commercial Bank", accountNumber:"1164209094", branch:"KCB Kisii Branch", phone:"0724743019", email:"" };
@@ -15588,7 +15639,7 @@ function renderSdLetterStudio(){
               <button type="button" class="btn-ghost" style="padding:7px 12px;" onclick="document.getElementById('sdLhLogoFile').click()">${L.logo ? "Change logo" : "Upload logo"}</button>
               ${L.logo ? `<button type="button" class="btn-ghost" style="padding:7px 12px;color:var(--rose);" onclick="sdLhLogoRemove()">Remove</button>` : ""}
             </div>
-            ${inp(L, "sdLhSet", "orgName", "Organisation / school name", "e.g. Maestro Technologies Ltd")}
+            ${inp(L, "sdLhSet", "orgName", "Organisation / school name", "")}
             ${inp(L, "sdLhSet", "tagline", "Motto / tagline", "optional")}
             ${area(L, "sdLhSet", "address", "Address (one line per row)", 3, "P.O. Box 123-00100&#10;Nairobi, Kenya")}
             <div class="profile-form-grid">
@@ -15611,7 +15662,7 @@ function renderSdLetterStudio(){
           <div class="panel-header"><h3><i class="fa-solid fa-pen-to-square" style="color:var(--blue);"></i>&nbsp;Letter</h3></div>
           <div style="padding:4px 20px 18px;">
             <div class="profile-form-grid">
-              ${inp(T, "sdLetterSet", "ref", "Reference", "e.g. MAE/ADM/001")}
+              ${inp(T, "sdLetterSet", "ref", "Reference", "")}
               ${inp(T, "sdLetterSet", "date", "Date", "", "date")}
             </div>
             ${area(T, "sdLetterSet", "recipient", "To (name and address)", 4, "The Principal&#10;Example School&#10;P.O. Box 1, Nairobi")}
@@ -15621,7 +15672,7 @@ function renderSdLetterStudio(){
             <div class="profile-form-grid">
               ${inp(T, "sdLetterSet", "closing", "Closing", "Yours faithfully,")}
               ${inp(T, "sdLetterSet", "signName", "Signed by", "Full name")}
-              ${inp(T, "sdLetterSet", "signTitle", "Title / position", "e.g. Managing Director")}
+              ${inp(T, "sdLetterSet", "signTitle", "Title / position", "")}
             </div>
             <div style="display:flex;align-items:center;gap:12px;margin:4px 0 10px;">
               ${L.signature ? `<img src="${L.signature}" style="height:34px;max-width:140px;object-fit:contain;border:1px solid var(--border);padding:3px;">` : `<span style="font-size:12.5px;color:var(--muted);">Signature image (optional)</span>`}
@@ -15857,7 +15908,7 @@ function renderSdWebPage(){
         </div>
         ${hero ? "" : `<input type="text" value="${swpEsc(c.title)}" placeholder="${swpEsc(defTitle)}" maxlength="80" oninput="swpSetCard('${k}','title',this.value)" style="font-weight:700;" aria-label="Card title">
         <textarea rows="3" maxlength="300" placeholder="${swpEsc(defText)}" oninput="swpSetCard('${k}','text',this.value)" style="resize:vertical;" aria-label="Card description">${swpEsc(c.text)}</textarea>`}
-        <input type="text" value="${swpEsc(c.link)}" placeholder="View more link, e.g. https://www.example.com" maxlength="500" onchange="swpFixLink('${k}',this)" aria-label="View more link">
+        <input type="text" value="${swpEsc(c.link)}" placeholder="View more link" maxlength="500" onchange="swpFixLink('${k}',this)" aria-label="View more link">
         <input type="text" value="${swpEsc(c.linkLabel)}" placeholder="Link wording (default: View more)" maxlength="30" oninput="swpSetCard('${k}','linkLabel',this.value)" aria-label="View more wording">
         <div style="font-size:13px;"><span style="color:#6b7a99;">Preview: </span><span style="color:#0000FF;font-weight:700;text-decoration:underline;">${swpEsc(c.linkLabel || "View more")} &rarr;</span></div>
         ${(c.title || c.text || c.link || c.linkLabel) ? `<button type="button" class="btn-ghost" onclick="swpCardReset('${k}','text')"><i class="fa-solid fa-rotate-left"></i> Clear text and link</button>` : ""}
@@ -15870,7 +15921,7 @@ function renderSdWebPage(){
       <div style="padding:12px;display:grid;gap:8px;">
         <input type="text" value="${swpEsc(g.title)}" placeholder="Photo title" maxlength="80" oninput="swpSetPhoto(${i},'title',this.value)" style="font-weight:700;">
         <textarea rows="2" maxlength="240" placeholder="Caption (optional)" oninput="swpSetPhoto(${i},'caption',this.value)" style="resize:vertical;">${swpEsc(g.caption)}</textarea>
-        <input type="text" value="${swpEsc(g.link || '')}" placeholder="Slide link (View more), e.g. https://www.example.com" maxlength="500" onchange="swpFixPhotoLink(${i},this)" aria-label="Slide link">
+        <input type="text" value="${swpEsc(g.link || '')}" placeholder="Slide link (View more)" maxlength="500" onchange="swpFixPhotoLink(${i},this)" aria-label="Slide link">
         <div style="display:flex;gap:6px;justify-content:space-between;">
           <span style="display:flex;gap:6px;"><button type="button" class="btn-ghost" ${i === 0 ? "disabled" : ""} onclick="swpMove(${i},-1)" title="Move earlier" aria-label="Move earlier"><i class="fa-solid fa-arrow-left"></i></button><button type="button" class="btn-ghost" ${i === d.gallery.length - 1 ? "disabled" : ""} onclick="swpMove(${i},1)" title="Move later" aria-label="Move later"><i class="fa-solid fa-arrow-right"></i></button></span>
           <button type="button" class="btn-ghost" style="color:#c0392b;" onclick="swpRemove(${i})"><i class="fa-solid fa-trash"></i> Remove</button>
@@ -16019,6 +16070,93 @@ function renderSdPayments(){
       </div></div>`;
   }).join("");
 }
+// ---- System Developer > School SMS & M-Pesa ------------------------------------
+let sdAl = { loaded:false, loading:false, schools:[], provider:"", err:"", msg:null, busy:false, open:"", mpesa:null };
+function sdAlRepaint(){ if(isLoggedIn && active === "sysdev" && sdMainTab === "allocation") render(); }
+function sdAlLoad(){
+  if(sdAl.loading) return Promise.resolve();
+  sdAl.loading = true; sdAl.err = "";
+  return commsApi('GET', '/sms/wallets').then(r => { sdAl.schools = r.schools || []; sdAl.provider = r.providerBalance || ""; sdAl.loaded = true; })
+    .catch(e => { sdAl.err = (e && e.message) || "Could not load the schools"; })
+    .then(() => { sdAl.loading = false; sdAlRepaint(); });
+}
+function sdAlDo(promise, okText){
+  sdAl.busy = true; sdAl.msg = null; render();
+  return promise.then(r => { sdAl.msg = { ok: !(r && r.ok === false), t: (r && r.message) || okText }; })
+    .catch(e => { sdAl.msg = { ok:false, t:(e && e.message) || "That did not work" }; })
+    .then(() => { sdAl.busy = false; return sdAlLoad(); });
+}
+function sdAlAllocate(i){
+  const s = sdAl.schools[i], el = document.getElementById("sdal_qty_" + i), qty = Number(el && el.value);
+  if(!s || sdAl.busy) return;
+  if(!Number.isInteger(qty) || !qty){ alert("Type the number of SMS to add (a minus number takes SMS back)."); return; }
+  if(!confirm(`${qty > 0 ? 'Add' : 'Take back'} ${Math.abs(qty).toLocaleString()} SMS ${qty > 0 ? 'to' : 'from'} ${s.name}?`)) return;
+  sdAlDo(commsApi('POST', '/sms/allocate', { code: s.code, qty }), "Done.");
+}
+function sdAlResolve(i, ref, approve){
+  const s = sdAl.schools[i];
+  if(!s || sdAl.busy || !confirm(approve ? `Approve this request from ${s.name}? Do this only after you have been paid.` : `Decline this request from ${s.name}?`)) return;
+  sdAlDo(commsApi('POST', '/sms/requests/resolve', { code: s.code, ref, approve }), approve ? "Approved: the SMS are added." : "Declined.");
+}
+const sdAlPath = () => '/schools/' + encodeURIComponent(sdAl.open) + '/mpesa';
+function sdAlOpen(i){
+  sdAl.open = sdAl.schools[i].code; sdAl.mpesa = null; sdAl.msg = null; render();
+  commsApi('GET', sdAlPath()).then(r => { sdAl.mpesa = r; }).catch(e => { sdAl.open = ""; sdAl.msg = { ok:false, t:e.message }; }).then(sdAlRepaint);
+}
+function sdAlClose(){ sdAl.open = ""; sdAl.mpesa = null; render(); }
+function sdAlSaveMpesa(){
+  const values = {};
+  (sdAl.mpesa.fields || []).forEach(f => { const el = document.getElementById("sdal_" + f.key), v = el ? String(el.value || "").trim() : ""; if(v) values[f.key] = v; });
+  if(!Object.keys(values).length){ alert("Type the details first."); return; }
+  const code = sdAl.open;
+  sdAlDo(commsApi('PUT', sdAlPath(), { values }).then(() => commsApi('GET', sdAlPath())).then(r => { if(sdAl.open === code) sdAl.mpesa = r; }), "Saved. Now press Test connection.");
+}
+function sdAlTestMpesa(){ sdAlDo(commsApi('POST', sdAlPath() + '/test', {}), "Works."); }
+function sdAlRegisterPaybill(){ sdAlDo(commsApi('POST', '/mpesa/c2b/register', { school: sdAl.open }), "Registered: direct Paybill payments will now be reported for this school."); }
+function sdAlRemoveMpesa(){
+  if(!confirm("Remove this school's M-Pesa details? Its fee prompts will stop working.")) return;
+  sdAlDo(commsApi('PUT', sdAlPath(), { remove:true }).then(() => { sdAl.open = ""; sdAl.mpesa = null; }), "Removed.");
+}
+function renderSdAllocation(){
+  const esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;");
+  if(!commsSignedIn()) return `<div class="panel" style="padding:20px 24px;max-width:720px;">${esc(commsBlockedMessage('sms'))}</div>`;
+  if(!sdAl.loaded){ if(!sdAl.err) sdAlLoad(); return `<div class="panel" style="padding:20px 24px;max-width:720px;">${sdAl.err ? `${esc(sdAl.err)} <button class="btn-ghost" onclick="sdAlLoad()">Try again</button>` : "Loading…"}</div>`; }
+  const allotted = sdAl.schools.filter(s => s.code !== 'default').reduce((n, s) => n + s.balance, 0);
+  const rows = sdAl.schools.map((s, i) => `
+    <tr>
+      <td style="font-weight:700;">${esc(s.name)}${s.requests.map(q => `<div style="font-weight:500;font-size:12px;margin-top:4px;color:#8a5a00;">Asks for ${q.qty.toLocaleString()} SMS (${formatKsh(q.amount)}) · <button class="link-btn" onclick="sdAlResolve(${i},'${esc(q.ref)}',true)">Approve</button> <button class="link-btn" onclick="sdAlResolve(${i},'${esc(q.ref)}',false)">Decline</button></div>`).join("")}</td>
+      <td style="font-weight:700;">${s.balance.toLocaleString()}</td>
+      <td style="color:var(--muted);">${s.used.toLocaleString()}</td>
+      <td><div style="display:flex;gap:6px;"><input id="sdal_qty_${i}" class="bsms-input" type="number" step="1" placeholder="" style="width:110px;"><button class="btn-primary auto" ${sdAl.busy ? "disabled" : ""} onclick="sdAlAllocate(${i})">Allocate</button></div></td>
+      <td><button class="btn-ghost" style="width:auto;" onclick="sdAlOpen(${i})">${s.mpesa === 'ready' ? 'Set ✓' : s.mpesa === 'incomplete' ? 'Incomplete' : 'Set up'}</button></td>
+    </tr>`).join("");
+  const open = sdAl.schools.find(s => s.code === sdAl.open);
+  let form = "";
+  if(open && sdAl.mpesa){
+    const fields = sdAl.mpesa.fields.map(f => {
+      const id = "sdal_" + f.key;
+      const input = f.choices ? `<select id="${id}">${f.choices.map(c => `<option value="${esc(c)}" ${f.value === c ? "selected" : ""}>${c === "" ? "Paybill (default)" : c === "CustomerPayBillOnline" ? "Paybill" : c === "CustomerBuyGoodsOnline" ? "Buy Goods Till" : esc(c)}</option>`).join("")}</select>`
+        : `<input id="${id}" type="${f.secret ? "password" : "text"}" autocomplete="off" spellcheck="false" placeholder="${f.secret && f.set ? "Saved " + esc(f.preview) + " · type to replace" : esc(f.hint)}" value="${esc(f.value)}">`;
+      return `<label class="field"><span>${esc(f.label)}${f.set ? ` <i class="fa-solid fa-circle-check" style="color:var(--green);"></i>` : ""}</span>${input}</label>`;
+    }).join("");
+    form = `<div class="panel" style="padding:16px 20px 20px;margin-top:18px;max-width:760px;">
+      <h3 style="margin:0 0 6px;">M-Pesa for ${esc(open.name)}</h3>
+      <p style="margin:0 0 12px;color:#6b7a99;font-size:13.5px;">Use the school's own Daraja app: fees are paid to this Paybill or Till. The site address and callback secret come from Payments &amp; SMS.</p>
+      ${sdAl.mpesa.missing.length ? `<p style="font-size:13px;color:#8a5a00;font-weight:600;">Still needed: ${esc(sdAl.mpesa.missing.join(", "))}</p>` : ""}
+      <div class="profile-form-grid">${fields}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn-primary auto" ${sdAl.busy ? "disabled" : ""} onclick="sdAlSaveMpesa()">Save</button>
+        <button class="btn-ghost" style="width:auto;" ${sdAl.busy ? "disabled" : ""} onclick="sdAlTestMpesa()">Test connection</button>
+        <button class="btn-ghost" style="width:auto;" ${sdAl.busy ? "disabled" : ""} onclick="sdAlRegisterPaybill()">Register for direct Paybill payments</button>
+        <button class="btn-ghost" style="width:auto;" onclick="sdAlRemoveMpesa()">Remove</button>
+        <button class="btn-ghost" style="width:auto;" onclick="sdAlClose()">Close</button>
+      </div></div>`;
+  }
+  const m = sdAl.msg;
+  return `${m ? `<div role="status" style="margin-bottom:12px;padding:10px 14px;border-radius:10px;font-weight:600;${m.ok ? "background:#e3f7ea;color:#1b7a3d;" : "background:#fdecea;color:#b3261e;"}">${esc(m.t)}</div>` : ""}
+    <div class="panel" style="padding:14px 18px;margin-bottom:14px;">Africa's Talking balance: <b>${esc(sdAl.provider || "not available")}</b> &middot; SMS schools have not used yet: <b>${allotted.toLocaleString()}</b> <button class="link-btn" onclick="sdAlLoad()">Refresh</button></div>
+    <div class="panel" style="overflow-x:auto;"><table class="msg-table"><thead><tr><th>School</th><th>SMS balance</th><th>Used</th><th>Allocate SMS</th><th>M-Pesa for fees</th></tr></thead><tbody>${rows}</tbody></table></div>${form}`;
+}
 function renderSystemDeveloperPage(){
   if(currentUserRole === "System Developer") saEnsureDeveloperAgent();
   if(isSalesAgentRole()){
@@ -16028,7 +16166,7 @@ function renderSystemDeveloperPage(){
     if(sdMainTab === "dashmgmt") return `<div class="dash2-topline"><div><h1 class="dash2-title">School Dashboard Management</h1><p class="dash2-sub">Choose which dashboard sections the schools you registered see, and post a notice on their dashboard</p></div></div>` + aBar + renderSchoolModules() + renderSchoolDashMgmt();
     return `<div class="dash2-topline"><div><h1 class="dash2-title">Registered Schools</h1><p class="dash2-sub">Schools you registered &mdash; register new ones, and generate, download or print their invoices and receipts</p></div></div>` + aBar + renderSystemDeveloperPageSchools();
   }
-  const tabs = [["schools","Registered Schools","fa-school"],["logins","Login Monitor","fa-user-shield"],["dashmgmt","School Dashboard Management","fa-table-columns"],["pricing","Pricing","fa-tags"],["account","Account Information","fa-id-card"],["documents","Documents","fa-folder-open"],["webpage","Web Page","fa-globe"],["terms","Academic Term","fa-calendar-days"],["payments","Payments & SMS","fa-mobile-screen-button"]];
+  const tabs = [["schools","Registered Schools","fa-school"],["logins","Login Monitor","fa-user-shield"],["dashmgmt","School Dashboard Management","fa-table-columns"],["pricing","Pricing","fa-tags"],["account","Account Information","fa-id-card"],["documents","Documents","fa-folder-open"],["webpage","Web Page","fa-globe"],["terms","Academic Term","fa-calendar-days"],["payments","Payments & SMS","fa-mobile-screen-button"],["allocation","School SMS & M-Pesa","fa-coins"]];
   const bar = `<div class="class-tab-row" style="margin-bottom:16px;flex-wrap:wrap;">${tabs.map(([k,l,i]) => `<button class="class-tab-cell ${sdMainTab===k?'active':''}" onclick="sdSetMainTab('${k}')"><i class="fa-solid ${i}"></i>&nbsp;${l}</button>`).join("")}</div>`;
   if(sdMainTab === "logins") return `<div class="dash2-topline"><div><h1 class="dash2-title">Login Monitor</h1><p class="dash2-sub">Who logged in, to which school, when and from where &mdash; for security</p></div></div>` + bar + sdLoginGuideHtml() + renderLoginMonitor();
   if(sdMainTab === "pricing") return `<div class="dash2-topline"><div><h1 class="dash2-title">Pricing</h1><p class="dash2-sub">Fixed and variable cost for each registered school &mdash; total = fixed cost + (variable cost &times; enrollment)</p></div></div>` + bar + renderSdPricing();
@@ -16036,6 +16174,7 @@ function renderSystemDeveloperPage(){
   if(sdMainTab === "terms") return `<div class="dash2-topline"><div><h1 class="dash2-title">Academic Term</h1><p class="dash2-sub">Set the term dates once &mdash; every school follows them and the current term changes automatically</p></div></div>` + bar + `<div class="panel" style="padding:20px 24px;">${renderSettingsTermDatesTab()}</div>`;
   if(sdMainTab === "webpage") return `<div class="dash2-topline"><div><h1 class="dash2-title">Web Page</h1><p class="dash2-sub">Edit the information, contacts and photos visitors see on the web page before they log in</p></div></div>` + bar + renderSdWebPage();
   if(sdMainTab === "documents") return `<div class="dash2-topline"><div><h1 class="dash2-title">Documents</h1><p class="dash2-sub">Contracts, licences, invoices and other files you keep for the platform</p></div></div>` + bar + renderSdDocuments();
+  if(sdMainTab === "allocation") return `<div class="dash2-topline"><div><h1 class="dash2-title">School SMS &amp; M-Pesa</h1><p class="dash2-sub">Allocate SMS to each school and set the Paybill or Till its fees are paid to</p></div></div>` + bar + renderSdAllocation();
   if(sdMainTab === "payments") return `<div class="dash2-topline"><div><h1 class="dash2-title">Payments &amp; SMS</h1><p class="dash2-sub">Connect M-Pesa STK prompts, SMS and email &mdash; paste the details, press Save, then Test connection</p></div></div>` + bar + renderSdPayments();
   if(sdMainTab === "dashmgmt") return `<div class="dash2-topline"><div><h1 class="dash2-title">School Dashboard Management</h1><p class="dash2-sub">Choose which dashboard sections each registered school sees, and post a notice on its dashboard</p></div></div>` + bar + renderSchoolModules() + renderSchoolDashMgmt();
   return bar + renderSystemDeveloperPageSchools();
@@ -16519,12 +16658,12 @@ function removePrincipalStamp(){
 // PDF export and the Report Forms PDF export. Returns true if it drew
 // something (so callers can skip a fallback pattern), false if no watermark
 // photo is set or the image couldn't be drawn for any reason.
-function drawPdfWatermarkPhoto(doc, pageWidth, pageHeight){
-  const profile = getSchoolProfile(currentSchool);
-  if(!profile.watermark) return false;
+function drawPdfWatermarkPhoto(doc, pageWidth, pageHeight, fallback){
+  const picture = getSchoolProfile(currentSchool).watermark || fallback;
+  if(!picture) return false;
   try{
-    const format = /^data:image\/jpe?g/i.test(profile.watermark) ? 'JPEG'
-      : /^data:image\/webp/i.test(profile.watermark) ? 'WEBP' : 'PNG';
+    const format = /^data:image\/jpe?g/i.test(picture) ? 'JPEG'
+      : /^data:image\/webp/i.test(picture) ? 'WEBP' : 'PNG';
     const size = Math.min(pageWidth, pageHeight) * 0.6;
     const x = (pageWidth - size) / 2;
     const y = (pageHeight - size) / 2;
@@ -16539,7 +16678,7 @@ function drawPdfWatermarkPhoto(doc, pageWidth, pageHeight){
         usedGState = true;
       }catch(e){ usedGState = false; }
     }
-    doc.addImage(profile.watermark, format, x, y, size, size, undefined, 'FAST');
+    doc.addImage(picture, format, x, y, size, size, undefined, 'FAST');
     if(usedGState){
       try{ doc.restoreGraphicsState(); }catch(e){ /* ignore */ }
     }
@@ -18075,7 +18214,7 @@ function renderTeacherStoresRequisition(){
       <form onsubmit="addTeacherRequisition(event)">
         <label class="field"><span>Club / activity</span><select id="treq_club">${clubs.map(c => `<option>${tEsc(c)}</option>`).join('')}</select></label>
         <label class="field"><span>Item <span class="req">*</span></span><select id="treq_item">${storesItemOptions('', true)}</select></label>
-        <label class="field"><span>Quantity <span class="req">*</span></span><input id="treq_qty" type="number" min="1" placeholder="e.g. 10"></label>
+        <label class="field"><span>Quantity <span class="req">*</span></span><input id="treq_qty" type="number" min="1" placeholder=""></label>
         <label class="field"><span>Reason</span><input id="treq_reason" type="text" placeholder="Optional"></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-paper-plane"></i> Submit requisition</button>
       </form></div>
@@ -18158,12 +18297,12 @@ function renderTeacherSyllabusCoverageTab(){
         <td style="font-weight:600;">${tEsc(it.subject)}</td>
         <td>${tEsc(it.cls)}</td>
         <td>
-          <input id="syl_total_${i}" type="text" inputmode="numeric" value="${rowRec.totalPages}" placeholder="e.g. 120"
+          <input id="syl_total_${i}" type="text" inputmode="numeric" value="${rowRec.totalPages}" placeholder=""
             style="width:90px;padding:6px 8px;border:1px solid var(--border);border-radius:0;font-family:inherit;font-size:13px;"
             oninput="setSyllabusCoverageField('${safeSubject}', 'totalPages', this.value)">
         </td>
         <td>
-          <input id="syl_covered_${i}" type="text" inputmode="numeric" value="${rowRec.coveredPages}" placeholder="e.g. 90"
+          <input id="syl_covered_${i}" type="text" inputmode="numeric" value="${rowRec.coveredPages}" placeholder=""
             style="width:90px;padding:6px 8px;border:1px solid var(--border);border-radius:0;font-family:inherit;font-size:13px;"
             oninput="setSyllabusCoverageField('${safeSubject}', 'coveredPages', this.value)">
         </td>
@@ -20914,11 +21053,11 @@ function renderSupportiveProgramsTab(){
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
         <div style="flex:2;min-width:180px;">
           <label style="font-size:12px;font-weight:600;color:var(--muted);">Program name</label>
-          <input id="sp_name" type="text" placeholder="e.g. Music Festival" value="${supportiveEsc(supportiveForm.name)}" oninput="supportiveForm.name=this.value">
+          <input id="sp_name" type="text" placeholder="" value="${supportiveEsc(supportiveForm.name)}" oninput="supportiveForm.name=this.value">
         </div>
         <div style="flex:1;min-width:90px;">
           <label style="font-size:12px;font-weight:600;color:var(--muted);">Code</label>
-          <input type="text" placeholder="e.g. MF" value="${supportiveEsc(supportiveForm.code)}" oninput="supportiveForm.code=this.value">
+          <input type="text" placeholder="" value="${supportiveEsc(supportiveForm.code)}" oninput="supportiveForm.code=this.value">
         </div>
         <div style="flex:1;min-width:150px;">
           <label style="font-size:12px;font-weight:600;color:var(--muted);">Category</label>
@@ -21174,7 +21313,7 @@ function renderSettingsAccountsTab(){
             </select>
           </label>
           <label class="field" id="sa_bankNameOtherWrap" style="display:none;"><span>Specify bank name</span>
-            <input id="sa_bankNameOther" type="text" placeholder="e.g. Your bank's name">
+            <input id="sa_bankNameOther" type="text" placeholder="">
           </label>
           <label class="field"><span>Account name</span>
             <input id="sa_accountName" type="text" placeholder="Account name">
@@ -21185,7 +21324,7 @@ function renderSettingsAccountsTab(){
             </select>
           </label>
           <label class="field"><span id="sa_accountNumberLabel">Account / Paybill / Till Number</span>&nbsp;<span class="req">*</span>
-            <input id="sa_accountNumber" type="text" placeholder="e.g. 0123456789">
+            <input id="sa_accountNumber" type="text" placeholder="">
           </label>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add account</button>
         </form>
@@ -24033,10 +24172,10 @@ function renderMarksTasksPanel(){
       ${canEdit ? `
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
         <label class="field" style="flex:1;min-width:200px;margin:0;"><span>Task name</span>
-          <input id="marksTaskName" type="text" class="grade-band-input" maxlength="40" placeholder="e.g. CAT 1, Assignment, Project">
+          <input id="marksTaskName" type="text" class="grade-band-input" maxlength="40" placeholder="">
         </label>
         <label class="field" style="width:120px;margin:0;"><span>Max Marks</span>
-          <input id="marksTaskMax" type="number" min="1" class="grade-band-input" placeholder="e.g. 30">
+          <input id="marksTaskMax" type="number" min="1" class="grade-band-input" placeholder="">
         </label>
         <button type="button" class="btn-primary" style="width:auto;padding:10px 18px;font-size:12.5px;" onclick="addMarksTask()"><i class="fa-solid fa-plus"></i> Add Task</button>
       </div>` : ''}
@@ -24221,7 +24360,7 @@ const MARKSHEET_SUBJECT_ABBREVIATIONS = [
   { match: /^(i\.?r\.?e\.?|islamic religious education)/i, code: "IRE" },
   { match: /^(h\.?r\.?e\.?|hindu religious education)/i, code: "HRE" },
   { match: /^agriculture/i, code: "AGR" },
-  { match: /^computer (studies|science)/i, code: "COMP" },
+  { match: /^computer (studies|science)/i, code: "CST" },
   { match: /^kenyan sign language/i, code: "KSL" },
 ];
 
@@ -25394,7 +25533,7 @@ function renderMarksEntrySubTab(overrideRows){
           value="${remarkVal}" ${isEditing ? 'readonly' : 'disabled'}>
       ` : `
         <input id="marksScore_${s.admissionNumber}" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="3" class="grade-band-input${(scoreOver || scoreBad || scoreOne) ? ' marks-over' : ''}" style="width:90px;${remarkVal ? 'font-weight:800;color:var(--rose);text-align:center;' : ''}"
-          value="${remarkVal === 'X' ? 'AB' : draftVal}" placeholder="e.g. 08 or AB" title="Two figures only (01 to ${max}), e.g. 08 not 8. Type AB (capitals) for absent." ${isEditing ? '' : 'disabled'}
+          value="${remarkVal === 'X' ? 'AB' : draftVal}" placeholder="" title="Two figures only (01 to ${max}), e.g. 08 not 8. Type AB (capitals) for absent." ${isEditing ? '' : 'disabled'}
           oninput="onMarksScoreInput('${s.admissionNumber}', this)">
         <div class="marks-warn" id="marksWarn_${s.admissionNumber}">${scoreOver ? 'Max is ' + max : (scoreBad ? 'Numbers or AB only' : (scoreOne ? 'Type two figures, e.g. 08' : ''))}</div>
       `;
@@ -25570,6 +25709,19 @@ function renderTtGenProcessingOverlay(){
   `;
 }
 
+// Autofit: shrinks a printable page until its table is no wider than the paper.
+function fitPrintToPage(iframe, landscape, marginMm){
+  try{
+    const idoc = iframe.contentDocument, table = idoc && idoc.querySelector('table');
+    if(!table) return;
+    const width = Math.floor(((landscape ? 297 : 210) - 2 * marginMm) * 96 / 25.4);
+    const old = iframe.style.cssText;
+    iframe.style.cssText = `position:fixed;left:-9999px;top:0;width:${width}px;height:600px;border:0;visibility:hidden;`;
+    const need = table.scrollWidth;
+    iframe.style.cssText = old;
+    if(need > width) idoc.body.style.zoom = (width / need * 0.99).toFixed(3);
+  }catch(_e){}
+}
 function printPlainClassList(d, esc, profile, fontLinks){
   const head = classListPlainHead(d);
   const cols = (d.columns || []).map(c => `<th>${esc(String(c || '').toUpperCase())}</th>`).join('');
@@ -25582,7 +25734,7 @@ function printPlainClassList(d, esc, profile, fontLinks){
   .t{ text-align:center; font-size:10pt; line-height:1.25; }
   table{ width:100%; border-collapse:collapse; font-size:10pt; margin-top:4px; }
   thead{ display:table-header-group; } tr{ page-break-inside:avoid; }
-  th,td{ border:0.6pt solid #000; padding:2px 4px; text-align:left; vertical-align:middle; height:14pt; font-weight:400; }
+  th,td{ border:0.6pt solid #000; padding:2px 4px; text-align:left; vertical-align:middle; height:14pt; font-weight:400; white-space:nowrap; }
 </style></head><body>
 <div class="name">${esc(d.schoolName)}</div>
 <div class="t">${esc(head.title)}</div>
@@ -25601,6 +25753,7 @@ function printPlainClassList(d, esc, profile, fontLinks){
   let printed = false;
   const go = () => {
     if(printed) return; printed = true;
+    fitPrintToPage(iframe, d.orientation === 'landscape', 12);
     printPageNumbersIfMultiPage(iframe, d.orientation === 'landscape', 12);
     try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
@@ -25641,8 +25794,8 @@ function printClassListPreview(){
         <div class="sig">
           ${profile.principalSignature ? `<img src="${profile.principalSignature}">` : '<div style="height:34px;"></div>'}
           <div class="sig-line"></div>
-          <div class="sig-name">${esc(profile.principalName || 'Principal')}</div>
-          <div class="sig-role">Principal</div>
+          <div class="sig-name">${esc(feeStatementPrincipal(profile).name)}</div>
+          <div class="sig-role">${esc(feeStatementPrincipal(profile).title)}</div>
         </div>
       </div>`;
   }
@@ -25721,6 +25874,7 @@ ${profile.watermark ? '<div class="wm"></div>' : ''}
   const go = () => {
     if(printed) return;
     printed = true;
+    fitPrintToPage(iframe, landscape, 14);
     printPageNumbersIfMultiPage(iframe, landscape, 14);
     try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
@@ -25995,11 +26149,11 @@ function renderSmsModal(){
             ` : ''}
             ${isEmail ? `
               <label class="field"><span>Subject&nbsp;<span class="req">*</span></span>
-                <input id="feeEmailSubjectInput" type="text" value="${feeEmailSubject}" oninput="feeEmailSubject=this.value" placeholder="e.g. School Fee Balance Reminder">
+                <input id="feeEmailSubjectInput" type="text" value="${feeEmailSubject}" oninput="feeEmailSubject=this.value" placeholder="">
               </label>
             ` : ''}
             <label class="field"><span>Message&nbsp;<span class="req">*</span></span>
-              <textarea id="smsMessageInput" rows="4" placeholder="e.g. Dear parent, kindly clear the outstanding balance on your {{CHILD}}'s fee account by end of term." oninput="smsMessage=this.value">${smsMessage}</textarea>
+              <textarea id="smsMessageInput" rows="4" placeholder="" oninput="smsMessage=this.value">${smsMessage}</textarea>
             </label>
             <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;">
               Use <code>{{NAME}}</code>, <code>{{ADM}}</code>, <code>{{AMOUNT}}</code> and <code>{{CHILD}}</code> (auto-fills "son" or "daughter" from the learner's gender) &mdash; each guardian gets their own filled-in message.
@@ -26189,13 +26343,15 @@ function triggerPlainClassListPdf(data, paperSize){
   y += 12;
   doc.text(head.teacher, pageWidth / 2, y, { align: 'center' });
   y += 6;
+  const fit = data.columns.length > 8 ? { fontSize: 7, cellPadding: 2 } : data.columns.length > 6 ? { fontSize: 8.5, cellPadding: 2.5 } : { fontSize: 10, cellPadding: 3 };
   doc.autoTable({
     startY: y,
+    tableWidth: pageWidth - margin * 2,
     margin: { left: margin, right: margin },
     head: [data.columns.map(c => String(c || '').toUpperCase())],
     body: classListPlainRows(data),
     theme: 'grid',
-    styles: { font: 'times', fontSize: 10, cellPadding: 3, lineWidth: 0.6, lineColor: [0, 0, 0], textColor: [0, 0, 0], valign: 'middle', minCellHeight: 14 },
+    styles: { font: 'times', ...fit, lineWidth: 0.6, lineColor: [0, 0, 0], textColor: [0, 0, 0], valign: 'middle', minCellHeight: 14 },
     headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'normal', halign: 'left', lineWidth: 0.6, lineColor: [0, 0, 0] },
   });
   pdfPageNumbers(doc);
@@ -26414,11 +26570,12 @@ function triggerPdfDownload(data, paperSize){
       doc.setFont('helvetica','bold');
       doc.setFontSize(9);
       doc.setTextColor(30,41,59);
-      doc.text(profile.principalName || 'Principal', rightX, sigY + 12, { align: 'right' });
+      const principal = feeStatementPrincipal(profile);
+      if(principal.name) doc.text(principal.name, rightX, sigY + 12, { align: 'right' });
       doc.setFont('helvetica','normal');
       doc.setFontSize(8);
       doc.setTextColor(100,116,139);
-      doc.text('Principal', rightX, sigY + 23, { align: 'right' });
+      doc.text(principal.title, rightX, sigY + 23, { align: 'right' });
     }
   }
 
@@ -26468,7 +26625,10 @@ let classListSelectedColumns = ['admNo','kcseIndex','name','grade','stream','con
 function classListColumnsAndRows(roster){
   const labels = roster.map(r => r.classLabel || '');
   const spansClasses = new Set(labels).size > 1;
-  const defs = classListColumnDefs().filter(d => classListSelectedColumns.includes(d.key));
+  // Grade 10-12 learners have no KCSE index: their lists show the assessment number instead
+  const senior = roster.length > 0 && roster.every(r => /^grade\s*1[012]$/i.test(String(r.student.grade || '').trim()));
+  const defs = classListColumnDefs().filter(d => classListSelectedColumns.includes(d.key))
+    .map(d => senior && d.key === 'kcseIndex' ? { ...d, label:'ASS NO', get:s => s.previousIndexNumber||'' } : d);
   const columns = ['S/NO', ...defs.map(d => d.label), ...(spansClasses ? ['Class'] : [])];
   const rows = roster.map((r, idx) => [
     idx+1,
@@ -26491,7 +26651,7 @@ function toggleClassListColumn(key){
 
 // More than 6 columns no longer fit a portrait page: print / PDF go landscape automatically.
 function classListOrientationFor(columns, base){
-  return (columns || []).length > 6 ? 'landscape' : (base || 'portrait');
+  return base || 'portrait';   // wide tables are shrunk to fit the page instead of turning it
 }
 
 function buildClassListPreview({ heading, gradeLine, teacherLine, columns, rows, filenameBase, roster, orientation, footerNote, hideGradeYear, compactHeader }){
@@ -28809,7 +28969,7 @@ function renderAddStudentSectionRaw(){
             ${stepField("Middle Name","middleName",true,"")}
             ${stepField("Last Name","lastName",true,"")}
             <label class="field"><span>Admission Number&nbsp;<span class="req">*</span></span>
-              <input id="admissionNumber" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 4290 or ADM/0045" value="${String(regData['admissionNumber'] || '').replace(/"/g,'&quot;')}" oninput="this.value=this.value.replace(/[\\s'&quot;\\\\<>]/g,'');">
+              <input id="admissionNumber" type="text" maxlength="30" autocomplete="off" placeholder="" value="${String(regData['admissionNumber'] || '').replace(/"/g,'&quot;')}" oninput="this.value=this.value.replace(/[\\s'&quot;\\\\<>]/g,'');">
             </label>
             ${stepSelect("Gender","gender",["Male","Female","Other"],true)}
             ${stepCalendarField("Date of Birth","dateOfBirth",true)}
@@ -28965,10 +29125,10 @@ function renderAddStudentSectionRaw(){
                 ${regData.county ? Object.keys(COUNTY_DATA[regData.county]).map(sc => `<option value="${sc}" ${regData.subcounty===sc?'selected':''}>${sc}</option>`).join('') : ''}
               </select>
             </label>
-            ${regIs844() ? stepField("KCPE Index No","previousIndexNumber",false,"e.g. 12345678",true) : stepField("Assessment Number","previousIndexNumber",false,"e.g. KPSEA/KCPE index number")}
+            ${regIs844() ? stepField("KCPE Index No","previousIndexNumber",false,"",true) : stepField("Assessment Number","previousIndexNumber",false,"")}
             ${stepSelect(regIs844() ? "KCPE Year" : "Assessment Year","assessmentYear",assessmentYearOptions(),false)}
-            ${regIs844() ? stepField("KCPE Marks","pointsObtained",false,"e.g. 350",true) : stepField("Points","pointsObtained",false,"")}
-            ${regIsForm4844() ? stepField("KCSE Index No","kcseIndexNumber",false,"e.g. 12345678001",true) : ''}
+            ${regIs844() ? stepField("KCPE Marks","pointsObtained",false,"",true) : stepField("Points","pointsObtained",false,"")}
+            ${regIsForm4844() ? stepField("KCSE Index No","kcseIndexNumber",false,"",true) : ''}
             ${schoolHasBoarding() ? `<label class="field"><span>Boarding Status&nbsp;<span class="req">*</span></span>
               <select id="boardingStatus" onchange="regKeepTyped('boardingStatus','house'); updateRegField('boardingStatus', this.value); render();">
                 <option value="" ${!regData.boardingStatus?'selected':''} disabled>Select boarding status...</option>
@@ -29351,7 +29511,7 @@ function renderUpdateProfilesTab(){
       <div style="padding:0 24px 20px;">
         <label class="field">
           <span>Search by admission number</span>
-          <input id="updateProfilesSearchInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 4000" value="${updateProfilesQuery}" oninput="this.value=this.value.replace(/[^0-9]/g,''); setUpdateProfilesQuery(this)">
+          <input id="updateProfilesSearchInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="" value="${updateProfilesQuery}" oninput="this.value=this.value.replace(/[^0-9]/g,''); setUpdateProfilesQuery(this)">
         </label>
       </div>
       <div style="max-height:calc(100vh - 330px);min-height:200px;overflow:auto;">
@@ -31674,29 +31834,26 @@ function renderCalendarModule(){
     if(cells.length >= 42) break;
   }
 
-  const weekdayRow = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(w => `<div class="cal-weekday">${w}</div>`).join('');
+  const weekdayRow = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((w,i) => `<div class="cal-weekday ${i===0||i===6?'weekend':''}">${w}</div>`).join('');
+  const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-  const gridCells = cells.map(c => {
+  const gridCells = cells.map((c,i) => {
     const dayEvents = calendarEventsOn(c.key);
     const isToday = c.key === todayKey;
     const isSelected = c.key === calendarSelectedDate;
     const shown = dayEvents.slice(0,3);
     const extra = dayEvents.length - shown.length;
     return `
-      <div class="cal-cell ${c.outside?'outside':''} ${isToday?'today':''} ${isSelected?'selected':''}" onclick="calendarSelectDay('${c.key}')">
+      <div class="cal-cell ${i%7===0||i%7===6?'weekend':''} ${dayEvents.length?'has-event':''} ${c.outside?'outside':''} ${isToday?'today':''} ${isSelected?'selected':''}" ${dayEvents.length?`style="--c:${calendarEventTypeColor(dayEvents[0].type)};"`:''} onclick="calendarSelectDay('${c.key}')">
         <div class="cal-cell-num">${c.day}</div>
-        ${dayEvents.length ? `
-          <div class="cal-cell-dots">
-            ${shown.map(e => `<span class="cal-dot" style="background:${calendarEventTypeColor(e.type)};"></span>`).join('')}
-          </div>
-          ${extra > 0 ? `<div class="cal-cell-more">+${extra} more</div>` : ''}
-        ` : ''}
+        ${shown.map(e => `<div class="cal-chip" style="--c:${calendarEventTypeColor(e.type)};" title="${esc(e.title)}">${esc(e.title)}</div>`).join('')}
+        ${extra > 0 ? `<div class="cal-cell-more">+${extra} more</div>` : ''}
       </div>
     `;
   }).join('');
 
   const legend = CALENDAR_EVENT_TYPES.map(t => `
-    <div class="cal-legend-item"><span class="cal-legend-dot" style="background:${t.color};"></span>${t.label}</div>
+    <div class="cal-legend-item" style="--c:color-mix(in srgb,${t.color} 72%,#000);"><span class="cal-legend-dot"></span>${t.label}</div>
   `).join('');
 
   const formHtml = calendarFormOpen ? `
@@ -31736,7 +31893,7 @@ function renderCalendarModule(){
       ${selectedEvents.length ? selectedEvents.map(e => `
         <div class="cal-event-row">
           <span class="cal-event-dot" style="background:${calendarEventTypeColor(e.type)};"></span>
-          <span class="cal-event-title">${e.title}</span>
+          <span class="cal-event-title">${esc(e.title)}</span>
           <span class="cal-event-type">${calendarEventTypeLabel(e.type)}</span>
           <button class="link-btn danger" title="Delete event" onclick="deleteCalendarEvent(${e.idx})"><i class="fa-solid fa-trash"></i></button>
         </div>
@@ -31749,7 +31906,7 @@ function renderCalendarModule(){
       ${upcoming.length ? upcoming.map(e => `
         <div class="cal-event-row">
           <span class="cal-event-dot" style="background:${calendarEventTypeColor(e.type)};"></span>
-          <span class="cal-event-title">${e.title}</span>
+          <span class="cal-event-title">${esc(e.title)}</span>
           <span class="cal-event-type">${new Date(e.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · ${calendarEventTypeLabel(e.type)}</span>
           <button class="link-btn danger" title="Delete event" onclick="deleteCalendarEvent(${e.idx})"><i class="fa-solid fa-trash"></i></button>
         </div>
@@ -32247,7 +32404,7 @@ function renderDisciplineForm(){
       <div class="panel-header"><h3><i class="fa-solid fa-file-pen" style="color:var(--blue);"></i>&nbsp;${discEditId ? "Edit case" : "Record new case"} &mdash; ${dcEsc(d.caseNo)}</h3></div>
       <div style="padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px;">
         <label class="field"><span>Adm No <span class="req">*</span> <b id="dc_adm_hint" style="font-weight:600;font-size:12px;margin-left:6px;"></b></span>
-          <input type="text" list="dc_adm_list" value="${dcEsc(d.adm)}" oninput="dcAdmInput(this.value)" placeholder="e.g. 4001"></label>
+          <input type="text" list="dc_adm_list" value="${dcEsc(d.adm)}" oninput="dcAdmInput(this.value)" placeholder=""></label>
         <datalist id="dc_adm_list">${ids.map(a => `<option value="${dcEsc(a)}">`).join("")}</datalist>
         <label class="field"><span>Learner name <span class="req">*</span></span><input id="dc_name" type="text" value="${dcEsc(d.name)}" oninput="dcDraftSet('name',this.value)"></label>
         <label class="field"><span>Class / stream</span><input id="dc_cls" type="text" value="${dcEsc(d.cls)}" oninput="dcDraftSet('cls',this.value)"></label>
@@ -32255,7 +32412,7 @@ function renderDisciplineForm(){
         ${inp("place","Place it happened")}
         ${inp("reportedBy","Reported by (name and role)")}
         <label class="field"><span>Category</span><select onchange="dcDraftSet('category',this.value)">${DISC_CATEGORIES.map(k => `<option ${d.category===k?"selected":""}>${k}</option>`).join("")}</select></label>
-        ${inp("offence","Offence / type of case *","text",'placeholder="e.g. Truancy, Fighting, Theft"')}
+        ${inp("offence","Offence / type of case *","text",'placeholder=""')}
         ${area("description","Description - facts only, in order *","What was seen, heard or found. No opinions.")}
         ${area("witnesses","Witnesses and evidence","Names of witnesses; statements, items, photos or messages kept")}
         ${area("statement","Learner's statement","What the learner said, in their own words")}
@@ -32385,7 +32542,7 @@ function renderDisciplineCommitteePanel(c){
   if(!cm){
     return dgPanel("Next steps: Disciplinary Committee", "fa-users-between-lines", `
       <div style="margin-bottom:6px;font-weight:700;">Suggested for a <span style="color:${dcCatColor(c.category)};">${dcEsc(c.category)}</span> case</div>${tips}
-      <label class="field"><span>Reason for referral</span><textarea id="dc_refer_reason" rows="2" placeholder="Why this case needs the committee (e.g. repeated offence, gross offence, learner denies)"></textarea></label>
+      <label class="field"><span>Reason for referral</span><textarea id="dc_refer_reason" rows="2" placeholder="Why this case needs the committee (repeated offence, gross offence, learner denies)"></textarea></label>
       <button type="button" class="btn-primary auto" onclick="dcRefer('${c.id}')"><i class="fa-solid fa-share"></i> Refer to Disciplinary Committee</button>`);
   }
   const done = cm.stages.map(x => x.done), nextIdx = done.indexOf(false);
@@ -32748,15 +32905,15 @@ function renderTransportRoutesForm(){
     <div class="panel settings-card">
       <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">${transportRouteEditId!==null ? 'Edit Route' : 'Add a Route'}</h3>
       <form onsubmit="submitTransportRoute(event)">
-        ${transportRouteField("Route Name","name",true,"e.g. Route A - Diani")}
-        ${transportRouteField("Vehicle / Bus Reg. No.","vehicle",false,"e.g. KDA 245B")}
-        ${transportRouteField("Driver Name","driver",false,"e.g. Peter Mwangangi")}
+        ${transportRouteField("Route Name","name",true,"")}
+        ${transportRouteField("Vehicle / Bus Reg. No.","vehicle",false,"")}
+        ${transportRouteField("Driver Name","driver",false,"")}
         ${transportRouteField("Driver Phone","driverPhone",false,"0712345678")}
         <label class="field"><span>Stops (comma-separated)</span>
-          <textarea id="tr_stops" rows="2" placeholder="e.g. Diani Beach, Ukunda Town, Tiwi" oninput="transportRouteFormData['stops']=this.value">${transportRouteFormData.stops || ''}</textarea>
+          <textarea id="tr_stops" rows="2" placeholder="" oninput="transportRouteFormData['stops']=this.value">${transportRouteFormData.stops || ''}</textarea>
         </label>
-        ${transportRouteField("Fare per Term (KSh)","fare",false,"e.g. 3500","number")}
-        ${transportRouteField("Vehicle Capacity","capacity",false,"e.g. 33","number")}
+        ${transportRouteField("Fare per Term (KSh)","fare",false,"","number")}
+        ${transportRouteField("Vehicle Capacity","capacity",false,"","number")}
         <label class="field"><span>Status</span>
           <select id="tr_status" onchange="transportRouteFormData['status']=this.value">
             <option value="Active" ${transportRouteFormData.status==="Active"?'selected':''}>Active</option>
@@ -38406,7 +38563,7 @@ function ttPdfShortLabName(room){
   const m = r.match(/^(.+?)\s+lab$/i);
   if(!m) return r.toUpperCase();
   const key = m[1].trim().toLowerCase();
-  const map = { physics:'PHY', chemistry:'CHEM', biology:'BIO', computer:'COMP', 'home science':'HSC', science:'SCI', agriculture:'AGR', ict:'ICT' };
+  const map = { physics:'PHY', chemistry:'CHEM', biology:'BIO', computer:'CST', 'home science':'HSC', science:'SCI', agriculture:'AGR', ict:'ICT' };
   const short = map[key] || (key.length > 5 ? key.slice(0, 4) : key).toUpperCase();
   return `${short} LAB`;
 }
@@ -40367,7 +40524,7 @@ function renderTimetableTeacherConstraintsModal(){
         </div>
         <div class="preview-modal-body" style="padding:20px 22px;">
           <label class="field" style="margin:0;"><span>Scheduling notes / constraints</span>
-            <textarea rows="5" oninput="setTimetableTeacherConstraintsDraft(this.value)" placeholder="e.g. No more than 2 periods back-to-back, avoid last period on Fridays...">${timetableTeacherConstraintsDraft}</textarea>
+            <textarea rows="5" oninput="setTimetableTeacherConstraintsDraft(this.value)" placeholder="">${timetableTeacherConstraintsDraft}</textarea>
           </label>
         </div>
         <div class="wizard-nav" style="padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
@@ -40781,7 +40938,7 @@ function renderTimetableCellEditorModal(){
   const singleFieldsBlock = `
     <label class="field" style="margin-bottom:4px;"><span>Quick code</span>
       <input type="text" id="tt_cell_code" list="tt_subject_codes" value="${ed.code || ''}"
-        placeholder="e.g. MAT" autocomplete="off" autofocus
+        placeholder="" autocomplete="off" autofocus
         style="text-transform:uppercase;font-family:var(--font-mono);font-weight:700;letter-spacing:0.5px;"
         oninput="setTimetableCellEditorCode(this.value)" onkeydown="timetableCellCodeKeydown(event)">
       <datalist id="tt_subject_codes">${codeDatalist}</datalist>
@@ -41148,10 +41305,10 @@ function renderTimetablePeriodFormModal(){
         <div class="preview-modal-body" style="padding:20px 22px;">
           <div class="form-grid-2" style="margin-bottom:14px;">
             <label class="field" style="margin-bottom:0;"><span>Name&nbsp;<span class="req">*</span></span>
-              <input id="tt_period_label" type="text" placeholder="e.g. Period 9" value="${f.label}" oninput="setTimetablePeriodField('label', this.value)">
+              <input id="tt_period_label" type="text" placeholder="" value="${f.label}" oninput="setTimetablePeriodField('label', this.value)">
             </label>
             <label class="field" style="margin-bottom:0;"><span>Short</span>
-              <input type="text" maxlength="10" placeholder="e.g. 9" value="${f.short}" oninput="setTimetablePeriodField('short', this.value)">
+              <input type="text" maxlength="10" placeholder="" value="${f.short}" oninput="setTimetablePeriodField('short', this.value)">
             </label>
           </div>
           <div class="form-grid-2" style="margin-bottom:14px;">
@@ -42293,7 +42450,7 @@ function renderTimetableSubjectFormModal(){
         <div class="preview-modal-body" style="padding:20px 22px;">
           ${nameField}
           <label class="field" style="margin-bottom:14px;"><span>Short code</span>
-            <input type="text" placeholder="e.g. MAT" maxlength="6" value="${f.short}" oninput="setTimetableSubjectField('short', this.value)">
+            <input type="text" placeholder="" maxlength="6" value="${f.short}" oninput="setTimetableSubjectField('short', this.value)">
           </label>
           <div class="form-grid-2" style="margin-bottom:6px;">
             <label class="field"><span>Singles&nbsp;<span title="Single-period lessons per week">(1 period)</span></span>
@@ -42400,7 +42557,7 @@ function renderTimetableConstraintsModal(){
         </div>
         <div class="preview-modal-body" style="padding:20px 22px;">
           <label class="field" style="margin:0;"><span>Scheduling notes for whoever builds this class's timetable</span>
-            <textarea rows="5" placeholder="e.g. Not the first period on Mondays; keep with the same teacher all week." oninput="timetableConstraintsDraft=this.value">${timetableConstraintsDraft}</textarea>
+            <textarea rows="5" placeholder="" oninput="timetableConstraintsDraft=this.value">${timetableConstraintsDraft}</textarea>
           </label>
         </div>
         <div class="wizard-nav" style="padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
@@ -42925,7 +43082,7 @@ function renderTtClassFormModal(){
         <div class="preview-modal-body" style="padding:20px 22px;">
           ${nameField}
           <label class="field" style="margin-bottom:14px;"><span>Short code</span>
-            <input type="text" placeholder="e.g. 3W" maxlength="8" value="${f.short}" oninput="setTtClassField('short', this.value)">
+            <input type="text" placeholder="" maxlength="8" value="${f.short}" oninput="setTtClassField('short', this.value)">
           </label>
           <div class="form-grid-2" style="margin-bottom:6px;">
             <label class="field"><span>Count</span>
@@ -42985,7 +43142,7 @@ function renderTtClassConstraintsModal(){
         </div>
         <div class="preview-modal-body" style="padding:20px 22px;">
           <label class="field" style="margin:0;"><span>Scheduling notes for whoever builds this class's timetable</span>
-            <textarea rows="5" placeholder="e.g. No lessons after 3pm on Fridays; keep PE as the last period." oninput="ttClassConstraintsDraft=this.value">${ttClassConstraintsDraft}</textarea>
+            <textarea rows="5" placeholder="" oninput="ttClassConstraintsDraft=this.value">${ttClassConstraintsDraft}</textarea>
           </label>
         </div>
         <div class="wizard-nav" style="padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
@@ -43116,7 +43273,7 @@ function renderTtDivisionFormModal(){
         </div>
         <div class="preview-modal-body" style="padding:20px 22px;">
           <label class="field" style="margin-bottom:14px;"><span>Name&nbsp;<span class="req">*</span></span>
-            <input type="text" placeholder="e.g. Group A" value="${f.name}" oninput="setTtDivisionFormField('name', this.value)">
+            <input type="text" placeholder="" value="${f.name}" oninput="setTtDivisionFormField('name', this.value)">
           </label>
           <label class="field" style="margin-bottom:0;"><span>Count</span>
             <input type="number" min="0" max="80" value="${f.count}" oninput="setTtDivisionFormField('count', this.value)">
@@ -44118,7 +44275,7 @@ function renderTtLessonFormModal(){
                   ${TT_LESSON_TYPES.map(t => `<option value="${t}" ${t===f.lessonType?'selected':''}>${t}</option>`).join('')}
                 </select>
               </div>
-              ${ttLessonMoreWeeksOpen ? `<textarea class="ttlf-sel" rows="2" style="height:auto;margin-top:8px;resize:none;" placeholder="e.g. Term 2 only, or every other week" oninput="ttLessonFormData.termNote=this.value">${q(f.termNote || '')}</textarea>` : ''}
+              ${ttLessonMoreWeeksOpen ? `<textarea class="ttlf-sel" rows="2" style="height:auto;margin-top:8px;resize:none;" placeholder="" oninput="ttLessonFormData.termNote=this.value">${q(f.termNote || '')}</textarea>` : ''}
             </div>
             <div class="ttlf-side" style="align-items:flex-start;"><button type="button" class="ttlf-link" style="margin-top:20px;" onclick="toggleTtLessonMoreWeeks()">More weeks/terms</button></div>
           </div>
@@ -44336,7 +44493,7 @@ function renderBomCommitteePanel(){
       <div class="panel-header"><h3>Add Committee</h3></div>
       <div style="padding:20px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
         <label class="field" style="max-width:320px;"><span>Committee Name</span>
-          <input id="bomNewCommitteeInput" type="text" placeholder="e.g. Welfare" value="${bomNewCommitteeName}" oninput="bomNewCommitteeName=this.value">
+          <input id="bomNewCommitteeInput" type="text" placeholder="" value="${bomNewCommitteeName}" oninput="bomNewCommitteeName=this.value">
         </label>
         <button type="button" class="btn-primary auto" style="width:auto;padding:10px 20px;" onclick="addBomCommittee()">
           <i class="fa-solid fa-plus"></i> Add Committee
@@ -45540,7 +45697,7 @@ function renderMeritStudentRankingTab(data){
             <th>SBJ</th>
             <th>MEAN</th>
             <th title="Mean Points">MP</th>
-            <th>GRADE</th>
+            <th>GRD</th>
             ${meritListShowOP ? '<th title="Overall Position">OP</th>' : ''}
             ${meritListShowSTP ? '<th title="Stream Position">STP</th>' : ''}
             ${!isEight44Grade(grade) && meritListShowOPP ? '<th title="Overall Pathway Position">OPP</th>' : ''}
@@ -45744,7 +45901,7 @@ function meritListRankingSection(data, grade){
     "NAME",
     ...(meritListShowGender ? ["GENDER"] : []),
     ...(meritListShowStream ? ["STRM"] : []),
-    ...(showPathway ? ["PATHWAY"] : []), ...displaySubjects.map(marksheetSubjectCode), "TM", "TP", "SBJ", "MEAN", "MP", "GRADE",
+    ...(showPathway ? ["PATHWAY"] : []), ...displaySubjects.map(marksheetSubjectCode), "TM", "TP", "SBJ", "MEAN", "MP", "GRD",
     ...(meritListShowOP ? ["OP"] : []),
     ...(meritListShowSTP ? ["STP"] : []),
     ...(showPathway && meritListShowOPP ? ["OPP"] : []),
@@ -45775,7 +45932,7 @@ function meritListRankingSection(data, grade){
     });
     return set;
   });
-  return { title: "Student Ranking", tables: [{ columns, rows: outRows, droppedCols }] };
+  return { title: "Student Ranking", tables: [{ columns, rows: outRows, droppedCols, subjectColStart }] };
 }
 
 function meritListGradeBreakdownSection(data, grade){
@@ -45827,114 +45984,6 @@ function meritListClassSummarySection(data, grade){
 
 // Multi-sheet spreadsheet export: one sheet per area, each with its own
 // letterhead so the file is self-contained if a sheet is shared on its own.
-// ---- Merit list sign-off (Prepared by / Confirmed by) ----
-// Who signs is picked automatically, nobody types a name:
-//   Prepared by  - Examinations department : the user with the "Examination Officer" role
-//                  (falls back to a teacher in the Examinations department)
-//   Confirmed by - Director of Studies     : teacher whose Responsibility is Director of Studies
-//   Confirmed by - D/Principal             : Deputy Principal Academics, else Deputy Principal
-//   Confirmed by - Principal               : Principal (else Chief/Senior Principal, else the
-//                                            principal name + signature in the school profile)
-// Names show as first + last name only; the signature is the one uploaded on the teacher record.
-function meritSignOffPeople(){
-  const profile = (typeof getSchoolProfile === 'function' ? getSchoolProfile(currentSchool) : null) || {};
-  const norm = v => String(v || '').trim().toLowerCase();
-  const twoOf = v => { const p = String(v || '').trim().split(/\s+/).filter(Boolean); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : p.join(' '); };
-  const fromTeacher = t => t ? { name: teacherTwoNames(t), signature: t.signature || '' } : null;
-  const byResp = list => { for(const r of list){ const t = teachersList.find(x => x.responsibility === r); if(t) return t; } return null; };
-
-  let exam = null;
-  const officer = systemUsers.find(u => u.role === 'Examination Officer' && (!u.status || u.status === 'Active'));
-  if(officer){
-    const t = teachersList.find(x => norm(teacherFullName(x)) === norm(officer.name));
-    if(t) exam = fromTeacher(t);
-    else {
-      const st = (typeof staffList !== 'undefined' ? staffList : []).find(x => norm(x.name) === norm(officer.name));
-      exam = { name: twoOf(officer.name), signature: (st && st.signature) || '' };
-    }
-  }
-  if(!exam){
-    exam = fromTeacher(teachersList.find(x => (Array.isArray(x.department) ? x.department : [x.department]).includes('Examinations')));
-  }
-
-  const dos = fromTeacher(byResp(['Director of Studies']));
-  const dp = fromTeacher(byResp(['Deputy Principal Academics', 'Deputy Principal']));
-  let pr = fromTeacher(byResp(['Principal', 'Chief Principal', 'Senior Principal']));
-  if(!pr && profile.principalName) pr = { name: twoOf(profile.principalName), signature: profile.principalSignature || '' };
-  else if(pr && !pr.signature && profile.principalSignature) pr.signature = profile.principalSignature;
-
-  const base = { name: '', signature: '' };
-  return [
-    { ...base, ...(exam || {}), heading: 'Prepared by',  role: 'Examinations department' },
-    { ...base, ...(dos  || {}), heading: 'Confirmed by', role: 'Director of Studies' },
-    { ...base, ...(dp   || {}), heading: 'Confirmed by', role: 'D/Principal' },
-    { ...base, ...(pr   || {}), heading: 'Confirmed by', role: 'Principal' },
-  ];
-}
-
-// On-screen preview shown under the merit list tables.
-function meritSignOffHtml(){
-  const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-  return `<div class="merit-signoff">${meritSignOffPeople().map(p => `
-    <div class="merit-signoff-box">
-      <div class="so-head">${esc(p.heading)}</div>
-      <div class="so-row so-name">Name: <b>${esc(p.name)}</b></div>
-      <div class="so-row so-sig">Signature ${p.signature ? `<img src="${p.signature}">` : ''}</div>
-      <div class="so-row">Stamp</div>
-      <div class="so-role">${esc(p.role)}</div>
-    </div>`).join('')}</div>`;
-}
-
-// Spreadsheet rows (no images) for the same block.
-function meritSignOffRows(){
-  const people = meritSignOffPeople();
-  return [
-    [],
-    people.map(p => p.heading),
-    people.map(p => 'Name: ' + p.name),
-    people.map(() => 'Signature:'),
-    people.map(() => 'Stamp:'),
-    people.map(p => p.role),
-    [],
-  ];
-}
-
-// Draws the four sign-off boxes in the PDF at y (adds a page when they don't fit).
-function meritDrawSignOff(doc, y, margin, people){
-  const pw = doc.internal.pageSize.getWidth();
-  const ph = doc.internal.pageSize.getHeight();
-  const n = people.length, bh = 104;
-  const bw = Math.min(190, (pw - margin * 2 - 18 * (n - 1)) / n);
-  if(y + bh > ph - 40){ doc.addPage(); y = margin + 10; }
-  const step = n > 1 ? (pw - margin * 2 - bw) / (n - 1) : 0;
-  people.forEach((p, i) => {
-    const x = margin + i * step;
-    doc.setDrawColor(0, 0, 0);
-    doc.setLineWidth(0.8);
-    doc.rect(x, y, bw, bh);
-    doc.setTextColor(0, 0, 0);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.text(p.heading, x + bw / 2, y + 15, { align: 'center' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.text('Name: ' + p.name, x + 8, y + 31, { maxWidth: bw - 16 });
-    doc.text('Signature', x + 8, y + 58);
-    if(p.signature){
-      try{
-        const ip = doc.getImageProperties(p.signature);
-        const maxW = bw - 68, maxH = 28;
-        const k = Math.min(maxW / ip.width, maxH / ip.height);
-        const w = ip.width * k, h = ip.height * k;
-        doc.addImage(p.signature, ip.fileType, x + 62, y + 36 + (maxH - h) / 2, w, h, undefined, 'FAST');
-      }catch(e){ /* unreadable image: leave the space blank for a hand signature */ }
-    }
-    doc.text('Stamp', x + 8, y + 82);
-    doc.text(p.role, x + bw / 2, y + 97, { align: 'center' });
-  });
-  return y + bh;
-}
-
 function triggerMeritListXlsxDownload(meta, sections){
   const filename = `${meta.filenameBase}.xlsx`;
   if(typeof XLSX === 'undefined'){
@@ -45948,7 +45997,6 @@ function triggerMeritListXlsxDownload(meta, sections){
         t.rows.forEach(r => allRows.push(r));
         allRows.push([]);
       });
-      if(meta.signOff !== false && secIdx === sections.length - 1) meritSignOffRows().forEach(r => allRows.push(r));
       allRows.push([]);
     });
     const csv = allRows.map(row => row.map(csvEscape).join(',')).join('\r\n');
@@ -45972,7 +46020,6 @@ function triggerMeritListXlsxDownload(meta, sections){
       t.rows.forEach(r => allRows.push(r));
       allRows.push([]);
     });
-    if(meta.signOff !== false && secIdx === sections.length - 1) meritSignOffRows().forEach(r => allRows.push(r));
     const ws = XLSX.utils.aoa_to_sheet(allRows);
     const colCount = Math.max(...allRows.map(r => r.length), 1);
     const colWidths = [];
@@ -46007,7 +46054,6 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
   const margin = 40;
   const schoolNameStyle = getSchoolProfile(currentSchool);
   const [snR, snG, snB] = hexToRgb(schoolNameStyle.nameColor);
-  const signOffPeople = meta.signOff === false ? null : meritSignOffPeople();
 
   // The full school letterhead (logo, school name, contact, grade/year,
   // teacher line) is only drawn once, on the first page. Later pages just
@@ -46024,7 +46070,10 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
       return { y, frameTop };
     }
     if(meta.logo){
-      try{ doc.addImage(meta.logo, 'PNG', margin + 10, y - 20, 44, 44); }catch(e){ /* unsupported image format, skip */ }
+      try{
+        const ip = doc.getImageProperties(meta.logo), k = 42 / Math.max(ip.width, ip.height);
+        doc.addImage(meta.logo, ip.fileType, margin + 10, y - 26, ip.width * k, ip.height * k);
+      }catch(e){ /* unsupported image format, skip */ }
     }
     doc.setFont(pdfFontForSchoolName(schoolNameStyle.nameFont), 'bold');
     doc.setFontSize(Math.round(schoolNameStyle.nameSize * 0.75));
@@ -46067,7 +46116,6 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
     return { y, frameTop };
   }
 
-  let lastSectionEnd = null;
   sections.forEach((sec, secIdx) => {
     if(secIdx > 0) doc.addPage();
     const { y: startY, frameTop } = drawHeader(sec.title, secIdx === 0);
@@ -46103,6 +46151,18 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
         // happen to fit — except Student Ranking, which instead just fills
         // each page to the natural page-height limit (autoTable's default).
         didParseCell: (hookData) => {
+          if(sec.title === 'Student Ranking'){
+            const st = hookData.cell.styles;
+            st.fontSize = 7;
+            st.cellPadding = { top: 6, bottom: 6, left: 2, right: 2 };
+            // keep "78 EE1", and the GRD column, on one line
+            if(hookData.column.index >= t.subjectColStart){
+              const text = hookData.cell.text.join(' ');
+              doc.setFont('helvetica', st.fontStyle || 'normal'); doc.setFontSize(st.fontSize);
+              hookData.cell.text = [text];
+              st.minCellWidth = doc.getTextWidth(text) + 5;
+            }
+          }
           if(t.droppedCols && hookData.section === 'body'){
             const rowSet = t.droppedCols[hookData.row.index];
             if(rowSet && rowSet.has(hookData.column.index)){
@@ -46127,7 +46187,6 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
       y = doc.lastAutoTable.finalY + 18;
     });
 
-    lastSectionEnd = { page: doc.internal.getCurrentPageInfo().pageNumber, y };
 
     doc.setDrawColor(21,44,88);
     doc.setLineWidth(1.2);
@@ -46143,10 +46202,11 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
     });
   });
 
-  // Sign-off boxes: once, at the end of the last page of the merit list.
-  if(signOffPeople && lastSectionEnd){
-    doc.setPage(lastSectionEnd.page);
-    meritDrawSignOff(doc, lastSectionEnd.y + 6, margin, signOffPeople);
+  // Faint watermark on every page, drawn last so the white table cells don't hide it:
+  // the school's watermark picture, or its logo when none is uploaded.
+  for(let n = 1; n <= doc.internal.getNumberOfPages(); n++){
+    doc.setPage(n);
+    drawPdfWatermarkPhoto(doc, pageWidth, doc.internal.pageSize.getHeight(), meta.logo);
   }
 
   doc.setPage(doc.internal.getNumberOfPages());
@@ -46235,10 +46295,10 @@ function downloadMeritList(format){
     address: profile.address || "",
     phone: profile.phone || "",
     email: profile.email || "",
-    heading: `${grade} Merit List`,
+    heading: `${grade} Merit List — ${profile.academicYear || studentPerformanceYear} ${meritListTermFor(grade, exam)}, ${exam} Exam`,
     gradeLine: '',
     yearLine: '',
-    teacherLine: `${profile.academicYear || studentPerformanceYear} ${meritListTermFor(grade, exam)}, ${exam} Exam`,
+    teacherLine: '',
     filenameBase: `${grade.replace(/\s+/g,'_')}_${exam.replace(/\s+/g,'_')}_merit_list`,
     orientation: 'landscape',
   };
@@ -46289,7 +46349,6 @@ function renderMeritListReport(){
         ${tabs.map(t => `<div class="merit-tab ${meritListTab===t.key?'active':''}" onclick="setMeritListTab('${t.key}')">${t.label}</div>`).join('')}
       </div>
       ${body}
-      ${meritListTab === 'classSummary' ? meritSignOffHtml() : ''}
     </div>
   `;
 }
@@ -51945,13 +52004,13 @@ function renderFinanceFeeStructureTab(){
             </select>
           </label>
           <label class="field"><span>Term 1 Amount</span>
-            <input id="fs_amount_term1" type="text" placeholder="e.g. Ksh 35,000">
+            <input id="fs_amount_term1" type="text" placeholder="">
           </label>
           <label class="field"><span>Term 2 Amount</span>
-            <input id="fs_amount_term2" type="text" placeholder="e.g. Ksh 35,000">
+            <input id="fs_amount_term2" type="text" placeholder="">
           </label>
           <label class="field"><span>Term 3 Amount</span>
-            <input id="fs_amount_term3" type="text" placeholder="e.g. Ksh 35,000">
+            <input id="fs_amount_term3" type="text" placeholder="">
           </label>
           <div style="font-size:11.5px;color:var(--muted);margin:-6px 0 12px;">Fill in at least one term's amount. A row is added to the fee structure for each term you fill in.</div>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add to fee structure</button>
@@ -52030,10 +52089,10 @@ function rpAutoTermYear(){
 const RP_METHOD_FIELDS = {
   'Cash':    null,
   'In Kind': null,
-  'M-Pesa':  { label:'Transaction Code',               ph:'e.g. QK71ABCD9' },
-  'Paybill': { label:'Transaction Code',               ph:'e.g. QK71ABCD9' },
+  'M-Pesa':  { label:'Transaction Code',               ph:'' },
+  'Paybill': { label:'Transaction Code',               ph:'' },
   'Bank':    { label:'Receipt No / Transaction Code',  ph:'Bank slip / receipt or transaction no.' },
-  'Cheque':  { label:'Cheque No',                      ph:'e.g. 000123' },
+  'Cheque':  { label:'Cheque No',                      ph:'' },
 };
 function rpApplyMethod(){
   const m = document.querySelector('input[name="rp_method"]:checked')?.value || 'Cash';
@@ -52597,14 +52656,14 @@ function renderFinanceReceiveTab(){
         <form onsubmit="recordPayment(event)">
           <div class="form-grid-2">
             <label class="field"><span>Admission Number</span>
-              <input id="rp_admission" type="text" placeholder="e.g. 4000" onchange="rpAutofillFromAdmission(this.value)">
+              <input id="rp_admission" type="text" placeholder="" onchange="rpAutofillFromAdmission(this.value)">
             </label>
             <label class="field"><span>Student Name&nbsp;<span class="req">*</span></span>
               <input id="rp_student" type="text" list="rp_student_list" placeholder="Name" onchange="rpAutofillFromStudent(this.value)">
               <datalist id="rp_student_list">${attStudents.map(s=>`<option value="${s}">`).join('')}</datalist>
             </label>
             <label class="field"><span>Class</span>
-              <input id="rp_class" type="text" list="rp_class_list" placeholder="e.g. Grade 10 North">
+              <input id="rp_class" type="text" list="rp_class_list" placeholder="">
               <datalist id="rp_class_list">${classOptions.map(c=>`<option value="${c}">`).join('')}</datalist>
             </label>
           </div>
@@ -52628,12 +52687,12 @@ function renderFinanceReceiveTab(){
 
           <div class="form-grid-2">
             <label class="field" id="rp_txn_wrap" style="display:none;"><span id="rp_txn_label">Transaction Code</span>
-              <input id="rp_txn" type="text" placeholder="e.g. QK71ABCD9" autocomplete="off">
+              <input id="rp_txn" type="text" placeholder="" autocomplete="off">
               <div id="rp_txn_hint" class="hint-text" style="margin-top:4px;"></div>
             </label>
             <input id="rp_account" type="hidden" value="">
             <label class="field"><span>Amount Paid&nbsp;<span class="req">*</span></span>
-              <input id="rp_amount" type="text" placeholder="e.g. Ksh 20,000" oninput="onRpAmountInput();rpUpdateDistribution()">
+              <input id="rp_amount" type="text" placeholder="" oninput="onRpAmountInput();rpUpdateDistribution()">
               <div id="rp_amount_hint" class="hint-text" style="margin-top:4px;"></div>
               <div id="rp_dist_hint" class="hint-text" style="margin-top:4px;"></div>
             </label>
@@ -53171,7 +53230,7 @@ function renderFinanceBudgetTab(){
           </select>
         </label>
         <label class="field"><span>Budget Amount&nbsp;<span class="req">*</span></span>
-          <input id="bud_allocated" type="text" placeholder="e.g. Ksh 400,000">
+          <input id="bud_allocated" type="text" placeholder="">
         </label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add to budget</button>
       </form>
@@ -53412,13 +53471,13 @@ function renderFinancePayrollTab(){
             <datalist id="pr_name_list">${staffNames.map(n => `<option value="${n}">`).join('')}</datalist>
           </label>
           <label class="field"><span>Role</span>
-            <input id="pr_role" type="text" placeholder="e.g. Mathematics Teacher">
+            <input id="pr_role" type="text" placeholder="">
           </label>
           <label class="field"><span>Basic Pay&nbsp;<span class="req">*</span></span>
-            <input id="pr_salary" type="text" placeholder="e.g. Ksh 85,000">
+            <input id="pr_salary" type="text" placeholder="">
           </label>
           <label class="field"><span>Allowances (house, commuter, etc.)</span>
-            <input id="pr_allowances" type="text" placeholder="e.g. Ksh 10,000">
+            <input id="pr_allowances" type="text" placeholder="">
           </label>
           <p style="margin:2px 0 12px;font-size:11px;color:var(--muted);">
             Added to <strong>${payrollPeriodLabel(payrollPeriod)}</strong>. Calculated automatically from gross pay: NSSF 6% (Tier I up to Ksh ${NSSF_TIER_I_LIMIT.toLocaleString()}, Tier II up to Ksh ${NSSF_TIER_II_LIMIT.toLocaleString()}), SHIF 2.75% (min Ksh ${SHIF_MIN}), Affordable Housing Levy 1.5%, then PAYE after NSSF/SHIF/levy relief and the Ksh ${PAYE_PERSONAL_RELIEF.toLocaleString()} personal relief. The employer also matches NSSF and the levy.
@@ -54328,10 +54387,10 @@ function renderFinanceIncomeExpenditureTab(){
             </select>
           </label>
           <label class="field"><span>Description</span>
-            <input id="inc_description" type="text" placeholder="e.g. Term 2 boarding fees">
+            <input id="inc_description" type="text" placeholder="">
           </label>
           <label class="field"><span>Amount&nbsp;<span class="req">*</span></span>
-            <input id="inc_amount" type="text" placeholder="e.g. Ksh 22,000">
+            <input id="inc_amount" type="text" placeholder="">
           </label>
           <label class="field"><span>Date</span>
             <input id="inc_date" type="date">
@@ -54352,16 +54411,16 @@ function renderFinanceIncomeExpenditureTab(){
             </select>
           </label>
           <label class="field"><span>Payee Name&nbsp;<span class="req">*</span></span>
-            <input id="exp_payeeName" type="text" placeholder="e.g. Kenya Power & Lighting Co.">
+            <input id="exp_payeeName" type="text" placeholder="">
           </label>
           <label class="field"><span>Payee ID No</span>
-            <input id="exp_payeeId" type="text" placeholder="e.g. National ID / PIN No.">
+            <input id="exp_payeeId" type="text" placeholder="">
           </label>
           <label class="field"><span>Payee Phone No</span>
             <input id="exp_payeePhone" type="text" placeholder="Phone number" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this)">
           </label>
           <label class="field"><span>Description</span>
-            <input id="exp_description" type="text" placeholder="e.g. July electricity bill">
+            <input id="exp_description" type="text" placeholder="">
           </label>
           <label class="field"><span>Payment Method&nbsp;<span class="req">*</span></span>
             <select id="exp_method">
@@ -54369,7 +54428,7 @@ function renderFinanceIncomeExpenditureTab(){
             </select>
           </label>
           <label class="field"><span>Amount&nbsp;<span class="req">*</span></span>
-            <input id="exp_amount" type="text" placeholder="e.g. Ksh 48,000">
+            <input id="exp_amount" type="text" placeholder="">
           </label>
           <label class="field"><span>Date</span>
             <input id="exp_date" type="date">
@@ -54487,7 +54546,7 @@ function receiptFromMpesaTx(i){
   const meta = tx.meta || {};
   const stu = students.find(s => String(s.admissionNumber).trim() === String(meta.adm || tx.reference || '').trim());
   if(!stu){ alert(`Could not find the learner (admission ${meta.adm || tx.reference || '—'}). Receipt it manually from Receive Payment using code ${tx.receipt}.`); return; }
-  const term = meta.term || FEE_TERM_OPTIONS[0], feeType = meta.feeType || 'Tuition';
+  const term = meta.term || paybillTerm(tx.paidAt ? new Date(tx.paidAt) : new Date(), stu), feeType = meta.feeType || 'Tuition';
   const paidWhen = tx.paidAt ? new Date(tx.paidAt) : new Date();
   const iso = localISODate(isNaN(paidWhen.getTime()) ? new Date() : paidWhen);
   const payment = {
@@ -54500,6 +54559,71 @@ function receiptFromMpesaTx(i){
   paymentsLog.unshift(payment);
   render();
 }
+// ---- Automatic receipting of direct Paybill payments (the account number is the admission number) ----
+const AUTO_RECEIPT_ROLES = ["System Developer", "Super Admin", "Administrator", "Bursar", "Accountant"];
+let autoReceiptBusy = false, autoReceiptDevice = '';
+// The term a payment date falls in; during a holiday, the next term of the same year; after the last term, the last one.
+function paybillTerm(when, stu){
+  const iso = localISODate(when), year = termDates[String(when.getFullYear())] || {};
+  const dated = FEE_TERM_OPTIONS.filter(t => year[t] && year[t].end);
+  let term = dated.find(t => iso <= year[t].end) || dated[dated.length - 1] || rpAutoTermYear().term;
+  // never a term before the learner joined
+  if(stu && FEE_TERM_OPTIONS.indexOf(stu.term) > FEE_TERM_OPTIONS.indexOf(term)) term = stu.term;
+  return term;
+}
+function paybillLearner(account){
+  const key = v => String(v || '').replace(/\s+/g, '').toUpperCase();
+  const found = key(account) ? students.filter(s => key(s.admissionNumber) === key(account)) : [];
+  return found.length === 1 ? found[0] : null;
+}
+// Posts a receipt for each new Paybill payment that names a learner. Returns how many were posted.
+function postPaybillReceipts(txs, now){
+  // cancelled receipts count too: a cancelled payment must not be receipted again by itself
+  const done = new Set(paymentsLog.map(p => String(p.transactionCode || '').trim().toUpperCase()));
+  let n = 0;
+  txs.slice().sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt))).forEach(tx => {
+    const code = String(tx.receipt || '').trim().toUpperCase(), paidWhen = new Date(tx.paidAt);
+    if(tx.by !== 'paybill' || !code || done.has(code) || !(Number(tx.amount) > 0) || isNaN(paidWhen.getTime())) return;
+    // wait a minute: a payment prompt raised from the app may still claim this one
+    if((now || Date.now()) - paidWhen.getTime() < 60000) return;
+    const stu = paybillLearner((tx.meta && tx.meta.adm) || tx.reference);
+    if(!stu) return;   // stays under Reconciliation for the bursar
+    const iso = localISODate(paidWhen), term = paybillTerm(paidWhen, stu);
+    const payment = {
+      receiptNo: newReceiptNo(), admissionNo: String(stu.admissionNumber), student: fullName(stu), grade: stu.grade || '', term, feeType: 'Tuition',
+      academicYear: String(paidWhen.getFullYear()), method: 'Paybill', transactionCode: code, amount: String(tx.amount),
+      date: formatReceiptDate(iso), receivedBy: 'Automatic (M-Pesa Paybill)', remarks: 'Receipted automatically', account: '', isoDate: iso,
+      issueDate: new Date().toLocaleDateString('en-GB'), ...paymentTimeStamp(paidWhen),
+    };
+    payment.allocation = allocateAmount(stu, term, parseAmountKsh(payment.amount), payment.feeType);
+    paymentsLog.unshift(payment);
+    done.add(code); n++;
+  });
+  return n;
+}
+async function autoReceiptPaybill(){
+  const cloud = window.MASMS_CLOUD;
+  if(autoReceiptBusy || document.hidden || !cloud || !cloud.signedIn() || !isLoggedIn || !AUTO_RECEIPT_ROLES.includes(currentUserRole)) return;
+  const tenant = cloud.tenant();
+  // the main server account can hold several schools: admission numbers could clash, so leave those to Reconciliation
+  if(!tenant || (tenant === 'default' && schools.length !== 1)) return;
+  const typing = () => ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+  if(typing()) return;
+  autoReceiptBusy = true;
+  try{
+    const txs = (await commsApi('GET', '/mpesa/recent')).payments || [];
+    if(!txs.some(t => t.by === 'paybill')) return;
+    if(!autoReceiptDevice) autoReceiptDevice = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    // one device per school receipts at a time, so there are no double receipts or repeated receipt numbers
+    if(!(await commsApi('POST', '/mpesa/receipting-turn', { device: autoReceiptDevice })).yours) return;
+    await cloud.syncNow();   // take in other devices' receipts first
+    if(typing()) return;
+    const n = postPaybillReceipts(txs);
+    if(n){ render(); await cloud.syncNow(); }
+  }catch(e){ console.warn('auto receipting', e); }
+  finally{ autoReceiptBusy = false; }
+}
+setInterval(autoReceiptPaybill, 30000);
 function parseCsvRows(text){
   const rows = []; let row = [], cur = '', q = false;
   const t = String(text || '').replace(/^﻿/, '');
@@ -54824,10 +54948,10 @@ function renderLibraryBooksTab(){
           </select>
         </label>
         <label class="field"><span>Title&nbsp;<span class="req">*</span></span>
-          <input id="newBookTitle" type="text" placeholder="e.g. Weep Not, Child">
+          <input id="newBookTitle" type="text" placeholder="">
         </label>
         <label class="field"><span>Author</span>
-          <input id="newBookAuthor" type="text" placeholder="e.g. Ngũgĩ wa Thiong'o">
+          <input id="newBookAuthor" type="text" placeholder="">
         </label>
         <label class="field"><span>Publisher&nbsp;<span class="req">*</span></span>
           <select id="newBookPublisher" onchange="onBookPublisherChange(this)">
@@ -54843,11 +54967,11 @@ function renderLibraryBooksTab(){
           </div>
         </label>
         <label class="field"><span>Registration Number Prefix&nbsp;<span class="req">*</span></span>
-          <input id="newBookRegPrefix" type="text" placeholder="e.g. LIB-0005">
+          <input id="newBookRegPrefix" type="text" placeholder="">
           <small style="color:var(--muted);font-weight:400;">One number is generated per copy, e.g. LIB-0005-1, LIB-0005-2...</small>
         </label>
         <label class="field"><span>Copies</span>
-          <input id="newBookCopies" type="number" min="1" placeholder="e.g. 5">
+          <input id="newBookCopies" type="number" min="1" placeholder="">
         </label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add book</button>
       </form>
@@ -54972,7 +55096,7 @@ function renderLibraryIssueTab(){
             </select>
           </label>
           <label class="field"><span>Adm No/Staff No&nbsp;<span class="req">*</span></span>
-            <input id="issue_admno" type="text" list="issue_admno_list" placeholder="e.g. 4001" oninput="updateIssueMemberDetails(this.value);">
+            <input id="issue_admno" type="text" list="issue_admno_list" placeholder="" oninput="updateIssueMemberDetails(this.value);">
             <datalist id="issue_admno_list">${idOptions.map(m => `<option value="${m}">`).join('')}</datalist>
           </label>
           <label class="field"><span>Subject</span>
@@ -55267,7 +55391,7 @@ function renderLibraryReturnTab(){
   const panelBody = libraryReturnMode === "lostdamaged"
     ? renderLostDamagedForm()
     : `<label class="field" style="margin-top:12px;"><span>Search accession number&nbsp;<span class="req">*</span></span>
-        <input id="libraryReturnSearchInput" type="text" list="libraryReturnRegList" placeholder="e.g. LIB-0001-1" value="${libraryReturnSearch}"
+        <input id="libraryReturnSearchInput" type="text" list="libraryReturnRegList" placeholder="" value="${libraryReturnSearch}"
           oninput="setLibraryReturnSearch(this.value)">
         <datalist id="libraryReturnRegList">${regOptions.map(r => `<option value="${r}">`).join('')}</datalist>
       </label>
@@ -55532,11 +55656,11 @@ function renderBoardingDormsTab(){
     <div class="panel settings-card" style="margin-top:24px;">
       <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add a dormitory</h3>
       <form onsubmit="addBoardingDorm(event)">
-        <label class="field"><span>Dormitory name&nbsp;<span class="req">*</span></span><input id="dorm_name" type="text" placeholder="e.g. Kenyatta Dormitory"></label>
+        <label class="field"><span>Dormitory name&nbsp;<span class="req">*</span></span><input id="dorm_name" type="text" placeholder=""></label>
         <label class="field"><span>Type&nbsp;<span class="req">*</span></span>
           <select id="dorm_gender"><option value="Boys">Boys</option><option value="Girls">Girls</option></select>
         </label>
-        <label class="field"><span>Capacity (beds)&nbsp;<span class="req">*</span></span><input id="dorm_capacity" type="number" min="1" placeholder="e.g. 40"></label>
+        <label class="field"><span>Capacity (beds)&nbsp;<span class="req">*</span></span><input id="dorm_capacity" type="number" min="1" placeholder=""></label>
         <label class="field"><span>Dorm master / Matron</span>
           <select id="dorm_warden">${storesStaffOptions()}</select>
         </label>
@@ -56181,7 +56305,7 @@ function renderStoresInventoryTab(){
       <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add a store item</h3>
       <form onsubmit="addStoreItem(event)">
         <label class="field"><span>Item name&nbsp;<span class="req">*</span></span>
-          <input id="storeItemName" type="text" placeholder="e.g. Exercise Books (96 pages)">
+          <input id="storeItemName" type="text" placeholder="">
         </label>
         <label class="field"><span>Category&nbsp;<span class="req">*</span></span>
           <select id="storeItemCategory"><option value="">Select category...</option>${STORE_CATEGORIES.map(c => `<option value="${storesEsc(c)}">${storesEsc(c)}</option>`).join('')}</select>
@@ -56190,16 +56314,16 @@ function renderStoresInventoryTab(){
           <select id="storeItemUnit">${STORE_UNITS.map(u => `<option value="${u}">${u}</option>`).join('')}</select>
         </label>
         <label class="field"><span>Opening quantity</span>
-          <input id="storeItemQty" type="number" min="0" placeholder="e.g. 50">
+          <input id="storeItemQty" type="number" min="0" placeholder="">
         </label>
         <label class="field"><span>Reorder level</span>
           <input id="storeItemReorder" type="number" min="0" placeholder="Alert when stock falls to this level">
         </label>
         <label class="field"><span>Unit cost (Ksh)</span>
-          <input id="storeItemCost" type="number" min="0" step="0.01" placeholder="e.g. 250">
+          <input id="storeItemCost" type="number" min="0" step="0.01" placeholder="">
         </label>
         <label class="field"><span>Storage location</span>
-          <input id="storeItemLocation" type="text" placeholder="e.g. Main Store - Shelf B2">
+          <input id="storeItemLocation" type="text" placeholder="">
         </label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add item</button>
       </form>
@@ -56275,14 +56399,14 @@ function renderStoresStockInTab(){
           <small id="rcv_avail" style="color:var(--muted);font-weight:400;"></small>
         </label>
         <label class="field"><span>Quantity received&nbsp;<span class="req">*</span></span>
-          <input id="rcv_qty" type="number" min="1" placeholder="e.g. 20">
+          <input id="rcv_qty" type="number" min="1" placeholder="">
         </label>
         <label class="field"><span>Supplier / Source&nbsp;<span class="req">*</span></span>
-          <input id="rcv_supplier" type="text" list="rcv_supplier_list" placeholder="Choose a supplier or type a name (e.g. Donation)">
+          <input id="rcv_supplier" type="text" list="rcv_supplier_list" placeholder="Choose a supplier or type a name">
           ${supplierList}
         </label>
         <label class="field"><span>Delivery note / Invoice no.</span>
-          <input id="rcv_ref" type="text" placeholder="e.g. DN-4521">
+          <input id="rcv_ref" type="text" placeholder="">
         </label>
         <label class="field"><span>Unit cost (Ksh)</span>
           <input id="rcv_cost" type="number" min="0" step="0.01" placeholder="Leave blank to keep the current cost">
@@ -56329,7 +56453,7 @@ function renderStoresStockOutTab(){
           <small id="iss_avail" style="color:var(--muted);font-weight:400;"></small>
         </label>
         <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span>
-          <input id="iss_qty" type="number" min="1" placeholder="e.g. 5">
+          <input id="iss_qty" type="number" min="1" placeholder="">
         </label>
         <label class="field"><span>Issued to (department)&nbsp;<span class="req">*</span></span>
           <select id="iss_dept">${storesDeptOptions()}</select>
@@ -56338,7 +56462,7 @@ function renderStoresStockOutTab(){
           <select id="iss_person">${storesStaffOptions()}</select>
         </label>
         <label class="field"><span>Requisition / Voucher no.</span>
-          <input id="iss_ref" type="text" placeholder="e.g. REQ-1001">
+          <input id="iss_ref" type="text" placeholder="">
         </label>
         <label class="field"><span>Date issued</span>
           <input id="iss_date" type="date" value="${isoDatePlus(0)}">
@@ -56418,7 +56542,7 @@ function renderStoresRequisitionsTab(){
           <select id="req_item">${storesItemOptions('', true)}</select>
         </label>
         <label class="field"><span>Quantity requested&nbsp;<span class="req">*</span></span>
-          <input id="req_qty" type="number" min="1" placeholder="e.g. 10">
+          <input id="req_qty" type="number" min="1" placeholder="">
         </label>
         <label class="field"><span>Department&nbsp;<span class="req">*</span></span>
           <select id="req_dept">${storesDeptOptions()}</select>
@@ -56474,12 +56598,12 @@ function renderStoresSuppliersTab(){
     <div class="panel settings-card">
       <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add a supplier</h3>
       <form onsubmit="addStoreSupplier(event)">
-        <label class="field"><span>Supplier name&nbsp;<span class="req">*</span></span><input id="sup_name" type="text" placeholder="e.g. Nairobi Office Supplies Ltd"></label>
+        <label class="field"><span>Supplier name&nbsp;<span class="req">*</span></span><input id="sup_name" type="text" placeholder=""></label>
         <label class="field"><span>Main category</span>
           <select id="sup_category"><option value="">Select category...</option>${STORE_CATEGORIES.map(c => `<option value="${storesEsc(c)}">${storesEsc(c)}</option>`).join('')}</select>
         </label>
         <label class="field"><span>Contact person</span><input id="sup_contact" type="text"></label>
-        <label class="field"><span>Phone</span><input id="sup_phone" type="text" placeholder="0712345678" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this)"></label>
+        <label class="field"><span>Phone</span><input id="sup_phone" type="text" placeholder="" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this)"></label>
         <label class="field"><span>Email</span><input id="sup_email" type="email"></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add supplier</button>
       </form>
@@ -56800,12 +56924,12 @@ function renderLabInventoryTab(){
     <div class="panel settings-card" style="margin-top:24px;">
       <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add apparatus / chemical</h3>
       <form onsubmit="addLabItem(event)">
-        <label class="field"><span>Item name&nbsp;<span class="req">*</span></span><input id="labNewName" type="text" placeholder="e.g. Test tubes"></label>
+        <label class="field"><span>Item name&nbsp;<span class="req">*</span></span><input id="labNewName" type="text" placeholder=""></label>
         <label class="field"><span>Category&nbsp;<span class="req">*</span></span><select id="labNewCategory">${labOpts(LAB_CATEGORIES,'Select category...')}</select></label>
         <label class="field"><span>Lab room&nbsp;<span class="req">*</span></span><select id="labNewRoom">${labOpts(LAB_ROOMS,'Select lab...')}</select></label>
         <label class="field"><span>Unit&nbsp;<span class="req">*</span></span><select id="labNewUnit">${labOpts(LAB_UNITS,'Select unit...')}</select></label>
-        <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span><input id="labNewQty" type="number" min="0" placeholder="e.g. 20"></label>
-        <label class="field"><span>Reorder level</span><input id="labNewReorder" type="number" min="0" placeholder="e.g. 5"></label>
+        <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span><input id="labNewQty" type="number" min="0" placeholder=""></label>
+        <label class="field"><span>Reorder level</span><input id="labNewReorder" type="number" min="0" placeholder=""></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add item</button>
       </form>
     </div>
@@ -56895,14 +57019,14 @@ function renderLabRequisitionTab(){
       <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Request new materials / apparatus</h3>
       <form onsubmit="addLabRequisition(event)">
         <label class="field"><span>Subject&nbsp;<span class="req">*</span></span><select id="labReqSubject">${labOpts(ALL_SUBJECTS,'Select subject...')}</select></label>
-        <label class="field"><span>Item needed&nbsp;<span class="req">*</span></span><input id="labReqItem" type="text" placeholder="e.g. Bunsen burners"></label>
+        <label class="field"><span>Item needed&nbsp;<span class="req">*</span></span><input id="labReqItem" type="text" placeholder=""></label>
         <label class="field"><span>Category&nbsp;<span class="req">*</span></span><select id="labReqCategory">${labOpts(LAB_CATEGORIES,'Select category...')}</select></label>
         <label class="field"><span>Lab room&nbsp;<span class="req">*</span></span><select id="labReqRoom">${labOpts(LAB_ROOMS,'Select lab...')}</select></label>
         <label class="field"><span>Unit&nbsp;<span class="req">*</span></span><select id="labReqUnit">${labOpts(LAB_UNITS,'Select unit...')}</select></label>
-        <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span><input id="labReqQty" type="number" min="1" placeholder="e.g. 10"></label>
+        <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span><input id="labReqQty" type="number" min="1" placeholder=""></label>
         <label class="field"><span>Urgency</span><select id="labReqUrgency">${LAB_URGENCY.map(u=>`<option value="${u}" ${u==='Normal'?'selected':''}>${u}</option>`).join('')}</select></label>
         <label class="field"><span>Requested by&nbsp;<span class="req">*</span></span><select id="labReqBy">${labRequesterOptions()}</select></label>
-        <label class="field"><span>Reason / justification</span><input id="labReqReason" type="text" placeholder="e.g. Replace broken ones for Form 3 practicals"></label>
+        <label class="field"><span>Reason / justification</span><input id="labReqReason" type="text" placeholder=""></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-paper-plane"></i> Submit requisition</button>
       </form>
     </div>
@@ -57002,13 +57126,13 @@ function renderLabClearanceTab(){
         ${itemList}
         <label class="field"><span>Class&nbsp;<span class="req">*</span></span><select onchange="setLabFineClass(this.value)">${clsOpts}</select></label>
         <label class="field"><span>Student&nbsp;<span class="req">*</span></span><select id="labFineStudent">${stuOpts}</select></label>
-        <label class="field"><span>Apparatus / item&nbsp;<span class="req">*</span></span><input id="labFineItem" list="labFineItems" type="text" placeholder="e.g. Beaker (250 ml)"></label>
+        <label class="field"><span>Apparatus / item&nbsp;<span class="req">*</span></span><input id="labFineItem" list="labFineItems" type="text" placeholder=""></label>
         <label class="field"><span>Damage type&nbsp;<span class="req">*</span></span><select id="labFineType">${labOpts(LAB_DAMAGE_TYPES,'Select type...')}</select></label>
         <label class="field"><span>Quantity</span><input id="labFineQty" type="number" min="1" value="1"></label>
-        <label class="field"><span>Fine (Ksh)&nbsp;<span class="req">*</span></span><input id="labFineAmount" type="number" min="1" placeholder="e.g. 500"></label>
+        <label class="field"><span>Fine (Ksh)&nbsp;<span class="req">*</span></span><input id="labFineAmount" type="number" min="1" placeholder=""></label>
         <label class="field"><span>Date</span><input id="labFineDate" type="date" value="${labToday()}"></label>
         <label class="field"><span>Remove from lab stock?</span><select id="labFineDeduct"><option value="yes">Yes — deduct from stock</option><option value="no" selected>No</option></select></label>
-        <label class="field"><span>Note</span><input id="labFineNote" type="text" placeholder="e.g. Dropped during titration practical"></label>
+        <label class="field"><span>Note</span><input id="labFineNote" type="text" placeholder=""></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-gavel"></i> Charge fine</button>
       </form>
     </div>
@@ -57030,13 +57154,13 @@ function renderLabUsageTab(){
       <form onsubmit="issueLabItem(event)">
         <label class="field"><span>Item&nbsp;<span class="req">*</span></span><select id="labUseItem">${itemOpts}</select></label>
         <label class="field"><span>Type&nbsp;<span class="req">*</span></span><select id="labUseType">${labOpts(["Issued / Used","Returned","Broken / Lost","Restocked"],'Select type...')}</select></label>
-        <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span><input id="labUseQty" type="number" min="1" placeholder="e.g. 4"></label>
+        <label class="field"><span>Quantity&nbsp;<span class="req">*</span></span><input id="labUseQty" type="number" min="1" placeholder=""></label>
         <label class="field"><span>Teacher&nbsp;<span class="req">*</span></span><select id="labUseTeacher" onchange="labUseTeacherChanged()">${labRequesterOptions()}</select></label>
         <label class="field"><span>Grade / class</span><select id="labUseGrade" onchange="labUseGradeChanged()"><option value="">—</option></select></label>
         <label class="field"><span>Stream</span><select id="labUseStream" onchange="labUseStreamChanged()"><option value="">—</option></select></label>
         <label class="field"><span>Subject</span><select id="labUseSubject"><option value="">—</option></select></label>
         <div id="labUseHint" class="hint-text" style="grid-column:1/-1;margin:-4px 0 4px;"></div>
-        <label class="field"><span>Purpose / practical</span><input id="labUsePurpose" type="text" placeholder="e.g. Titration practical"></label>
+        <label class="field"><span>Purpose / practical</span><input id="labUsePurpose" type="text" placeholder=""></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-check"></i> Record</button>
       </form>
     </div>
@@ -57061,9 +57185,9 @@ function renderLabSafetyTab(){
         <label class="field"><span>Date</span><input id="labIncDate" type="date" value="${labToday()}"></label>
         <label class="field"><span>Lab room&nbsp;<span class="req">*</span></span><select id="labIncRoom">${labOpts(LAB_ROOMS,'Select lab...')}</select></label>
         <label class="field"><span>Severity&nbsp;<span class="req">*</span></span><select id="labIncSeverity">${labOpts(LAB_SEVERITIES,'Select severity...')}</select></label>
-        <label class="field"><span>Person(s) involved</span><input id="labIncWho" type="text" placeholder="e.g. Student name / class"></label>
-        <label class="field"><span>What happened&nbsp;<span class="req">*</span></span><input id="labIncDesc" type="text" placeholder="e.g. Acid spill on bench"></label>
-        <label class="field"><span>Action taken</span><input id="labIncAction" type="text" placeholder="e.g. Area cleaned, first aid given"></label>
+        <label class="field"><span>Person(s) involved</span><input id="labIncWho" type="text" placeholder=""></label>
+        <label class="field"><span>What happened&nbsp;<span class="req">*</span></span><input id="labIncDesc" type="text" placeholder=""></label>
+        <label class="field"><span>Action taken</span><input id="labIncAction" type="text" placeholder=""></label>
         <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Record incident</button>
       </form>
     </div>
@@ -57665,7 +57789,7 @@ function renderClubManagePanel(club){
       <div style="padding:16px 20px;">
         <label class="field">
           <span>Search students by admission number</span>
-          <input id="clubSearchInput" type="text" placeholder="e.g. 4000" value="${clubSearchQuery}" oninput="setClubSearchQuery(this)">
+          <input id="clubSearchInput" type="text" placeholder="" value="${clubSearchQuery}" oninput="setClubSearchQuery(this)">
         </label>
         ${q ? `<div class="list-scroll" style="margin-top:10px;border:1px solid var(--border);border-radius:0;max-height:220px;overflow-y:auto;">${resultRows || `<div style="padding:14px 20px;color:var(--muted);font-size:13px;">No matching learners.</div>`}</div>` : ''}
         <div class="section-label" style="margin:16px 0 8px;">${club} members (${members.length})</div>
@@ -58615,7 +58739,7 @@ async function sendOpeningClosingSms(){
   const withPhone=recipients.filter(s => (s.guardianPhones||[]).length);
   if(!withPhone.length){ alert('The selected learners do not have parent/guardian phone numbers on file.'); return; }
   if(!commsStatus.sms){ alert(commsBlockedMessage('sms')); return; }
-  if(smsCreditBalance < withPhone.length){ alert(`You need ${withPhone.length} SMS credit${withPhone.length===1?'':'s'} but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`); return; }
+  if(smsShort(withPhone.length)){ alert(`You need ${withPhone.length} SMS credit${withPhone.length===1?'':'s'} but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`); return; }
   const messages=withPhone.map(s => ({student:s, message:openingClosingMessageForStudent(s)}));
   openingClosingSmsState={sending:true,label:'Sending parent SMS…',sub:`To ${withPhone.length} parent/guardian contact${withPhone.length===1?'':'s'}`};
   render();
@@ -58755,7 +58879,7 @@ function renderOpeningClosingRegister(){
       <div style="overflow:auto;"><table class="preview-table" style="margin:0;min-width:980px;"><thead><tr><th><input type="checkbox" ${allSelected?'checked':''} onchange="toggleOpeningClosingAll()"></th><th>S/No</th><th>ADM NO</th><th style="text-align:left;">Name</th><th>Class</th><th>Stream</th><th>Gender</th><th>Pathway</th><th>${openingClosingType==='Opening'?'Time In':'Time Out'}</th><th>${openingClosingMode==='fingerprint'?'Biometric':'Parent SMS'}</th><th>Remarks</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div style="padding:16px 20px;border-top:1px solid var(--border);">
         <label class="field" style="margin:0 0 12px;"><span>Automated SMS to parents/guardians</span><textarea rows="3" maxlength="480" readonly>${openingClosingDefaultSms()}</textarea><div style="margin-top:6px;font-size:11.5px;color:var(--muted);">Message is generated automatically from the learner's registered gender, ADM No, reporting/release date and time.</div></label>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><span style="font-size:12px;color:var(--muted);">${selected.length} selected · SMS credits: ${smsCreditBalance.toLocaleString()}</span><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-ghost" style="width:auto;padding:11px 18px;" onclick="downloadOpeningClosingRegisterPdf()"><i class="fa-solid fa-file-pdf"></i> Open PDF</button><button type="button" class="bsms-send-btn" style="width:auto;padding:11px 20px;" ${selected.length?'':'disabled'} onclick="sendOpeningClosingSms()"><i class="fa-solid fa-paper-plane"></i> Send SMS to Parents</button></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><span style="font-size:12px;color:var(--muted);">${selected.length} selected · SMS credits: ${smsBalanceLabel()}</span><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-ghost" style="width:auto;padding:11px 18px;" onclick="downloadOpeningClosingRegisterPdf()"><i class="fa-solid fa-file-pdf"></i> Open PDF</button><button type="button" class="bsms-send-btn" style="width:auto;padding:11px 20px;" ${selected.length?'':'disabled'} onclick="sendOpeningClosingSms()"><i class="fa-solid fa-paper-plane"></i> Send SMS to Parents</button></div></div>
       </div>
     </div>`;
 }
@@ -58967,7 +59091,7 @@ function renderAnnouncements(){
       <p style="margin:0 0 16px;font-size:12.5px;color:var(--muted);">Posting as <strong>${currentUserName}</strong> (${announcementSenderLabel()}).</p>
       <form onsubmit="addAnnouncement(event)">
         <label class="field"><span>Title&nbsp;<span class="req">*</span></span>
-          <input id="annTitle" type="text" placeholder="e.g. Mid-Term Exams Begin Monday">
+          <input id="annTitle" type="text" placeholder="">
         </label>
         <label class="field"><span>Message&nbsp;<span class="req">*</span></span>
           <textarea id="annBody" rows="4" placeholder="Write the announcement..." style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:0;font-family:inherit;font-size:13.5px;resize:vertical;"></textarea>
@@ -59009,6 +59133,13 @@ function renderSendingCard(title, subtitle){
 // Talking (SMS) and SMTP (email). You must be signed in to cloud sync (the
 // cloud button, bottom-left) for sends to work.
 let commsStatus = { loaded:false, sms:false, email:false, mpesa:false };
+let smsWallet = { loaded:false, unlimited:false, history:[], requests:[] };
+async function refreshSmsWallet(){
+  try{ const w = await commsApi('GET', '/sms/wallet'); smsWallet = Object.assign({ loaded:true }, w); smsCreditBalance = w.balance; }
+  catch(e){ smsWallet = { loaded:false, unlimited:false, history:[], requests:[] }; smsCreditBalance = 0; }
+}
+function smsShort(need){ return !smsWallet.unlimited && smsCreditBalance < need; }
+function smsBalanceLabel(){ return smsWallet.unlimited ? 'Unlimited' : smsCreditBalance.toLocaleString(); }
 function commsSignedIn(){ return !!(window.MASMS_CLOUD && window.MASMS_CLOUD.signedIn && window.MASMS_CLOUD.signedIn()); }
 function commsApi(method, path, body){
   if(!commsSignedIn()) return Promise.reject(new Error("Not signed in to the school server"));
@@ -59017,6 +59148,7 @@ function commsApi(method, path, body){
 async function refreshCommsStatus(){
   try{ const st = await commsApi('GET', '/comms/status'); commsStatus = Object.assign({ loaded:true }, st); }
   catch(e){ commsStatus = { loaded:false, sms:false, email:false, mpesa:false }; }
+  await refreshSmsWallet();
 }
 try{ window.addEventListener('masms-cloud', () => { if(commsSignedIn()) refreshCommsStatus().then(() => { try{ render(); }catch(e){} }); }); }catch(e){}
 function emailJsIsConfigured(){ return !!commsStatus.email; }          // names kept for existing callers
@@ -59025,6 +59157,7 @@ const COMMS_ENV_HINT = { sms:"AT_USERNAME and AT_API_KEY (Africa's Talking)", em
 function commsBlockedMessage(kind){
   const label = { sms:"SMS", email:"Email", mpesa:"M-Pesa" }[kind];
   if(!commsSignedIn()) return `${label} is sent through your school's server. Your school's server could not be reached. Check your internet connection, then log out and log in again.`;
+  if(kind === 'email') return "Email isn't set up for your school yet. The school administrator can connect Gmail, Yahoo or another address under Communication > School Email.";
   const miss = commsStatus && commsStatus.missing && commsStatus.missing[kind];
   if(miss && miss.length) return `${label} isn't set up on the server yet. Ask your administrator to add or correct: ${miss.join(", ")} in the server settings (see SETUP-PAYMENTS-SMS.md), then try again.`;
   return `${label} isn't set up on the server yet. Ask your administrator to add ${COMMS_ENV_HINT[kind]} to the server settings (see README), then try again.`;
@@ -59033,11 +59166,28 @@ function smsUnitsFor(text){ const n = String(text || '').length; return n <= 160
 function splitPhones(raw){
   const t = String(raw || '').trim();
   if(!t || t === 'No number on file') return [];
-  return t.split(/[,;\/\s]+/).filter(x => x.replace(/\D/g, '').length >= 9);
+  const digits = x => x.replace(/\D/g, '').length;
+  const out = [];
+  t.split(/[,;\/|\n]+/).forEach(part => {
+    // Spaces inside one number (0712 345 678) are kept; more than 15 digits means several numbers typed with spaces between them.
+    let nums = [part.trim()];
+    if(digits(part) > 15){
+      // Join the pieces back up, starting a new number once the current one is complete and the next piece looks like a start.
+      nums = [];
+      let cur = '';
+      part.trim().split(/\s+/).forEach(tok => {
+        if(digits(cur) >= 9 && (/^(\+|0|254)/.test(tok) || digits(tok) >= 9)){ nums.push(cur); cur = tok; }
+        else cur = cur ? cur + ' ' + tok : tok;
+      });
+      nums.push(cur);
+    }
+    nums.forEach(n => { if(digits(n) >= 9) out.push(n); });
+  });
+  return out;
 }
 const last9 = x => String(x || '').replace(/\D/g, '').slice(-9);
 
-// items: [{ name, phone, message }]. One request per 500 texts. Returns { attempted, sent, units, failures:[{name,phone,error}] }.
+// items: [{ name, phone, message }]. One request per 100 texts, so each finishes well inside the server time limit. Returns { attempted, sent, units, failures:[{name,phone,error}] }.
 async function commsSendSms(items){
   const msgs = [], failures = [];
   items.forEach(it => {
@@ -59046,8 +59196,8 @@ async function commsSendSms(items){
     phones.forEach(ph => msgs.push({ to: ph, message: it.message, name: it.name }));
   });
   let sent = 0, units = 0;
-  for(let i = 0; i < msgs.length; i += 500){
-    const chunk = msgs.slice(i, i + 500);
+  for(let i = 0; i < msgs.length; i += 100){
+    const chunk = msgs.slice(i, i + 100);
     try{
       const r = await commsApi('POST', '/sms/send', { messages: chunk.map(m => ({ to: m.to, message: m.message })) });
       sent += r.sent; units += r.units;
@@ -59064,8 +59214,8 @@ async function commsSendEmails(items){
   const failures = [], ok = [];
   items.forEach(it => { if(!(it.email || '').trim() || it.email === 'No email on file') failures.push({ name: it.name, email: '', error: 'No email on file' }); else ok.push(it); });
   let sent = 0;
-  for(let i = 0; i < ok.length; i += 300){
-    const chunk = ok.slice(i, i + 300);
+  for(let i = 0; i < ok.length; i += 40){
+    const chunk = ok.slice(i, i + 40);
     try{
       const r = await commsApi('POST', '/email/send', { messages: chunk.map(m => ({ email: m.email.trim(), subject: m.subject, message: m.message })) });
       sent += r.sent;
@@ -59097,8 +59247,8 @@ async function sendBulkEmail(recipients, subject, message){
   const noEmail = r.failures.filter(f => f.error === 'No email on file').length;
   return { attempted: r.attempted, sent: r.sent, skippedNoEmail: noEmail, failures: r.failures.filter(f => f.error !== 'No email on file') };
 }
-// Credits are drawn down by what the server actually sent (units = 160-char segments).
-function spendSmsCredits(units){ smsCreditBalance = Math.max(0, smsCreditBalance - (units || 0)); }
+// Credits are taken by the server for what it actually sent (units = 160-char segments).
+function spendSmsCredits(){ refreshSmsWallet().then(() => { try{ render(); }catch(e){} }); }   // the server has already taken the credits
 function smsCreditsNeeded(items){ return items.reduce((n, i) => n + splitPhones(i.phone).length * smsUnitsFor(i.message), 0); }
 function smsFailureSummary(label, r){
   if(!r.failures.length) return '';
@@ -59211,14 +59361,14 @@ async function composeSendMessage(){
     if(!withPhone.length){ alert(`No phone numbers are on file for "${composeRecipient}" yet, so nothing was sent.`); return; }
     const items = withPhone.map(r => ({ name: r.name, phone: r.phone, message: composeBody }));
     const need = smsCreditsNeeded(items);
-    if(smsCreditBalance < need){ alert(`You need ${need} SMS credits but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`); return; }
+    if(smsShort(need)){ alert(`You need ${need} SMS credits but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`); return; }
     composeSendResult = { sending: true, label: 'Sending SMS…', sub: `To ${withPhone.length} recipient${withPhone.length===1?'':'s'}` };
     composeSentBanner = true;
     render();
     const sr = await sendBulkSms(withPhone, composeBody);
     spendSmsCredits(sr.units);
     composeSendResult = sr;
-    sentMessages.unshift({ to: withPhone.length === 1 ? withPhone[0].name : `${withPhone[0].name} +${withPhone.length - 1} more`, recipientCount: withPhone.length, type: 'SMS', subject: composeSubject || 'Message', message: composeBody, sentBy: currentUserName, date: new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) });
+    if(sr.sent) sentMessages.unshift({ to: withPhone.length === 1 ? withPhone[0].name : `${withPhone[0].name} +${withPhone.length - 1} more`, recipientCount: withPhone.length, type: 'SMS', subject: composeSubject || 'Message', message: composeBody, sentBy: currentUserName, date: new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) });
     const sum = smsFailureSummary('SMS', sr); if(sum) alert(sum);
   }
   composeSentBanner = true;
@@ -59308,14 +59458,14 @@ async function composeSendResults(){
     const resTitle = `${composeResultsGrade || ''} ${composeResultsExam || ''}`.trim();
     const items = withPhone.map(r => ({ name: r.name, phone: r.phone, message: (composeResultsMessage || `Dear parent, ${r.student ? upperStr(fullName(r.student)) : 'your child'}${r.student ? ' (ADM ' + r.student.admissionNumber + ')' : ''}: ${resTitle} results are ready. Please log in to the parent portal to view them.`).split('{{NAME}}').join(r.student ? fullName(r.student) : '').split('{{ADM}}').join(r.student ? r.student.admissionNumber : '') }));
     const need = smsCreditsNeeded(items);
-    if(smsCreditBalance < need){ alert(`You need ${need} SMS credits but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`); return; }
+    if(smsShort(need)){ alert(`You need ${need} SMS credits but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up.`); return; }
     composeSendResult = { sending: true, label: 'Sending results…', sub: `To ${withPhone.length} recipient${withPhone.length===1?'':'s'}` };
     composeSentBanner = true;
     render();
     const sr = await commsSendSms(items);
     spendSmsCredits(sr.units);
     composeSendResult = { attempted: sr.attempted, sent: sr.sent, failures: sr.failures, skippedNoPhone: recipients.length - withPhone.length };
-    sentMessages.unshift({ to: `${withPhone[0].name}${withPhone.length > 1 ? ' +' + (withPhone.length - 1) + ' more' : ''}`, recipientCount: withPhone.length, type: 'SMS', subject: 'Send Results', message: items[0].message, sentBy: currentUserName, date: new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) });
+    if(sr.sent) sentMessages.unshift({ to: `${withPhone[0].name}${withPhone.length > 1 ? ' +' + (withPhone.length - 1) + ' more' : ''}`, recipientCount: withPhone.length, type: 'SMS', subject: 'Send Results', message: items[0].message, sentBy: currentUserName, date: new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) });
     const sum = smsFailureSummary('Results SMS', sr); if(sum) alert(sum);
   }
   if(sendResultsOrigin){
@@ -59476,7 +59626,7 @@ function renderComposeMessage(){
     ` : ''}
     <div style="max-width:560px;">
       <label class="field"><span>Subject</span>
-        <input id="composeSubject" type="text" value="${composeSubject}" placeholder="e.g. Term 3 Fee Reminder" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:0;font-family:inherit;font-size:13.5px;">
+        <input id="composeSubject" type="text" value="${composeSubject}" placeholder="" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:0;font-family:inherit;font-size:13.5px;">
       </label>
       <label class="field" style="margin-top:12px;"><span>Message&nbsp;<span class="req">*</span></span>
         <textarea id="composeBody" rows="5" placeholder="Type your message...">${composeBody}</textarea>
@@ -59558,15 +59708,16 @@ const MESSAGING_TABS = [
   { key:"trackUsage", label:"Track SMS Usage", icon:"fa-hourglass-half" },
   { key:"buySms", label:"Buy SMS", icon:"fa-money-bill-transfer" },
   { key:"modem", label:"MODEM", icon:"fa-tower-cell" },
+  { key:"schoolEmail", label:"School Email", icon:"fa-at" },
 ];
-function setMessagingTab(key){ if(key !== 'compose') sendResultsOrigin = null; messagingTab = key; if(commsSignedIn()) refreshCommsStatus().then(() => render()); render(); }
+function setMessagingTab(key){ if(key !== 'compose') sendResultsOrigin = null; messagingTab = key; if(key === 'schoolEmail') seLoad(); if(commsSignedIn()) refreshCommsStatus().then(() => render()); render(); }
 
 // ---- Messaging > Buy SMS: SMS credit wallet. A bundle purchase simulates
 // an M-Pesa STK push (no real payment gateway wired up), then tops up
 // smsCreditBalance and logs the purchase. bsmsSend() (Home tab) and
 // composeSendResults() (dedicated Send Results screen) draw down this
 // balance whenever they actually send via SMS. ----
-let smsCreditBalance = 250;
+let smsCreditBalance = 0;      // copy of the school's balance on the server
 let smsPurchaseHistory = []; // { qty, amount, method, ref, date }
 const SMS_PACKAGES = [
   { key:"starter", qty:500,   price:500,   note:"KSh 1.00 / SMS" },
@@ -59585,6 +59736,7 @@ let buySmsConfirmBanner = null; // { qty, amount, ref } shown after a successful
 function selectBuySmsPackage(key){ buySmsSelectedPackage = key; buySmsCustomQty = ""; render(); }
 function setBuySmsCustomQty(v){ buySmsCustomQty = v; buySmsSelectedPackage = null; render(); }
 function setBuySmsPaymentMethod(v){ buySmsPaymentMethod = v; render(); }
+function reloadSmsWallet(){ refreshSmsWallet().then(() => { try{ render(); }catch(e){} }); }
 function dismissBuySmsBanner(){ buySmsConfirmBanner = null; render(); }
 
 function buySmsSelectedQty(){
@@ -59618,7 +59770,7 @@ async function pollMpesa(checkoutId, maxSeconds){
 }
 // Reusable: ask the customer's phone to pay. Resolves { ok, receipt, amount, status, reason }.
 async function mpesaCharge({ phone, amount, reference, description, purpose, meta }){
-  if(!commsStatus.mpesa) return { ok:false, status:'unavailable', reason: commsBlockedMessage('mpesa') };
+  if(!(purpose === 'sms' ? commsStatus.mpesaSms : commsStatus.mpesa)) return { ok:false, status:'unavailable', reason: commsBlockedMessage('mpesa') };
   let start;
   try{ start = await commsApi('POST', '/mpesa/stkpush', { phone, amount, reference, description, purpose, meta }); }
   catch(e){ return { ok:false, status:'error', reason: e.message }; }
@@ -59637,9 +59789,12 @@ async function purchaseSms(){
   }
   const amount = buySmsSelectedAmount();
   if(buySmsPaymentMethod === 'invoice'){
-    // An invoice is only a request: credits are added when someone confirms payment ("Mark paid").
-    smsPurchaseHistory.unshift({ qty, amount, method: 'Invoice', status: 'Pending', ref: "INV-" + Math.random().toString(36).slice(2, 8).toUpperCase(), date: todayDDMMYYYY(), by: currentUserName });
-    buySmsConfirmBanner = { qty, amount, ref: smsPurchaseHistory[0].ref, pending: true };
+    // A request only: credits are added when the platform owner approves it.
+    try{
+      const r = await commsApi('POST', '/sms/request', { qty });
+      buySmsConfirmBanner = { qty, amount: r.request.amount, ref: r.request.ref, pending: true };
+      await refreshSmsWallet();
+    }catch(e){ alert(e.message || 'Could not send the request'); }
     render();
     return;
   }
@@ -59652,18 +59807,9 @@ async function purchaseSms(){
     render();
     return;
   }
-  smsCreditBalance += qty;
-  smsPurchaseHistory.unshift({ qty, amount, method: 'M-Pesa', status: 'Paid', ref: r.receipt, date: todayDDMMYYYY(), by: currentUserName });
+  await refreshSmsWallet();   // the server added the SMS when Safaricom confirmed the payment
   buySmsConfirmBanner = { qty, amount, ref: r.receipt };
   buySmsPhone = "";
-  render();
-}
-function markSmsInvoicePaid(ref){
-  const h = smsPurchaseHistory.find(x => x.ref === ref && x.status === 'Pending');
-  if(!h) return;
-  if(!confirm(`Confirm payment of ${formatKsh(h.amount)} was received for ${h.ref}? ${h.qty.toLocaleString()} SMS credits will be added.`)) return;
-  h.status = 'Paid'; h.paidOn = todayDDMMYYYY();
-  smsCreditBalance += h.qty;
   render();
 }
 
@@ -59686,17 +59832,21 @@ function renderBuySmsTab(){
   const qty = buySmsSelectedQty();
   const amount = buySmsSelectedAmount();
 
-  const historyRows = smsPurchaseHistory.map((h, i) => `
+  const escW = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const TYPES = { opening:'Opening balance', allocation:'Allocated', removal:'Removed', mpesa:'M-Pesa', request:'Request approved' };
+  const rowsIn = smsWallet.requests.filter(q => q.status !== 'approved').map(q => ({ at:q.at, qty:q.qty, type:(q.status === 'pending' ? 'Requested · waiting for approval' : 'Request declined'), ref:q.ref, by:q.by }))
+    .concat(smsWallet.history.map(h => ({ at:h.at, qty:h.qty, type:TYPES[h.type] || h.type, ref:h.receipt || h.ref, by:h.by })))
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const historyRows = rowsIn.map((h, i) => `
     <tr>
       <td>${i+1}</td>
-      <td>${h.date}</td>
-      <td>${h.qty.toLocaleString()} SMS</td>
-      <td>${formatKsh(h.amount)}</td>
-      <td>${h.method}${h.status === 'Pending' ? ` <span style="color:var(--orange);font-weight:600;">· Pending</span> <button class="link-btn" onclick="markSmsInvoicePaid('${h.ref}')">Mark paid</button>` : ''}</td>
-      <td style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted);">${h.ref}</td>
-      <td style="color:var(--muted);">${h.by}</td>
+      <td>${new Date(h.at).toLocaleDateString('en-GB')}</td>
+      <td>${Number(h.qty).toLocaleString()} SMS</td>
+      <td>${escW(h.type)}</td>
+      <td style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted);">${escW(h.ref)}</td>
+      <td style="color:var(--muted);">${escW(h.by)}</td>
     </tr>
-  `).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">No purchases yet.</td></tr>`;
+  `).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">${smsWallet.loaded ? 'Nothing yet.' : 'Not loaded. Check your connection.'}</td></tr>`;
 
   return `
     <div class="msg-inbox-header" style="padding-bottom:16px;border-bottom:1px solid var(--border);">
@@ -59704,7 +59854,7 @@ function renderBuySmsTab(){
     </div>
     ${buySmsConfirmBanner ? `
       <div style="margin:18px 24px 0;background:#eafbf0;border:1.5px solid #b7ecc8;color:#166534;border-radius:0;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <span><i class="fa-solid fa-circle-check"></i>&nbsp; ${buySmsConfirmBanner.pending ? `Invoice ${buySmsConfirmBanner.ref} recorded for ${buySmsConfirmBanner.qty.toLocaleString()} SMS (${formatKsh(buySmsConfirmBanner.amount)}). Credits are added once payment is marked received in Purchase history.` : `Added ${buySmsConfirmBanner.qty.toLocaleString()} SMS credits (${formatKsh(buySmsConfirmBanner.amount)}, ref ${buySmsConfirmBanner.ref}). New balance: ${smsCreditBalance.toLocaleString()}.`}</span>
+        <span><i class="fa-solid fa-circle-check"></i>&nbsp; ${buySmsConfirmBanner.pending ? `Request ${buySmsConfirmBanner.ref} sent for ${buySmsConfirmBanner.qty.toLocaleString()} SMS (${formatKsh(buySmsConfirmBanner.amount)}). Credits are added once the system administrator approves the request.` : `Added ${buySmsConfirmBanner.qty.toLocaleString()} SMS credits (${formatKsh(buySmsConfirmBanner.amount)}, ref ${buySmsConfirmBanner.ref}). New balance: ${smsBalanceLabel()}.`}</span>
         <button type="button" class="btn-ghost" style="width:auto;padding:6px 12px;font-size:12px;" onclick="dismissBuySmsBanner()">Dismiss</button>
       </div>
     ` : ''}
@@ -59712,7 +59862,7 @@ function renderBuySmsTab(){
       <div class="panel" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 18px;margin-bottom:20px;">
         <div>
           <div style="font-size:12.5px;color:var(--muted);">Current SMS balance</div>
-          <div style="font-size:24px;font-weight:700;color:var(--text);">${smsCreditBalance.toLocaleString()} <span style="font-size:13px;font-weight:600;color:var(--muted);">credits</span></div>
+          <div style="font-size:24px;font-weight:700;color:var(--text);">${smsBalanceLabel()} <span style="font-size:13px;font-weight:600;color:var(--muted);">${smsWallet.unlimited ? '' : 'credits'}</span> <button type="button" class="link-btn" onclick="reloadSmsWallet()">Refresh</button></div>
         </div>
         <div style="font-size:12px;color:var(--muted);text-align:right;">1 credit = 1 SMS to one recipient<br>Used automatically when you send via Messaging &gt; Home</div>
       </div>
@@ -59724,7 +59874,7 @@ function renderBuySmsTab(){
 
       <div class="bsms-field" style="max-width:280px;margin-bottom:20px;">
         <label>Or enter a custom quantity</label>
-        <input class="bsms-input" type="number" min="1" placeholder="e.g. 1500" value="${buySmsCustomQty}" oninput="setBuySmsCustomQty(this.value)">
+        <input class="bsms-input" type="number" min="1" placeholder="" value="${buySmsCustomQty}" oninput="setBuySmsCustomQty(this.value)">
       </div>
 
       <div style="font-weight:700;font-size:14px;margin-bottom:10px;">Pay with</div>
@@ -59735,13 +59885,13 @@ function renderBuySmsTab(){
         </label>
         <label>
           <input type="radio" name="buySmsPaymentMethod" value="invoice" ${buySmsPaymentMethod==='invoice'?'checked':''} onchange="setBuySmsPaymentMethod('invoice')">
-          Request an invoice
+          Request from administrator
         </label>
       </div>
       ${buySmsPaymentMethod === 'mpesa' ? `
         <div class="bsms-field" style="max-width:280px;margin-bottom:20px;">
           <label>M-Pesa number</label>
-          <input id="buySmsPhoneInput" class="bsms-input" type="text" placeholder="0712345678" value="${buySmsPhone}" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this);buySmsPhone=this.value">
+          <input id="buySmsPhoneInput" class="bsms-input" type="text" placeholder="" value="${buySmsPhone}" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this);buySmsPhone=this.value">
         </div>
       ` : ''}
 
@@ -59751,14 +59901,14 @@ function renderBuySmsTab(){
       </div>
 
       <button type="button" class="btn-green" style="width:auto;padding:11px 28px;" ${qty?'':'disabled'} onclick="purchaseSms()">
-        <i class="fa-solid fa-cart-shopping"></i> ${buySmsPaymentMethod === 'mpesa' ? 'Send payment prompt' : 'Request invoice'}
+        <i class="fa-solid fa-cart-shopping"></i> ${buySmsPaymentMethod === 'mpesa' ? 'Send payment prompt' : 'Send request'}
       </button>
 
-      <div style="font-weight:700;font-size:14px;margin:28px 0 10px;">Purchase history</div>
+      <div style="font-weight:700;font-size:14px;margin:28px 0 10px;">SMS history</div>
       <div class="panel" style="overflow:hidden;">
         <div style="overflow-x:auto;">
           <table class="msg-table">
-            <thead><tr><th>S/NO</th><th>Date</th><th>Quantity</th><th>Amount</th><th>Method</th><th>Reference</th><th>By</th></tr></thead>
+            <thead><tr><th>S/NO</th><th>Date</th><th>Quantity</th><th>Type</th><th>Reference</th><th>By</th></tr></thead>
             <tbody>${historyRows}</tbody>
           </table>
         </div>
@@ -59907,7 +60057,7 @@ function bsmsBuildMessages(recipients){
 async function bsmsSend(){
   const recipients = bsmsFilteredStudents().filter(s => bsmsSelected[s.admissionNumber]);
   const custom = bsmsMode === 'custom';
-  const nums = custom ? String(bsmsCustomNumbers || '').split(/[\s,;]+/).filter(Boolean) : [];
+  const nums = custom ? String(bsmsCustomNumbers || '').split(/[,;]+/).map(x => x.trim()).filter(Boolean).flatMap(x => { const n = splitPhones(x); return n.length ? n : [x]; }) : [];
   if(!custom && !recipients.length) return;
   if(custom && !nums.length){ alert("Enter at least one phone number."); return; }
   const text = custom ? withSignature(bsmsCustomMessage) : null;
@@ -59950,7 +60100,7 @@ async function bsmsSend(){
   } else if(!viaModem){
     if(!commsStatus.sms){ alert(commsBlockedMessage('sms')); return; }
     const need = smsCreditsNeeded(items.map(i => ({ phone: i.phone, message: i.text })));
-    if(smsCreditBalance < need){
+    if(smsShort(need)){
       alert(`You need ${need} SMS credit${need===1?'':'s'} but only have ${smsCreditBalance}. Visit Communication > Buy SMS to top up before sending.`);
       return;
     }
@@ -60159,13 +60309,17 @@ function renderBulkSms(){
             <div style="font-size:12.5px;color:var(--muted);line-height:1.5;">
               <i class="fa-brands fa-whatsapp" style="color:#25D366;"></i> There's no bulk WhatsApp API wired up here. Sending opens one <code>wa.me</code> chat per guardian in a new browser tab, pre-filled with their message — you'll still tap Send inside WhatsApp for each one.
             </div>
+          ` : bsmsChannel==='Email' ? `
+            <div class="bsms-method-title">Send from</div>
+            <div style="font-size:12.5px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${commsStatus.emailFrom ? seEsc(commsStatus.emailFrom) : commsStatus.email ? "The system's shared email address" : "No email connected yet"}</div>
+            <button type="button" class="btn-ghost" style="width:100%;margin-top:8px;padding:7px 12px;font-size:12px;" onclick="setMessagingTab('schoolEmail')"><i class="fa-solid fa-at"></i> School Email settings</button>
           ` : `
             <div class="bsms-method-title">Send using</div>
             <label class="bsms-method-option"><input type="radio" name="bsmsMethod" ${bsmsMethod==='shulepro'?'checked':''} onchange="bsmsMethod='shulepro'"> MAESTRO BULK SMS</label>
             <label class="bsms-method-option"><input type="radio" name="bsmsMethod" ${bsmsMethod==='gsm'?'checked':''} onchange="bsmsMethod='gsm'"> GSM network (modem, no internet)</label>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12.5px;">
               <span style="color:var(--muted);"><i class="fa-solid fa-coins" style="color:var(--amber);"></i> SMS balance</span>
-              <span style="font-weight:700;color:${smsCreditBalance <= 20 ? 'var(--rose)' : 'var(--text)'};">${smsCreditBalance.toLocaleString()} credits</span>
+              <span style="font-weight:700;color:${!smsWallet.unlimited && smsCreditBalance <= 20 ? 'var(--rose)' : 'var(--text)'};">${smsBalanceLabel()}${smsWallet.unlimited ? '' : ' credits'}</span>
             </div>
             <button type="button" class="btn-ghost" style="width:100%;margin-top:8px;padding:7px 12px;font-size:12px;" onclick="setMessagingTab('buySms')"><i class="fa-solid fa-cart-shopping"></i> Buy more SMS</button>
           `}
@@ -60174,6 +60328,140 @@ function renderBulkSms(){
 
     </div>
   `;
+}
+
+// ---- Messaging > School Email: the school connects its own Gmail / Yahoo / Zoho / iCloud / Microsoft 365 / domain
+// account, so parents receive mail from the school. The password goes to the server once and is never sent back. ----
+const SE_PROVIDERS = [
+  { key:'gmail', label:'Gmail', icon:'fa-brands fa-google', pass:'App password (16 letters)', steps:['Sign in to the school Gmail and open myaccount.google.com.','Under Security, turn on 2-Step Verification.','Open myaccount.google.com/apppasswords, type MASMS as the name and tap Create.','Copy the 16 letters and paste them below.'], limit:'A free Gmail account can send to about 500 people a day. Google Workspace allows more.' },
+  { key:'yahoo', label:'Yahoo', icon:'fa-brands fa-yahoo', pass:'App password', steps:['Sign in to Yahoo and open Account Security.','Choose Generate app password (turn on 2-step verification first if Yahoo asks).','Name it MASMS, then copy the password and paste it below.'], limit:'Yahoo limits how many emails a free account can send, so it suits small classes better than the whole school.' },
+  { key:'zoho', label:'Zoho', icon:'fa-solid fa-envelope', pass:'Password or app password', steps:['In Zoho Mail settings, make sure SMTP access is allowed for the account.','If two-factor sign-in is on, create an app password under My Account > Security.','If your Zoho address ends in .eu or .in, choose Other and type smtp.zoho.eu or smtp.zoho.in.'], limit:'Sending limits depend on your Zoho plan.' },
+  { key:'icloud', label:'iCloud', icon:'fa-brands fa-apple', pass:'App-specific password', steps:['Open account.apple.com and sign in.','Under Sign-In and Security, choose App-Specific Passwords.','Create one named MASMS and paste it below.'], limit:'iCloud limits how many emails can be sent in a day.' },
+  { key:'office365', label:'Microsoft 365', icon:'fa-brands fa-microsoft', pass:'Mailbox password', steps:['This is for work or school Microsoft accounts only, not Outlook.com or Hotmail.','Ask your Microsoft 365 administrator to allow "Authenticated SMTP" for this mailbox.','Microsoft is switching password sending off by default from the end of December 2026. If it is refused, use another provider.'], limit:'Sending limits are set by your Microsoft 365 plan.' },
+  { key:'other', label:'Other / own domain', icon:'fa-solid fa-globe', pass:'Mailbox password', steps:['Use this for an address like office@yourschool.ac.ke, or any other provider.','Ask whoever hosts your email for the outgoing (SMTP) server name and port.','On cPanel hosting it is usually mail.yourschool.ac.ke with port 465.'], limit:'Sending limits are set by your email host.' },
+];
+let seState = { loaded:false, loading:false, data:null, busy:'', msg:null, testMsg:null, draft:{ provider:'gmail', user:'', pass:'', fromName:'', host:'', port:'465', testTo:'', adminUser:'', adminPass:'' } };
+const SE_ADMIN_ROLES = ['Administrator','Super Admin','System Developer'];
+const seEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function seGuessProvider(email){
+  const d = String(email || '').split('@')[1] || '';
+  if(/^(gmail|googlemail)\.com$/i.test(d)) return 'gmail';
+  if(/^(yahoo\.[a-z.]+|ymail\.com|rocketmail\.com)$/i.test(d)) return 'yahoo';
+  if(/^zoho(mail)?\.com$/i.test(d)) return 'zoho';
+  if(/^(icloud|me|mac)\.com$/i.test(d)) return 'icloud';
+  return '';
+}
+const seIsMsPersonal = email => /@(outlook|hotmail|live|msn)\.[a-z.]{2,}$/i.test(String(email || '').trim());
+function seRedraw(){ if(messagingTab === 'schoolEmail' && document.querySelector('.msg-topbar')) render(); }
+async function seLoad(){
+  seState.loading = true; seState.msg = null; seState.testMsg = null;
+  try{
+    const d = await commsApi('GET', '/email/school'), a = d.account || {};
+    seState.data = d;
+    seState.draft = { provider: a.provider || 'gmail', user: a.user || '', pass:'', fromName: a.fromName || d.schoolName || '', host: a.host || '', port: String(a.port || 465), testTo: seState.draft.testTo, adminUser:'', adminPass:'' };
+    seState.loaded = true;
+  }catch(e){ seState.data = null; seState.loaded = false; seState.msg = { ok:false, t: commsSignedIn() ? e.message : 'Your school\'s server could not be reached. Check your internet connection, then log out and log in again.' }; }
+  seState.loading = false; seRedraw();
+}
+function seSet(key, value){
+  seState.draft[key] = value;
+  if(key === 'user' || key === 'fromName'){
+    const n = document.getElementById('sePvName'), a = document.getElementById('sePvAddr'), w = document.getElementById('seMsWarn');
+    if(n) n.textContent = seState.draft.fromName || (seState.data && seState.data.schoolName) || 'Your school';
+    document.querySelectorAll('.se-pv-school').forEach(x => x.textContent = n ? n.textContent : '');
+    if(a) a.textContent = seState.draft.user || 'office@yourschool.ac.ke';
+    if(w) w.hidden = !seIsMsPersonal(seState.draft.user);
+  }
+}
+function seEmailDone(){ const p = seGuessProvider(seState.draft.user); if(p && p !== seState.draft.provider){ seState.draft.provider = p; seRedraw(); } }
+function seChoose(p){ seState.draft.provider = p; seState.msg = null; seRedraw(); }
+async function seSave(e){
+  if(e) e.preventDefault();
+  if(seState.busy) return;
+  const d = seState.draft;
+  seState.busy = 'save'; seState.msg = null; seRedraw();
+  try{
+    await commsApi('PUT', '/email/school', { provider:d.provider, user:d.user.trim(), pass:d.pass, fromName:d.fromName.trim(), host:d.host.trim(), port:d.port, confirm:{ username:d.adminUser.trim(), password:d.adminPass } });
+    await seLoad(); await refreshCommsStatus();
+    seState.msg = { ok:true, t:'Connected. Emails to parents now go from this address. Send yourself a test below.' };
+  }catch(err){ seState.msg = { ok:false, t: err.message }; }
+  seState.busy = ''; seRedraw();
+}
+async function seTest(){
+  if(seState.busy) return;
+  seState.busy = 'test'; seState.testMsg = null; seRedraw();
+  try{ const r = await commsApi('POST', '/email/school/test', { to: seState.draft.testTo.trim() }); seState.testMsg = { ok: !!r.ok, t: r.message }; }
+  catch(err){ seState.testMsg = { ok:false, t: err.message }; }
+  seState.busy = ''; seRedraw();
+}
+async function seRemove(){
+  if(seState.busy || !confirm('Disconnect the school email? Parents will no longer receive mail from this address.')) return;
+  const c = { username: seState.draft.adminUser.trim(), password: seState.draft.adminPass };
+  seState.busy = 'remove'; seRedraw();
+  try{ await commsApi('DELETE', '/email/school', { confirm: c }); await seLoad(); await refreshCommsStatus(); seState.msg = { ok:true, t:'School email disconnected.' }; }
+  catch(err){ seState.msg = { ok:false, t: err.message }; }
+  seState.busy = ''; seRedraw();
+}
+function renderSchoolEmailTab(){
+  if(!seState.loaded){
+    return `<div class="se-wrap"><div class="se-card">${seState.loading ? 'Loading school email…' : `<p class="se-note bad" role="alert">${seEsc(seState.msg ? seState.msg.t : 'School email could not be loaded.')}</p><button type="button" class="se-btn ghost" onclick="seLoad().then(()=>0); seRedraw()">Try again</button>`}</div></div>`;
+  }
+  const data = seState.data, d = seState.draft, acc = data.account, p = SE_PROVIDERS.find(x => x.key === d.provider) || SE_PROVIDERS[0];
+  const note = m => m ? `<p class="se-note ${m.ok?'ok':'bad'}" role="${m.ok?'status':'alert'}">${seEsc(m.t)}</p>` : '';
+  const name = d.fromName || data.schoolName, addr = d.user || 'office@yourschool.ac.ke';
+  const status = data.configured
+    ? `<div class="se-status on"><i class="fa-solid fa-circle-check"></i><div><b>School email connected</b><span>Parents receive mail from ${seEsc(acc.user)}</span></div></div>`
+    : `<div class="se-status"><i class="fa-solid fa-circle-info"></i><div><b>No school email yet</b><span>${data.platformFallback ? 'Emails currently go from the system\'s shared address.' : 'Emails cannot be sent until an address is connected.'}</span></div></div>`;
+  const canEdit = SE_ADMIN_ROLES.includes(currentUserRole);
+  const form = !canEdit ? `<div class="se-card"><p>Only the school administrator can connect or change the school email.</p></div>` : `
+    <form class="se-card" onsubmit="seSave(event)">
+      <h3><span>1</span> Choose the email you already use</h3>
+      <div class="se-providers" role="radiogroup" aria-label="Email provider">
+        ${SE_PROVIDERS.map(x => `<button type="button" role="radio" aria-checked="${x.key===p.key}" class="se-prov${x.key===p.key?' on':''}" onclick="seChoose('${x.key}')"><i class="${x.icon}"></i>${x.label}</button>`).join('')}
+      </div>
+      <h3><span>2</span> Get the password</h3>
+      <ol class="se-steps">${p.steps.map(s => `<li>${seEsc(s)}</li>`).join('')}</ol>
+      <p class="se-hint">${seEsc(p.limit)}</p>
+      <h3><span>3</span> Connect</h3>
+      <label class="se-field">School name parents will see<input type="text" maxlength="80" value="${seEsc(d.fromName)}" oninput="seSet('fromName',this.value)"></label>
+      <label class="se-field">School email address<input type="email" required autocomplete="off" placeholder="office@yourschool.ac.ke" value="${seEsc(d.user)}" oninput="seSet('user',this.value)" onchange="seEmailDone()"></label>
+      <p class="se-note bad" id="seMsWarn" ${seIsMsPersonal(d.user)?'':'hidden'}>Outlook.com and Hotmail addresses no longer allow apps to send with a password. Use a Gmail, Yahoo or school-domain address.</p>
+      <label class="se-field">${seEsc(p.pass)}<input type="password" autocomplete="new-password" placeholder="${acc && acc.hasPassword ? 'Saved. Leave blank to keep it' : ''}" value="${seEsc(d.pass)}" oninput="seSet('pass',this.value)"></label>
+      ${p.key === 'other' ? `<div class="se-row">
+        <label class="se-field">Outgoing (SMTP) server<input type="text" required placeholder="mail.yourschool.ac.ke" value="${seEsc(d.host)}" oninput="seSet('host',this.value)"></label>
+        <label class="se-field">Port<select onchange="seSet('port',this.value)">${['465','587','2525'].map(x => `<option ${d.port===x?'selected':''}>${x}</option>`).join('')}</select></label>
+      </div>` : ''}
+      ${data.needsConfirm ? `<div class="se-confirm"><b>Confirm it's you</b><p class="se-hint">Your own MASMS sign-in, so that only an administrator can change where parents' mail comes from.</p>
+        <div class="se-row two"><label class="se-field">MASMS user name or phone<input type="text" required autocomplete="off" value="${seEsc(d.adminUser)}" oninput="seSet('adminUser',this.value)"></label>
+        <label class="se-field">MASMS password<input type="password" required autocomplete="new-password" value="${seEsc(d.adminPass)}" oninput="seSet('adminPass',this.value)"></label></div></div>` : ''}
+      ${data.platform ? `<p class="se-hint" style="margin:0 0 12px;">You are signed in as System Developer: this sets the email for your own account. Each school connects its address from its administrator's sign-in.</p>` : ''}
+      ${note(seState.msg)}
+      <div class="se-actions">
+        <button type="submit" class="se-btn" ${seState.busy?'disabled':''}>${seState.busy==='save' ? 'Checking with ' + seEsc(p.label) + '…' : data.configured ? 'Check and save changes' : 'Check and connect'}</button>
+        ${data.configured ? `<button type="button" class="se-btn ghost" ${seState.busy?'disabled':''} onclick="seRemove()">Disconnect</button>` : ''}
+      </div>
+    </form>`;
+  return `
+    <div class="se-wrap">
+      <div class="se-main">${status}${form}</div>
+      <aside class="se-side">
+        <div class="se-card">
+          <h3>What parents will see</h3>
+          <div class="se-mail">
+            <div class="se-mail-from"><b id="sePvName">${seEsc(name)}</b> &lt;<span id="sePvAddr">${seEsc(addr)}</span>&gt;</div>
+            <div class="se-mail-band se-pv-school">${seEsc(name)}</div>
+            <div class="se-mail-body"><b>School fee balance</b><p>Dear parent, this is a reminder about your child's fee balance. Thank you.</p></div>
+            <div class="se-mail-foot">Sent by <span class="se-pv-school">${seEsc(name)}</span>. Replies come to the school.</div>
+          </div>
+          <p class="se-hint">Parents can use any email: Gmail, Yahoo, Outlook or another. Add it as Guardian Email on the learner's record.</p>
+        </div>
+        ${canEdit && data.configured ? `<div class="se-card"><h3>Send a test</h3>
+          <label class="se-field">Send to<input type="email" placeholder="you@example.com" value="${seEsc(d.testTo)}" oninput="seSet('testTo',this.value)"></label>
+          ${note(seState.testMsg)}
+          <button type="button" class="se-btn" ${seState.busy?'disabled':''} onclick="seTest()">${seState.busy==='test' ? 'Sending…' : 'Send test email'}</button>
+        </div>` : ''}
+      </aside>
+    </div>`;
 }
 
 function renderMessagingTopbar(){
@@ -60462,7 +60750,7 @@ function renderModemTab(){
     ${i ? `<div class="panel" style="margin-bottom:16px;"><div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;"><h3><i class="fa-solid fa-circle-info" style="color:var(--blue);"></i>&nbsp;Modem details</h3><button type="button" class="btn-ghost" ${m.busy ? "disabled" : ""} onclick="modemRefreshSignal()"><i class="fa-solid fa-rotate"></i> Re-check signal</button></div>${infoTable}</div>
     <div class="panel" style="margin-bottom:16px;"><div class="panel-header"><h3><i class="fa-solid fa-paper-plane" style="color:var(--blue);"></i>&nbsp;Send a test SMS</h3></div>
       <div style="padding:14px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;">
-        <input type="text" placeholder="Phone number e.g. 0712345678" value="${esc(m.testNumber)}" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this);gsmModem.testNumber=this.value" style="padding:10px 12px;border:1px solid var(--border,#cbd5e1);min-width:220px;">
+        <input type="text" placeholder="Phone number" value="${esc(m.testNumber)}" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this);gsmModem.testNumber=this.value" style="padding:10px 12px;border:1px solid var(--border,#cbd5e1);min-width:220px;">
         <input type="text" value="${esc(m.testText)}" oninput="gsmModem.testText=this.value" style="flex:1;min-width:240px;padding:10px 12px;border:1px solid var(--border,#cbd5e1);">
         <button type="button" class="btn-primary auto" ${m.busy ? "disabled" : ""} onclick="modemTestSend()"><i class="fa-solid fa-paper-plane"></i> Send test</button>
       </div>
@@ -60487,11 +60775,13 @@ function renderMessaging(){
     body = renderBuySmsTab();
   } else if(messagingTab === 'modem'){
     body = renderModemTab();
+  } else if(messagingTab === 'schoolEmail'){
+    body = renderSchoolEmailTab();
   } else {
     const t = MESSAGING_TABS.find(x => x.key === messagingTab);
     body = `<div class="empty" style="padding:60px 24px;text-align:center;">${t ? t.label : ''} — coming soon.</div>`;
   }
-  const notReady = !commsSignedIn() ? commsBlockedMessage('sms')
+  const notReady = messagingTab === 'schoolEmail' ? '' : !commsSignedIn() ? commsBlockedMessage('sms')
     : (commsStatus.loaded && !commsStatus.sms && !commsStatus.email) ? ("Sending isn't set up on the server yet. Ask your administrator to add: " + [].concat((commsStatus.missing && commsStatus.missing.sms) || ["AT_USERNAME","AT_API_KEY"], (commsStatus.missing && commsStatus.missing.email) || []).join(", ") + " in the server settings (see SETUP-PAYMENTS-SMS.md).") : "";
   return `
     ${notReady ? `<div style="margin-bottom:12px;padding:10px 14px;background:#fff7e6;border:1px solid #f5d38a;color:#7a5200;font-size:13px;"><i class="fa-solid fa-circle-info"></i>&nbsp; ${notReady}</div>` : ''}
@@ -60894,7 +61184,7 @@ function renderSettingsGradesTab(){
             </select>
           </label>
           <label class="field"><span>Short Name&nbsp;<span title="Used on the timetable and other compact printouts, e.g. Grade 10 &rarr; GRD 10">(e.g. GRD 10, GRD 11...)</span></span>
-            <input id="newGradeShort" type="text" maxlength="8" style="text-transform:uppercase;" placeholder="e.g. GRD 10" value="${autoGradeShortName(available[0])}" oninput="markGradeShortTouched()">
+            <input id="newGradeShort" type="text" maxlength="8" style="text-transform:uppercase;" placeholder="" value="${autoGradeShortName(available[0])}" oninput="markGradeShortTouched()">
           </label>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add grade</button>
         </form>
@@ -60923,10 +61213,10 @@ function renderSettingsStreamsTab(){
         <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add a stream</h3>
         <form onsubmit="addNewStream(event)">
           <label class="field"><span>Stream name&nbsp;<span class="req">*</span></span>
-            <input id="newStreamName" type="text" placeholder="e.g. North" oninput="prefillNewStreamShortName()">
+            <input id="newStreamName" type="text" placeholder="" oninput="prefillNewStreamShortName()">
           </label>
           <label class="field"><span>Short Name&nbsp;<span title="Used on the timetable and other compact printouts, e.g. North &rarr; N">(e.g. N, S...)</span></span>
-            <input id="newStreamShort" type="text" maxlength="4" style="text-transform:uppercase;" placeholder="e.g. N" oninput="markStreamShortTouched()">
+            <input id="newStreamShort" type="text" maxlength="4" style="text-transform:uppercase;" placeholder="" oninput="markStreamShortTouched()">
           </label>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add stream</button>
         </form>
@@ -60999,7 +61289,7 @@ function renderSettingsTracksTab(){
         <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">New track is added under the <strong>${activePathway.label}</strong> pathway.</p>
         <form onsubmit="addNewTrack(event)">
           <label class="field"><span>Track name&nbsp;<span class="req">*</span></span>
-            <input id="newTrackName" type="text" placeholder="e.g. Applied Sciences">
+            <input id="newTrackName" type="text" placeholder="">
           </label>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add track</button>
         </form>
@@ -61039,7 +61329,7 @@ function renderSettingsDepartmentsTab(){
         <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add a department</h3>
         <form onsubmit="addNewDepartment(event)">
           <label class="field"><span>Department name&nbsp;<span class="req">*</span></span>
-            <input id="newDepartmentName" type="text" placeholder="e.g. Creative Arts">
+            <input id="newDepartmentName" type="text" placeholder="">
           </label>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add department</button>
         </form>
@@ -61076,7 +61366,7 @@ function renderSettingsResponsibilityTab(){
         <h3 style="margin:0 0 16px;font-size:15px;font-weight:700;">Add a responsibility</h3>
         <form onsubmit="addNewResponsibility(event)">
           <label class="field"><span>Responsibility name&nbsp;<span class="req">*</span></span>
-            <input id="newResponsibilityName" type="text" placeholder="e.g. Dean of Students">
+            <input id="newResponsibilityName" type="text" placeholder="">
           </label>
           <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Add responsibility</button>
         </form>
@@ -64772,7 +65062,7 @@ if(isLoggedIn){
     var h = '<div class="ai-card"><h3><i class="fa-solid fa-comments"></i> Ask your school data</h3>'
       + '<p class="ai-muted">Ask in plain English. Answers come only from your school’s own records' + (c.D.exams.length ? ' (marks shown are from <b>' + esc(S.exam) + '</b>)' : '') + '.</p>'
       + '<div class="ai-chips">' + chips.map(function(x){ return '<button class="ai-chip" onclick="aiAsk(\'' + jsq(x) + '\')">' + esc(x) + '</button>'; }).join('') + '</div>'
-      + '<div class="ai-ask"><input id="ai_q" type="text" placeholder="e.g. Top 5 girls in Grade 11 Biology" onkeydown="if(event.key===\'Enter\')aiAsk()"><button class="btn-primary ai-go" onclick="aiAsk()"><i class="fa-solid fa-paper-plane"></i> Ask</button></div></div>';
+      + '<div class="ai-ask"><input id="ai_q" type="text" placeholder="" onkeydown="if(event.key===\'Enter\')aiAsk()"><button class="btn-primary ai-go" onclick="aiAsk()"><i class="fa-solid fa-paper-plane"></i> Ask</button></div></div>';
     if(c.D.exams.length > 1) h += '<div class="ai-filters"><label>Exam <select onchange="aiSet(\'exam\',this.value)">' + c.D.exams.map(function(e){ return '<option ' + (e === S.exam ? 'selected' : '') + ' value="' + esc(e) + '">' + esc(e) + '</option>'; }).join('') + '</select></label></div>';
     h += '<div class="ai-chat">';
     if(!S.chat.length) h += '<p class="ai-muted ai-center">No questions yet — pick a suggestion above or type your own.</p>';
@@ -64993,8 +65283,8 @@ if(isLoggedIn){
       + '</div>';
     if(['fee', 'absent', 'meeting'].indexOf(S.mType) >= 0)
       h += '<div class="ai-form"><label>' + (S.mType === 'fee' ? 'Pay by' : S.mType === 'absent' ? 'Absent on' : 'Meeting date') + ' <input type="date" id="ai_mdate" value="' + esc(S.mDate) + '" onchange="aiSet(\'mDate\',this.value)"></label>'
-        + (S.mType === 'meeting' ? '<label class="ai-grow">Venue <input type="text" id="ai_mvenue" value="' + esc(S.mVenue) + '" placeholder="e.g. School hall, 9:00 AM" onchange="aiSet(\'mVenue\',this.value)"></label>' : '') + '</div>';
-    if(S.mType === 'general') h += '<label class="ai-lab">Notice details</label><textarea id="ai_mdet" rows="3" placeholder="e.g. School closes on Friday at 12 noon for the half-term break." onchange="aiSet(\'mDetails\',this.value)">' + esc(S.mDetails) + '</textarea>';
+        + (S.mType === 'meeting' ? '<label class="ai-grow">Venue <input type="text" id="ai_mvenue" value="' + esc(S.mVenue) + '" placeholder="" onchange="aiSet(\'mVenue\',this.value)"></label>' : '') + '</div>';
+    if(S.mType === 'general') h += '<label class="ai-lab">Notice details</label><textarea id="ai_mdet" rows="3" placeholder="" onchange="aiSet(\'mDetails\',this.value)">' + esc(S.mDetails) + '</textarea>';
     h += '<div class="ai-actions"><button class="btn-primary ai-go" onclick="aiGenMessages()"><i class="fa-solid fa-wand-magic-sparkles"></i> Draft messages</button></div></div>';
     if(S.mOut){
       var o = S.mOut;

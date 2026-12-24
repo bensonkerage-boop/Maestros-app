@@ -46,7 +46,7 @@ function findStaffLogin(data, typedRaw, passwordRaw) {
     if (typed.includes('@') && schoolSuffix(school, level) !== typed.split('@').pop()) continue;
     const u = users.find(x => x && x.role !== 'System Developer' && x.role !== 'Sales Agent' && x.status !== 'Inactive' &&
       (loginName(x.name, school, level) === typed || (key && phoneKey(staffPhone(x, ds)) === key)) && passwordOk(x, pw));
-    if (u) return { school, name: u.name };
+    if (u) return { school, name: u.name, role: u.role, temporary: needsChange(u) };
     if (lc(pw) === WELCOME) {   // a teacher added to the Teachers list who has no login yet signs in with the welcome password
       const free = arr(ds.teachersList).filter(t => { const f = lc(teacherFull(t)); return f && !users.some(x => x && lc(x.name) === f); });
       const byPhone = key ? free.filter(t => phoneKey(t.phone) === key) : [];

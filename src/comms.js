@@ -4,6 +4,8 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { getStore } = require('./store');
+const { walletOf, entry, newRef, smsForAmount, priceOf } = require('./wallet');
+const schoolMail = require('./school-mail');
 
 // Settings can come from the server environment (Vercel) or be saved inside the app by the platform owner (System Developer > Payments & SMS).
 // A value saved in the app wins. They are kept encrypted in the database (key derived from JWT_SECRET) and never sent back to the browser.
@@ -80,11 +82,20 @@ async function sendSms(phones, message) {
   if (env().AT_SENDER_ID) body.set('from', env().AT_SENDER_ID);
   const r = await fetch(`https://api${sandbox ? '.sandbox' : ''}.africastalking.com/version1/messaging`, {
     method: 'POST', headers: { apiKey: env().AT_API_KEY, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body,
+    signal: AbortSignal.timeout(SMS_TIMEOUT_MS),
   });
   const j = await r.json().catch(() => null);
+  if (r.status === 401) throw new Error('SMS provider refused the username or API key');
   if (!r.ok || !j || !j.SMSMessageData) throw new Error('SMS provider error (' + r.status + ')');
-  return (j.SMSMessageData.Recipients || []).map(x => ({ to: x.number, ok: x.statusCode === 100 || x.statusCode === 101 || x.status === 'Success', status: x.status, cost: x.cost, messageId: x.messageId }));
+  const list = j.SMSMessageData.Recipients || [];
+  // A refused request (e.g. InvalidSenderId) comes back with no recipients at all: that is a failure for every number, not "0 sent".
+  if (!list.length) throw new Error('SMS provider refused the message: ' + String(j.SMSMessageData.Message || 'no reason given').slice(0, 120));
+  // 100 Processed, 101 Sent, 102 Queued are all accepted by the provider.
+  return list.map(x => ({ to: x.number, ok: [100, 101, 102].includes(x.statusCode) || x.status === 'Success', status: x.status, cost: x.cost, messageId: x.messageId }));
 }
+// Personalised texts need one provider call each, so several run at once, and no new call starts near the host's time limit
+// (vercel.json maxDuration): the app then gets an exact "not sent" list instead of a timeout after some texts already went out.
+const SMS_PARALLEL = 10, SMS_TIMEOUT_MS = 12000, SMS_BUDGET_MS = 40000;
 // number of 160-char SMS segments (153 when concatenated), matching what providers bill
 const smsUnits = m => (m.length <= 160 ? 1 : Math.ceil(m.length / 153));
 
@@ -128,23 +139,24 @@ async function sendEmail({ to, subject, text }) {
 }
 
 // ---------- M-Pesa (Daraja) ----------
-const darajaBase = () => (env().MPESA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke');
-let tokenCache = { token: '', exp: 0, key: '' };   // Daraja tokens last an hour; reuse one instead of fetching a new one for every prompt
-async function darajaToken() {
-  const key = env().MPESA_CONSUMER_KEY + ':' + env().MPESA_CONSUMER_SECRET + ':' + darajaBase();
-  if (tokenCache.token && tokenCache.key === key && Date.now() < tokenCache.exp) return tokenCache.token;
-  const basic = Buffer.from(env().MPESA_CONSUMER_KEY + ':' + env().MPESA_CONSUMER_SECRET).toString('base64');
-  const r = await fetch(darajaBase() + '/oauth/v1/generate?grant_type=client_credentials', { headers: { Authorization: 'Basic ' + basic } });
+// Each function takes the Daraja account to use: the platform's own (cfg = env()) or one school's (see schoolMpesa).
+const darajaBase = cfg => (cfg.MPESA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke');
+const tokenCache = new Map();   // Daraja tokens last an hour; reuse one instead of fetching a new one for every prompt
+async function darajaToken(cfg) {
+  const key = cfg.MPESA_CONSUMER_KEY + ':' + cfg.MPESA_CONSUMER_SECRET + ':' + darajaBase(cfg), hit = tokenCache.get(key);
+  if (hit && Date.now() < hit.exp) return hit.token;
+  const basic = Buffer.from(cfg.MPESA_CONSUMER_KEY + ':' + cfg.MPESA_CONSUMER_SECRET).toString('base64');
+  const r = await fetch(darajaBase(cfg) + '/oauth/v1/generate?grant_type=client_credentials', { headers: { Authorization: 'Basic ' + basic } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new Error('M-Pesa authentication failed');
-  tokenCache = { token: j.access_token, key, exp: Date.now() + Math.max(60, (Number(j.expires_in) || 3599) - 120) * 1000 };
-  return tokenCache.token;
+  tokenCache.set(key, { token: j.access_token, exp: Date.now() + Math.max(60, (Number(j.expires_in) || 3599) - 120) * 1000 });
+  return j.access_token;
 }
 // Authenticated Daraja call; a rejected cached token is dropped and retried once with a fresh one.
-async function darajaPost(path, body) {
+async function darajaPost(path, body, cfg) {
   for (let attempt = 0; ; attempt++) {
-    const r = await fetch(darajaBase() + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await darajaToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (r.status === 401 && attempt === 0) { tokenCache.token = ''; continue; }
+    const r = await fetch(darajaBase(cfg) + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await darajaToken(cfg), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 401 && attempt === 0) { tokenCache.clear(); continue; }
     return { r, j: await r.json().catch(() => ({})) };
   }
 }
@@ -154,11 +166,23 @@ const sameSecret = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffe
 const callbackBase = () => String(env().PUBLIC_URL || '').replace(/\/$/, '');
 // Asks Safaricom what became of a prompt whose callback never arrived (ignored prompts are often never called back).
 // A successful query carries no M-Pesa code, so a "paid" answer is only noted; the callback (or C2B confirmation) supplies the code.
-async function stkQuery(checkoutId) {
+async function stkQuery(checkoutId, cfg) {
   const ts = stamp(new Date());
-  const { r, j } = await darajaPost('/mpesa/stkpushquery/v1/query', { BusinessShortCode: env().MPESA_SHORTCODE, Password: Buffer.from(env().MPESA_SHORTCODE + env().MPESA_PASSKEY + ts).toString('base64'), Timestamp: ts, CheckoutRequestID: checkoutId });
+  const { r, j } = await darajaPost('/mpesa/stkpushquery/v1/query', { BusinessShortCode: cfg.MPESA_SHORTCODE, Password: Buffer.from(cfg.MPESA_SHORTCODE + cfg.MPESA_PASSKEY + ts).toString('base64'), Timestamp: ts, CheckoutRequestID: checkoutId }, cfg);
   if (!r.ok || j.ResponseCode !== '0' || j.ResultCode == null) return null;   // still processing (or Daraja busy): ask again later
   return { code: Number(j.ResultCode), desc: j.ResultDesc || '' };
+}
+
+// Why a setting's value cannot be saved, or '' when it can.
+function settingError(k, val) {
+  if (val.length > 400) return k + ' is too long';
+  if (k === 'PUBLIC_URL') { if (!/^https:\/\/[^\s/]+/i.test(val)) return 'Site address must start with https:// (Safaricom only calls back to secure addresses)'; }
+  if (k === 'MPESA_CALLBACK_SECRET' && !/^[A-Za-z0-9_.~-]{8,}$/.test(val)) return 'Callback secret: at least 8 letters or numbers (no spaces or symbols like / # ?)';
+  if (k === 'MPESA_ENV' && !['sandbox', 'production'].includes(val)) return 'Mode must be sandbox or production';
+  if (k === 'MPESA_TXN_TYPE' && !['CustomerPayBillOnline', 'CustomerBuyGoodsOnline'].includes(val)) return 'Collect on must be Paybill or Buy Goods Till';
+  if (k === 'SMTP_PORT' && !/^\d{2,5}$/.test(val)) return 'SMTP port must be a number such as 587';
+  if ((k === 'MPESA_SHORTCODE' || k === 'MPESA_TILL') && !/^\d{4,10}$/.test(val)) return (k === 'MPESA_TILL' ? 'Till number' : 'Paybill / Store number') + ' must be digits only';
+  return '';
 }
 
 const router = express.Router();
@@ -167,7 +191,7 @@ const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
 const limiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests, slow down' } });
 
 // Load the saved settings before anything that depends on them (not for the other API routes: no extra database read there).
-router.use(['/comms', '/sms', '/email', '/mpesa', '/pay'], wrap(async (req, res, next) => { await loadConfig(); next(); }));
+router.use(['/comms', '/sms', '/email', '/mpesa', '/pay', '/schools/:code/mpesa'], wrap(async (req, res, next) => { await loadConfig(); next(); }));
 const platformOnly = (req, res, next) => (req.user && req.user.platform) ? next() : res.status(403).json({ error: 'Only the platform administrator can change these settings' });
 const maskOf = v => (v && v.length > 4 ? '••••' + v.slice(-4) : v ? '••••' : '');
 
@@ -191,17 +215,13 @@ router.put('/comms/config', auth, platformOnly, limiter, wrap(async (req, res) =
     if (typeof raw !== 'string') return res.status(400).json({ error: k + ' must be text' });
     let val = raw.trim();
     if (val === '') continue;
-    if (val.length > 400) return res.status(400).json({ error: k + ' is too long' });
-    if (k === 'PUBLIC_URL') { val = val.replace(/\/+$/, ''); if (!/^https:\/\/[^\s/]+/i.test(val)) return res.status(400).json({ error: 'Site address must start with https:// (Safaricom only calls back to secure addresses)' }); }
-    if (k === 'MPESA_CALLBACK_SECRET' && !/^[A-Za-z0-9_.~-]{8,}$/.test(val)) return res.status(400).json({ error: 'Callback secret: at least 8 letters or numbers (no spaces or symbols like / # ?)' });
-    if (k === 'MPESA_ENV' && !['sandbox', 'production'].includes(val)) return res.status(400).json({ error: 'Mode must be sandbox or production' });
-    if (k === 'MPESA_TXN_TYPE' && !['CustomerPayBillOnline', 'CustomerBuyGoodsOnline'].includes(val)) return res.status(400).json({ error: 'Collect on must be Paybill or Buy Goods Till' });
-    if (k === 'SMTP_PORT' && !/^\d{2,5}$/.test(val)) return res.status(400).json({ error: 'SMTP port must be a number such as 587' });
-    if ((k === 'MPESA_SHORTCODE' || k === 'MPESA_TILL') && !/^\d{4,10}$/.test(val)) return res.status(400).json({ error: (k === 'MPESA_TILL' ? 'Till number' : 'Paybill / Store number') + ' must be digits only' });
+    const bad = settingError(k, val);
+    if (bad) return res.status(400).json({ error: bad });
+    if (k === 'PUBLIC_URL') val = val.replace(/\/+$/, '');
     next[k] = val;
   }
   await (await getStore()).saveTx(CFG_ID, { checkoutId: CFG_ID, status: 'config', enc: seal(next), updatedAt: new Date().toISOString(), by: req.user.username });
-  saved = next; savedAt = Date.now(); transport = null; tokenCache = { token: '', exp: 0, key: '' };
+  saved = next; savedAt = Date.now(); transport = null; tokenCache.clear();
   res.json({ saved: true, sms: configured.sms(), email: configured.email(), mpesa: configured.mpesa(), missing: { sms: missing.sms(), email: missing.email(), mpesa: missing.mpesa() } });
 }));
 
@@ -213,8 +233,8 @@ router.post('/comms/config/test', auth, platformOnly, limiter, wrap(async (req, 
     if (kind === 'mpesa') {
       const m = missing.mpesa();
       if (m.length) return res.json({ ok: false, message: 'Still missing: ' + m.join(', ') });
-      tokenCache = { token: '', exp: 0, key: '' };
-      await darajaToken();
+      tokenCache.clear();
+      await darajaToken(env());
       return res.json({ ok: true, message: 'Safaricom accepted your Consumer Key and Secret (' + (env().MPESA_ENV === 'production' ? 'production' : 'sandbox') + '). STK prompts are ready. Make one small payment to confirm the passkey and shortcode.' });
     }
     if (kind === 'sms') {
@@ -237,7 +257,175 @@ router.post('/comms/config/test', auth, platformOnly, limiter, wrap(async (req, 
   res.status(400).json({ error: 'Unknown test' });
 }));
 
-router.get('/comms/status', auth, (req, res) => res.json({ sms: configured.sms(), email: configured.email(), mpesa: configured.mpesa(), smsSender: env().AT_SENDER_ID || '', missing: { sms: missing.sms(), email: missing.email(), mpesa: missing.mpesa() }, mpesaEnv: env().MPESA_ENV === 'production' ? 'production' : 'sandbox' }));
+// ---------- each school's own M-Pesa account ----------
+// School fees go to the school's Paybill / Till, so each school has its own Daraja details (kept encrypted). The platform's account
+// (Payments & SMS) is used for what schools pay the platform (SMS), and for the platform owner's own "default" school.
+const SCHOOL_MPESA = ['MPESA_ENV', 'MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'MPESA_TXN_TYPE', 'MPESA_TILL'];
+const SCHOOL_REQUIRED = ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY'];
+const mpesaId = tenant => '__mpesa__:' + tenant;
+async function schoolMpesa(tenant) { const t = await (await getStore()).getTx(mpesaId(tenant)); return t && t.enc ? unseal(t.enc) : {}; }
+// What is missing before this school's fees can be collected (names only).
+function mpesaMissing(cfg, own) {
+  const out = own ? SCHOOL_REQUIRED.filter(k => !cfg[k]) : [];
+  return out.concat(missing.mpesa().filter(k => !own || /^(PUBLIC_URL|MPESA_CALLBACK_SECRET)/.test(k)));
+}
+// The account a payment belongs to: 'platform', or a school code.
+async function mpesaAccount(account) {
+  if (account === 'platform') return { account, cfg: env(), missing: missing.mpesa() };
+  const own = await schoolMpesa(account);
+  if (account === 'default' && !Object.keys(own).length) return { account: 'platform', cfg: env(), missing: missing.mpesa() };
+  return { account, cfg: own, missing: mpesaMissing(own, true) };
+}
+
+// ---------- each school's own email account ----------
+// Parents get mail from the school's own address. A school administrator sets it up; the password is kept encrypted and never
+// sent back. A school without one keeps using the platform's account (SMTP_*), if there is one.
+const mailId = tenant => '__email__:' + tenant;
+async function schoolEmail(tenant) { const t = await (await getStore()).getTx(mailId(tenant)); const a = t && t.enc ? unseal(t.enc) : null; return a && a.pass ? a : null; }
+const schoolName = async tenant => { const t = await (await getStore()).getTenant(tenant); return (t && t.name) || 'Your school'; };
+// School staff reach the server with a shared "staff" sign-in that does not say who they are, so connecting or removing the
+// address asks the administrator for their own MASMS user name and password, checked against the school's user list.
+const EMAIL_ADMIN_ROLES = ['Administrator', 'Super Admin'];
+const cloudAdmin = req => req.user.role === 'admin' || !!req.user.platform;
+const confirmLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => res.statusCode !== 403, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts, try again later' } });
+const schoolAdmin = wrap(async (req, res, next) => {
+  if (cloudAdmin(req)) return next();
+  const c = (req.body && req.body.confirm) || {};
+  const who = typeof c.username === 'string' && typeof c.password === 'string' ? await req.app.locals.staffOf(req.user.tenant, c.username, c.password) : null;
+  if (!who || !EMAIL_ADMIN_ROLES.includes(who.role)) return res.status(403).json({ error: 'Enter the user name and password of a school administrator' });
+  if (who.temporary) return res.status(403).json({ error: 'Change your temporary MASMS password first, then connect the school email' });
+  next();
+});
+
+router.get('/email/school', auth, wrap(async (req, res) => {
+  const a = await schoolEmail(req.user.tenant), name = await schoolName(req.user.tenant);
+  res.set('Cache-Control', 'no-store');
+  res.json({ needsConfirm: !cloudAdmin(req), platform: !!req.user.platform, schoolName: name, configured: !!a, platformFallback: configured.email(),
+    account: a ? { provider: a.provider, user: a.user, fromName: a.fromName, host: a.host, port: a.port, hasPassword: true } : null });
+}));
+// Body: { provider, user, pass, fromName, host, port }. The sign-in is tried first: details that do not work are not saved.
+router.put('/email/school', auth, limiter, confirmLimiter, schoolAdmin, wrap(async (req, res) => {
+  const { account, error } = schoolMail.readAccount(req.body, await schoolEmail(req.user.tenant));
+  if (error) return res.status(400).json({ error });
+  try { const t = await schoolMail.openTransport(account); try { await t.verify(); } finally { t.close(); } }
+  catch (e) { return res.status(400).json({ error: schoolMail.explain(e, account) }); }
+  await (await getStore()).saveTx(mailId(req.user.tenant), { checkoutId: mailId(req.user.tenant), status: 'config', enc: seal(account), updatedAt: new Date().toISOString(), by: req.user.username });
+  res.json({ saved: true });
+}));
+router.delete('/email/school', auth, limiter, confirmLimiter, schoolAdmin, wrap(async (req, res) => {
+  await (await getStore()).deleteTx(mailId(req.user.tenant));
+  res.json({ removed: true });
+}));
+// Body: { to }. Sends one real email so the school can see what a parent will see.
+router.post('/email/school/test', auth, limiter, wrap(async (req, res) => {
+  const to = String((req.body && req.body.to) || '').trim();
+  if (!schoolMail.validEmail(to)) return res.status(400).json({ error: 'Enter the email address to send the test to' });
+  const a = await schoolEmail(req.user.tenant);
+  if (!a) return res.status(400).json({ error: 'Save your school email first' });
+  const name = await schoolName(req.user.tenant);
+  try {
+    const t = await schoolMail.openTransport(a);
+    try { await t.sendMail(schoolMail.compose(a, name, to, 'Test email from ' + (a.fromName || name), 'Dear parent/guardian,\n\nThis is a test message. If you can read it, the school email is working.\n\nThank you.')); }
+    finally { t.close(); }
+  } catch (e) { return res.json({ ok: false, message: schoolMail.explain(e, a) }); }
+  res.json({ ok: true, message: 'Test email sent to ' + to + '. Check the inbox, and the spam folder too.' });
+}));
+
+router.get('/comms/status', auth, wrap(async (req, res) => {
+  const fees = await mpesaAccount(req.user.tenant), own = await schoolEmail(req.user.tenant);
+  res.json({ sms: configured.sms(), email: !!own || configured.email(), emailFrom: own ? own.user : '', mpesa: !fees.missing.length, mpesaSms: configured.mpesa(), smsSender: env().AT_SENDER_ID || '', missing: { sms: missing.sms(), email: own ? [] : missing.email(), mpesa: fees.missing }, mpesaEnv: fees.cfg.MPESA_ENV === 'production' ? 'production' : 'sandbox' });
+}));
+
+const schoolOr404 = async (req, res) => {
+  const code = String(req.params.code || '').toLowerCase(), t = await (await getStore()).getTenant(code);
+  if (!t && code !== 'default') { res.status(404).json({ error: 'School not found' }); return null; }
+  return code;
+};
+router.get('/schools/:code/mpesa', auth, platformOnly, wrap(async (req, res) => {
+  const code = await schoolOr404(req, res); if (!code) return;
+  const own = await schoolMpesa(code);
+  res.set('Cache-Control', 'no-store');
+  res.json({ fields: SCHOOL_MPESA.map(k => { const f = FIELD[k], v = own[k] || ''; return { key: k, label: f.label, hint: f.hint, secret: f.secret, choices: f.choices || null, set: !!v, value: f.secret ? '' : v, preview: f.secret ? maskOf(v) : '' }; }), missing: mpesaMissing(own, true) });
+}));
+// Body: { values }. "" leaves a field as it is; { remove: true } deletes the school's M-Pesa details.
+router.put('/schools/:code/mpesa', auth, platformOnly, limiter, wrap(async (req, res) => {
+  const code = await schoolOr404(req, res); if (!code) return;
+  const s = await getStore(), v = req.body && req.body.values;
+  if (req.body && req.body.remove) { await s.deleteTx(mpesaId(code)); return res.json({ saved: true }); }
+  if (!v || typeof v !== 'object') return res.status(400).json({ error: 'Nothing to save' });
+  const next = await schoolMpesa(code);
+  for (const [k, raw] of Object.entries(v)) {
+    if (!SCHOOL_MPESA.includes(k) || typeof raw !== 'string') return res.status(400).json({ error: 'Unknown setting ' + k });
+    const val = raw.trim();
+    if (val === '') continue;
+    const bad = settingError(k, val);
+    if (bad) return res.status(400).json({ error: bad });
+    next[k] = val;
+  }
+  await s.saveTx(mpesaId(code), { checkoutId: mpesaId(code), status: 'config', enc: seal(next), updatedAt: new Date().toISOString(), by: req.user.username });
+  tokenCache.clear();
+  res.json({ saved: true, missing: mpesaMissing(next, true) });
+}));
+router.post('/schools/:code/mpesa/test', auth, platformOnly, limiter, wrap(async (req, res) => {
+  const code = await schoolOr404(req, res); if (!code) return;
+  const own = await schoolMpesa(code), m = mpesaMissing(own, true);
+  if (m.length) return res.json({ ok: false, message: 'Still missing: ' + m.join(', ') });
+  try { tokenCache.clear(); await darajaToken(own); }
+  catch (e) { return res.json({ ok: false, message: 'Could not connect: ' + String(e.message).slice(0, 160) }); }
+  res.json({ ok: true, message: 'Safaricom accepted the Consumer Key and Secret. Make one small payment to confirm the passkey and shortcode.' });
+}));
+
+// ---------- SMS credits ----------
+const view = w => ({ balance: w.balance, used: w.used || 0, history: [...w.history].reverse().slice(0, 50), requests: [...w.requests].reverse() });
+router.get('/sms/wallet', auth, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ ...view(await walletOf(req.user.tenant, req.app.locals.snapKey)), unlimited: !!req.user.platform });
+}));
+// A school asks for credits (to be paid for outside the app); only the platform owner can approve.
+router.post('/sms/request', auth, limiter, wrap(async (req, res) => {
+  const qty = Number(req.body && req.body.qty);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 1000000) return res.status(400).json({ error: 'Enter the number of SMS' });
+  const s = await getStore(), w = await walletOf(req.user.tenant, req.app.locals.snapKey);
+  if (w.requests.filter(r => r.status === 'pending').length >= 5) return res.status(400).json({ error: 'You already have 5 requests waiting' });
+  const request = { ref: newRef('REQ'), qty, amount: priceOf(qty), status: 'pending', by: req.user.username, at: new Date().toISOString() };
+  await s.addWalletRequest(req.user.tenant, request);
+  res.status(201).json({ request });
+}));
+router.get('/sms/wallets', auth, platformOnly, wrap(async (req, res) => {
+  const s = await getStore(), tenants = await s.listTenants(), schools = [];
+  if (!tenants.some(t => t.code === 'default')) tenants.unshift({ code: 'default', name: 'Main school' });
+  for (const t of tenants) {
+    const w = await walletOf(t.code, req.app.locals.snapKey), own = await schoolMpesa(t.code);
+    schools.push({ code: t.code, name: t.name, balance: w.balance, used: w.used || 0, requests: w.requests.filter(r => r.status === 'pending'), mpesa: !Object.keys(own).length ? 'none' : mpesaMissing(own, true).length ? 'incomplete' : 'ready' });
+  }
+  let provider = '';
+  if (configured.sms()) {
+    try {
+      const sandbox = env().AT_USERNAME === 'sandbox';
+      const r = await fetch(`https://api${sandbox ? '.sandbox' : ''}.africastalking.com/version1/user?username=${encodeURIComponent(env().AT_USERNAME)}`, { headers: { apiKey: env().AT_API_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+      provider = (await r.json()).UserData.balance || '';
+    } catch (e) { /* shown as unknown */ }
+  }
+  res.set('Cache-Control', 'no-store');
+  res.json({ schools, providerBalance: provider });
+}));
+// Body: { code, qty, note }. A negative qty takes credits back.
+router.post('/sms/allocate', auth, platformOnly, limiter, wrap(async (req, res) => {
+  const { code, note } = req.body || {}, qty = Number(req.body && req.body.qty), s = await getStore();
+  if (!Number.isInteger(qty) || !qty || Math.abs(qty) > 1000000) return res.status(400).json({ error: 'Enter a whole number of SMS' });
+  if (typeof code !== 'string' || (code !== 'default' && !(await s.getTenant(code)))) return res.status(404).json({ error: 'School not found' });
+  await walletOf(code, req.app.locals.snapKey);
+  const w = await s.adjustWallet(code, qty, entry(qty > 0 ? 'allocation' : 'removal', qty, req.user.username, { note: String(note || '').slice(0, 80) }));
+  if (!w) return res.status(400).json({ error: 'The school does not have that many SMS to take back' });
+  res.json({ balance: w.balance });
+}));
+router.post('/sms/requests/resolve', auth, platformOnly, limiter, wrap(async (req, res) => {
+  const { code, ref, approve } = req.body || {}, s = await getStore();
+  const r = typeof code === 'string' && typeof ref === 'string' ? await s.resolveWalletRequest(code, ref, approve === true ? 'approved' : 'rejected') : null;
+  if (!r) return res.status(404).json({ error: 'That request is no longer waiting' });
+  if (approve === true) await s.adjustWallet(code, r.qty, { ref: r.ref, type: 'request', qty: r.qty, by: req.user.username, at: new Date().toISOString() });
+  res.json({ ok: true });
+}));
 
 // Body: { to, message }  or  { messages: [{ to, message }, ...] } (personalised texts, one request).
 router.post('/sms/send', auth, limiter, wrap(async (req, res) => {
@@ -259,21 +447,42 @@ router.post('/sms/send', auth, limiter, wrap(async (req, res) => {
     if (!groups.has(text)) groups.set(text, []);
     groups.get(text).push(p);
   }
-  let units = 0;
-  for (const [text, phones] of groups) {
-    for (let i = 0; i < phones.length; i += 100) {            // provider batches
-      const chunk = phones.slice(i, i + 100);
-      try { const r = await sendSms(chunk, text); results.push(...r); units += r.filter(x => x.ok).length * smsUnits(text); }
-      catch (err) { chunk.forEach(p => results.push({ to: p, ok: false, status: err.message })); }
-    }
+  const batches = [];
+  for (const [text, phones] of groups) for (let i = 0; i < phones.length; i += 100) batches.push({ text, chunk: phones.slice(i, i + 100) });   // provider batches
+  // Take the credits before sending (atomically, so two devices cannot spend the same ones), and give back what did not go.
+  const need = batches.reduce((n, b) => n + b.chunk.length * smsUnits(b.text), 0), limited = !req.user.platform, tenant = req.user.tenant;
+  let wallet = null;
+  if (limited && need) {
+    await walletOf(tenant, req.app.locals.snapKey);
+    wallet = await (await getStore()).adjustWallet(tenant, -need, null, need);
+    if (!wallet) { const w = await (await getStore()).getWallet(tenant); return res.status(402).json({ error: `Not enough SMS credits: this send needs ${need}, the school has ${w.balance}`, balance: w.balance }); }
   }
+  let units = 0, next = 0;
+  const started = Date.now();
+  const worker = async () => {
+    while (next < batches.length) {
+      const { text, chunk } = batches[next++];
+      if (Date.now() - started > SMS_BUDGET_MS) { chunk.forEach(p => results.push({ to: p, ok: false, status: 'Not sent: server ran out of time, send again' })); continue; }
+      try {
+        const r = await sendSms(chunk, text);
+        results.push(...r); units += r.filter(x => x.ok).length * smsUnits(text);
+        chunk.filter(p => !r.some(x => x.to === p)).forEach(p => results.push({ to: p, ok: false, status: 'No answer from the provider for this number' }));
+      } catch (err) {
+        const status = err.name === 'TimeoutError' ? 'SMS provider did not answer in time (it may still have been sent)' : err.message;
+        chunk.forEach(p => results.push({ to: p, ok: false, status }));
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(SMS_PARALLEL, batches.length) }, worker));
+  if (wallet && need > units) wallet = await (await getStore()).adjustWallet(tenant, need - units, null, units - need) || wallet;
   const sent = results.filter(r => r.ok).length;
-  res.json({ sent, failed: results.length - sent, units, results });
+  res.json({ sent, failed: results.length - sent, units, results, ...(wallet ? { balance: wallet.balance } : {}) });
 }));
 
 // Body: { to:[{email,name}|email], subject, message }  or  { messages:[{email,name,subject,message}] }
 router.post('/email/send', auth, limiter, wrap(async (req, res) => {
-  if (!configured.email()) return notConfigured(res, 'Email', 'SMTP_HOST, SMTP_USER and SMTP_PASS');
+  const own = await schoolEmail(req.user.tenant);
+  if (!own && !configured.email()) return res.status(503).json({ error: 'Email is not set up yet. The school administrator can add it under Communication > School Email.' });
   const { to, subject, message, messages } = req.body || {};
   let entries;
   if (Array.isArray(messages)) entries = messages.map(m => ({ email: m && m.email, subject: m && m.subject, message: m && m.message }));
@@ -282,31 +491,52 @@ router.post('/email/send', auth, limiter, wrap(async (req, res) => {
   if (entries.length > MAX_EMAIL) return res.status(400).json({ error: `Too many recipients (max ${MAX_EMAIL} per send)` });
   if (entries.some(e => typeof e.subject !== 'string' || !e.subject.trim() || typeof e.message !== 'string' || !e.message.trim())) return res.status(400).json({ error: 'Subject and message are required' });
   const results = [];
-  for (const e of entries) {
-    if (!validEmail(e.email)) { results.push({ to: String(e.email), ok: false, status: 'Invalid email' }); continue; }
-    try { await sendEmail({ to: e.email, subject: e.subject.trim(), text: e.message }); results.push({ to: e.email, ok: true }); }
-    catch (err) { results.push({ to: e.email, ok: false, status: 'Send failed' }); }
+  let school = '', transportOwn = null, stopped = '';
+  if (own) {
+    school = await schoolName(req.user.tenant);
+    try { transportOwn = await schoolMail.openTransport(own, { pool: true, maxConnections: 1, maxMessages: 100 }); }
+    catch (e) { return res.status(502).json({ error: schoolMail.explain(e, own) }); }
   }
+  const started = Date.now();
+  try {
+    for (const e of entries) {
+      if (!validEmail(e.email)) { results.push({ to: String(e.email), ok: false, status: 'Invalid email' }); continue; }
+      // stop before the host's time limit, so the school gets an exact "not sent" list instead of a timeout
+      if (!stopped && Date.now() - started > SMS_BUDGET_MS) stopped = 'Not sent: server ran out of time, send again';
+      if (stopped) { results.push({ to: e.email, ok: false, status: stopped }); continue; }
+      try {
+        if (own) await transportOwn.sendMail(schoolMail.compose(own, school, e.email, e.subject.trim(), e.message));
+        else await sendEmail({ to: e.email, subject: e.subject.trim(), text: e.message });
+        results.push({ to: e.email, ok: true });
+      } catch (err) {
+        const status = own ? schoolMail.explain(err, own) : 'Send failed';
+        if (own && schoolMail.stopsBatch(err)) stopped = status;
+        results.push({ to: e.email, ok: false, status });
+      }
+    }
+  } finally { if (transportOwn) transportOwn.close(); }
   const sent = results.filter(r => r.ok).length;
   res.json({ sent, failed: results.length - sent, results });
 }));
 
 router.post('/mpesa/stkpush', auth, limiter, wrap(async (req, res) => {
-  if (!configured.mpesa()) return notConfigured(res, 'M-Pesa', 'MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, MPESA_SHORTCODE, MPESA_PASSKEY, MPESA_CALLBACK_SECRET and PUBLIC_URL');
   const { phone, amount, reference, description, purpose, meta } = req.body || {};
+  // SMS bundles are paid to the platform; everything else to the school's own account.
+  const { account, cfg, missing: lacking } = await mpesaAccount(purpose === 'sms' ? 'platform' : req.user.tenant);
+  if (lacking.length) return res.status(503).json({ error: (account === 'platform' ? 'M-Pesa is not set up on the server. Missing: ' : 'M-Pesa is not set up for your school yet. Ask the system administrator to add: ') + lacking.join(', ') });
   const msisdn = mpesaPhone(phone), amt = Math.round(Number(amount));
   if (!msisdn) return res.status(400).json({ error: 'Enter a valid Safaricom number (07XX… or 2547XX…)' });
   if (!Number.isFinite(amt) || amt < 1 || amt > 250000) return res.status(400).json({ error: 'Amount must be between 1 and 250,000' });
   const ts = stamp(new Date());
-  const password = Buffer.from(env().MPESA_SHORTCODE + env().MPESA_PASSKEY + ts).toString('base64');
+  const password = Buffer.from(cfg.MPESA_SHORTCODE + cfg.MPESA_PASSKEY + ts).toString('base64');
   const { r, j } = await darajaPost('/mpesa/stkpush/v1/processrequest', {
-    BusinessShortCode: env().MPESA_SHORTCODE, Password: password, Timestamp: ts, TransactionType: env().MPESA_TXN_TYPE || 'CustomerPayBillOnline',
-    Amount: amt, PartyA: msisdn, PartyB: env().MPESA_TILL || env().MPESA_SHORTCODE, PhoneNumber: msisdn,
+    BusinessShortCode: cfg.MPESA_SHORTCODE, Password: password, Timestamp: ts, TransactionType: cfg.MPESA_TXN_TYPE || 'CustomerPayBillOnline',
+    Amount: amt, PartyA: msisdn, PartyB: cfg.MPESA_TILL || cfg.MPESA_SHORTCODE, PhoneNumber: msisdn,
     CallBackURL: `${env().PUBLIC_URL.replace(/\/$/, '')}/api/mpesa/callback/${env().MPESA_CALLBACK_SECRET}`,
     AccountReference: String(reference || 'MASMS').slice(0, 12), TransactionDesc: String(description || 'Payment').slice(0, 13),
-  });
+  }, cfg);
   if (!r.ok || j.ResponseCode !== '0') return res.status(502).json({ error: j.errorMessage || j.ResponseDescription || 'M-Pesa rejected the request' });
-  await (await getStore()).saveTx(j.CheckoutRequestID, { checkoutId: j.CheckoutRequestID, status: 'pending', phone: msisdn, amount: amt, reference: reference || '', purpose: purpose || '', meta: meta || null, by: req.user.username, tenant: req.user.tenant || 'default', createdAt: new Date().toISOString() });
+  await (await getStore()).saveTx(j.CheckoutRequestID, { checkoutId: j.CheckoutRequestID, status: 'pending', phone: msisdn, amount: amt, reference: reference || '', purpose: purpose || '', meta: meta || null, account, by: req.user.username, tenant: req.user.tenant || 'default', createdAt: new Date().toISOString() });
   res.status(202).json({ checkoutId: j.CheckoutRequestID, message: j.CustomerMessage || 'Prompt sent' });
 }));
 
@@ -318,6 +548,11 @@ router.post('/mpesa/callback/:secret', wrap(async (req, res) => {
     const s = await getStore(), cur = await s.getTx(cb.CheckoutRequestID);
     if (cur && cur.status === 'pending') {
       const items = {}; ((cb.CallbackMetadata && cb.CallbackMetadata.Item) || []).forEach(i => { items[i.Name] = i.Value; });
+      if (cb.ResultCode === 0 && cur.purpose === 'sms') {   // credit first (once per prompt), so "paid" always means the SMS are there
+        const tenant = cur.tenant || 'default', qty = smsForAmount(items.Amount);
+        await walletOf(tenant, req.app.locals.snapKey);
+        await s.adjustWallet(tenant, qty, { ref: cb.CheckoutRequestID, type: 'mpesa', qty, amount: items.Amount, receipt: items.MpesaReceiptNumber, by: cur.by, at: new Date().toISOString() });
+      }
       await s.saveTx(cb.CheckoutRequestID, cb.ResultCode === 0
         ? { ...cur, status: 'paid', receipt: items.MpesaReceiptNumber, paidAmount: items.Amount, paidPhone: String(items.PhoneNumber || ''), paidAt: new Date().toISOString() }
         : { ...cur, status: cb.ResultCode === 1032 ? 'cancelled' : 'failed', reason: cb.ResultDesc, paidAt: new Date().toISOString() });
@@ -332,10 +567,11 @@ router.get('/mpesa/status/:id', auth, wrap(async (req, res) => {
   if (!t || (t.tenant || 'default') !== (req.user.tenant || 'default')) return res.status(404).json({ error: 'Unknown transaction' });   // one school cannot see another's payments
   // No callback after 25 s: ask Safaricom directly (at most every 10 s, so Daraja's rate limit is respected).
   const now = Date.now();
-  if (t.status === 'pending' && configured.mpesa() && t.checkoutId && now - Date.parse(t.createdAt) > 25000 && now - (t.queriedAt || 0) > 10000) {
+  const acc = t.status === 'pending' ? await mpesaAccount(t.account || 'platform') : null;
+  if (acc && !acc.missing.length && t.checkoutId && now - Date.parse(t.createdAt) > 25000 && now - (t.queriedAt || 0) > 10000) {
     t = { ...t, queriedAt: now };
     try {
-      const q = await stkQuery(t.checkoutId);
+      const q = await stkQuery(t.checkoutId, acc.cfg);
       if (q && q.code !== 0) t = { ...t, status: q.code === 1032 ? 'cancelled' : 'failed', reason: q.desc, paidAt: new Date().toISOString() };
       else if (q) t = { ...t, safaricomConfirmed: true };
     } catch (e) { /* Daraja unreachable: keep waiting for the callback */ }
@@ -348,7 +584,7 @@ router.get('/mpesa/status/:id', auth, wrap(async (req, res) => {
 
 // Paid M-Pesa prompts raised from this app (newest first) so finance can receipt any the browser missed.
 router.get('/mpesa/recent', auth, wrap(async (req, res) => {
-  const mine = (await (await getStore()).listTx(500)).filter(t => t.status === 'paid' && (t.tenant || 'default') === (req.user.tenant || 'default'));
+  const mine = (await (await getStore()).listTx(2000)).filter(t => t.status === 'paid' && (t.tenant || 'default') === (req.user.tenant || 'default'));
   // A prompt raised here can also be reported by Safaricom as a Paybill payment: keep the prompt's record (it knows the learner and term), drop the twin.
   const promptCodes = new Set(mine.filter(t => t.source !== 'c2b').map(t => t.receipt));
   const list = mine.filter(t => t.source !== 'c2b' || !promptCodes.has(t.receipt))
@@ -357,33 +593,43 @@ router.get('/mpesa/recent', auth, wrap(async (req, res) => {
   res.json({ payments: list });
 }));
 
+// Gives one device per school the turn to receipt Paybill payments; it lapses 2 minutes after that device stops asking.
+router.post('/mpesa/receipting-turn', auth, wrap(async (req, res) => {
+  const device = String((req.body && req.body.device) || '').slice(0, 40);
+  if (!device) return res.status(400).json({ error: 'device is required' });
+  res.json({ yours: await (await getStore()).takeTurn('turn_' + (req.user.tenant || 'default'), device, 120000) });
+}));
+
 // ---------- C2B: payments made straight to the school's Paybill / Till (no prompt), e.g. a parent pays with the admission number as account ----------
 // Register once with POST /api/mpesa/c2b/register (platform owner). Safaricom then calls the two URLs below for every payment to the shortcode.
 // Their paths must NOT contain "mpesa" or "safaricom": Daraja refuses such URLs when registering.
 // One shortcode serves the whole server, so these payments are filed under MPESA_C2B_TENANT (default: the first school).
 const c2bTenant = () => String(env().MPESA_C2B_TENANT || 'default').toLowerCase();
 
+// Body: { school } registers that school's own Paybill / Till; without it, the platform's.
 router.post('/mpesa/c2b/register', auth, limiter, wrap(async (req, res) => {
   if (!req.user.platform) return res.status(403).json({ error: 'Only the platform administrator can do this' });
-  if (!configured.mpesa()) return notConfigured(res, 'M-Pesa', 'MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, MPESA_SHORTCODE, MPESA_PASSKEY, MPESA_CALLBACK_SECRET and PUBLIC_URL');
-  const base = `${callbackBase()}/api/pay/c2b`, sec = env().MPESA_CALLBACK_SECRET;
-  const { r, j } = await darajaPost('/mpesa/c2b/v2/registerurl', { ShortCode: env().MPESA_SHORTCODE, ResponseType: 'Completed', ConfirmationURL: `${base}/confirm/${sec}`, ValidationURL: `${base}/validate/${sec}` });
+  const school = String((req.body && req.body.school) || '').toLowerCase();
+  const { account, cfg, missing: lacking } = await mpesaAccount(school || 'platform');
+  if (lacking.length) return res.status(503).json({ error: 'Still missing: ' + lacking.join(', ') });
+  const base = `${callbackBase()}/api/pay/c2b`, tail = env().MPESA_CALLBACK_SECRET + (account === 'platform' ? '' : '/' + account);
+  const { r, j } = await darajaPost('/mpesa/c2b/v2/registerurl', { ShortCode: cfg.MPESA_SHORTCODE, ResponseType: 'Completed', ConfirmationURL: `${base}/confirm/${tail}`, ValidationURL: `${base}/validate/${tail}` }, cfg);
   if (!r.ok || (j.ResponseCode != null && String(j.ResponseCode) !== '0' && String(j.ResponseCode) !== '00000000')) return res.status(502).json({ error: j.errorMessage || j.ResponseDescription || 'M-Pesa rejected the URL registration' });
   res.json({ registered: true, message: j.ResponseDescription || 'URLs registered', confirmationUrl: `${base}/confirm/<secret>` });
 }));
 
 // Validation: accept everything (a wrong account number is fixed by the school at receipting, never by bouncing the parent's money).
-router.post('/pay/c2b/validate/:secret', (req, res) => res.json(sameSecret(req.params.secret, env().MPESA_CALLBACK_SECRET) ? { ResultCode: 0, ResultDesc: 'Accepted' } : { ResultCode: 'C2B00016', ResultDesc: 'Rejected' }));
+router.post(['/pay/c2b/validate/:secret', '/pay/c2b/validate/:secret/:school'], (req, res) => res.json(sameSecret(req.params.secret, env().MPESA_CALLBACK_SECRET) ? { ResultCode: 0, ResultDesc: 'Accepted' } : { ResultCode: 'C2B00016', ResultDesc: 'Rejected' }));
 
 // Confirmation: one record per M-Pesa code (Safaricom may deliver the same one twice).
-router.post('/pay/c2b/confirm/:secret', wrap(async (req, res) => {
+router.post(['/pay/c2b/confirm/:secret', '/pay/c2b/confirm/:secret/:school'], wrap(async (req, res) => {
   const b = req.body || {}, code = String(b.TransID || '').trim().toUpperCase(), amt = Number(b.TransAmount);
   if (sameSecret(req.params.secret, env().MPESA_CALLBACK_SECRET) && /^[A-Z0-9]{8,14}$/.test(code) && Number.isFinite(amt) && amt > 0) {
     const s = await getStore(), id = 'c2b_' + code;
     if (!(await s.getTx(id))) {
       const t = String(b.TransTime || ''), when = /^\d{14}$/.test(t) ? new Date(Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10) - 3, +t.slice(10, 12), +t.slice(12, 14))) : new Date();   // TransTime is East Africa time (UTC+3)
       const ref = String(b.BillRefNumber || '').trim().slice(0, 40), name = [b.FirstName, b.MiddleName, b.LastName].filter(Boolean).join(' ').slice(0, 80);
-      await s.saveTx(id, { checkoutId: id, source: 'c2b', status: 'paid', receipt: code, amount: amt, paidAmount: amt, phone: String(b.MSISDN || ''), paidPhone: String(b.MSISDN || ''), reference: ref, purpose: 'fee', meta: { adm: ref, payer: name }, by: 'paybill', tenant: c2bTenant(), createdAt: new Date().toISOString(), paidAt: (isNaN(when.getTime()) ? new Date() : when).toISOString() });
+      await s.saveTx(id, { checkoutId: id, source: 'c2b', status: 'paid', receipt: code, amount: amt, paidAmount: amt, phone: String(b.MSISDN || ''), paidPhone: String(b.MSISDN || ''), reference: ref, purpose: 'fee', meta: { adm: ref, payer: name }, by: 'paybill', tenant: req.params.school ? String(req.params.school).toLowerCase() : c2bTenant(), createdAt: new Date().toISOString(), paidAt: (isNaN(when.getTime()) ? new Date() : when).toISOString() });
     }
   }
   res.json({ ResultCode: 0, ResultDesc: 'Accepted' });   // always 200, as for the STK callback

@@ -47,7 +47,20 @@ temporary in-memory store cannot be used.
 |---|---|
 | `AT_USERNAME` | Your Africa's Talking username (`sandbox` for testing) |
 | `AT_API_KEY` | The API key from Africa's Talking → Settings → API Key |
-| `AT_SENDER_ID` | Optional: your approved sender name, e.g. `MASMS` |
+| `AT_SENDER_ID` | Optional: your approved sender name, e.g. `MASMS`. Leave it out until Africa's Talking has approved it, or every text is refused |
+
+For real phones: use your **live** app's username and API key (`sandbox` only shows texts in Africa's Talking's simulator) and keep the
+account topped up. In the app, each school also needs SMS credits (below).
+
+## School SMS credits and school M-Pesa accounts
+
+System Developer > **School SMS & M-Pesa**:
+- **Allocate**: type a number next to a school and press Allocate (a minus number takes SMS back). Balances are kept on the server.
+  Schools that existed before this feature keep the balance they had (normally 250); new schools start at 0.
+- Schools can **request** SMS (Communication > Buy SMS); you Approve once paid. A bundle paid by M-Pesa to your Paybill is added by itself.
+- **M-Pesa for fees**: give each school its own Daraja Consumer Key, Secret, Passkey and Paybill / Till. Its fee prompts go there.
+  A school without these cannot send fee prompts. **Payments & SMS** holds your own account (SMS purchases, and the "Main school").
+  Press **Register for direct Paybill payments** if parents also pay by hand.
 
 ## 3. Email (any SMTP account)
 
@@ -63,3 +76,19 @@ temporary in-memory store cannot be used.
 
 Sign in, open Messaging: the warning disappears once every name above for that feature is present. If it still shows, it now lists
 the exact names that are missing or wrong (for example `PUBLIC_URL (must start with https://)`).
+
+## School email (each school's own address)
+A school administrator (role Administrator or Super Admin, confirming their own MASMS password) opens **Communication > School Email**, chooses Gmail, Yahoo, Zoho, iCloud, Microsoft 365 or
+"Other / own domain", enters the address and an app password, and presses **Check and connect**. The sign-in is tested
+before anything is saved. The password is stored encrypted (key derived from `JWT_SECRET`; changing it means schools
+connect again) and is never sent back to the app. Parents can receive on any provider.
+
+- Outlook.com / Hotmail addresses cannot be used to send (Microsoft no longer accepts a password from apps).
+- A school with no address connected keeps using the server's `SMTP_*` account, if set.
+- Password-reset codes still go from the server's `SMTP_*` account.
+
+## Automatic receipting of Paybill payments
+Parents use the **admission number** as the account number. A receipt is posted and split across vote heads while a System Developer,
+Super Admin, Administrator, Bursar or Accountant has the app open and online (checked every 30 seconds). Payments that name no learner stay
+under Reconciliation. Register each Paybill once (**Register for direct Paybill payments**). On the main server account it runs only when
+the device holds a single school.

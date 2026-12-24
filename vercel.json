@@ -7,7 +7,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "maxDuration": 15,
+      "maxDuration": 60,
       "includeFiles": "public/downloads/**"
     }
   },

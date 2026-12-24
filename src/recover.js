@@ -3,7 +3,7 @@
 // proves who they are with a code sent to the phone or email ON FILE (never one typed by the requester).
 //
 // Staff passwords live in the school's data (systemUsers[].pw = {s: salt, h: hash}). The server finds the staff member by phone
-// number in every active school, sends a system-generated 6-digit code, and when the right code comes back together with a new
+// number in every active school, sends a system-generated 6-digit code (by SMS and email), and when the right code comes back together with a new
 // password that passes the password rules it writes the new salted hash into that school's saved data (devices pick it up on
 // their next cloud check). The same hash recipe as the app is used (see pwHash).
 //
@@ -121,7 +121,6 @@ router.post('/auth/recover/send', sendLimiter, wrap(async (req, res) => {
   const b0 = req.body || {}, ident = parseId(b0.identifier || b0.phone), key = ident && ident.key;
   let via = b0.via;
   if (!key) return res.status(400).json({ error: 'Enter your phone number, email address or (learners) admission number.' });
-  if (ident.kind === 'email' && !via) via = 'email';
   await loadConfig();
   if (!configured.sms() && !configured.email() && !configured.whatsapp()) return res.status(503).json({ error: 'A code cannot be sent right now: SMS, WhatsApp and email are not set up on the server. Ask your administrator to reset the password (Settings > Users & Roles).' });
   const s = await getStore(), id = txId(key), cur = await s.getTx(id);
@@ -135,23 +134,31 @@ router.post('/auth/recover/send', sendLimiter, wrap(async (req, res) => {
   // Where the code may go: the phone and email kept on the staff record, whichever the server can send to (SMS first)
   const phone = all.length ? normalizePhone(all[0].phone) : '', email = all.map(h => h.email).find(Boolean) || '';
   const channels = [];
-  // no choice made: SMS first, then WhatsApp, then email. A chosen channel (sms / whatsapp / email) is the only one tried.
+  // the code goes to BOTH the phone (SMS, or WhatsApp if SMS is missing or fails) and the email; a chosen via narrows it
   const may = ch => !via || via === ch;
   if (phone && configured.sms() && may('sms')) channels.push('sms');
-  if (phone && configured.whatsapp() && may('whatsapp')) channels.push('whatsapp');
-  if (email && configured.email() && may('email')) channels.push('email');
+  if (phone && configured.whatsapp() && (may('whatsapp'))) channels.push('whatsapp');
+  if (email && configured.email() && (may('email') || via === 'whatsapp')) channels.push('email');
   if (!channels.length) { await s.saveTx(id, { used: true, at: Date.now() }); return res.json(same); }   // nobody to send to: same answer, nothing sent
 
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   await s.saveTx(id, { h: hashCode(key, code), exp: Date.now() + CODE_TTL_MS, tries: 0, at: Date.now(), schools: found.map(f => f.code) });
   const text = 'Your MASMS password reset code is ' + code + '. It expires in 10 minutes. If you did not ask for it, ignore this message and do not share the code.';
-  for (const ch of channels) {
-    try {
-      if (ch === 'whatsapp') { await sendWhatsAppCode(phone, code, text); return res.json(same); }
-      if (ch === 'sms') { const r = await sendSms([phone], text); if (!r.length || !r[0].ok) throw new Error('sms'); return res.json(same); }
-      await sendEmail({ to: email, subject: 'MASMS password reset code', text }); return res.json(same);
-    } catch (e) { /* try the next channel */ }
-  }
+  const byPhone = async () => {
+    for (const ch of channels.filter(c => c !== 'email')) {
+      try {
+        if (ch === 'whatsapp') { await sendWhatsAppCode(phone, code, text); return true; }
+        const r = await sendSms([phone], text); if (r.length && r[0].ok) return true;
+      } catch (e) { /* try the next phone channel */ }
+    }
+    return false;
+  };
+  const byEmail = async () => {
+    if (!channels.includes('email')) return false;
+    try { await sendEmail({ to: email, subject: 'MASMS password reset code', text }); return true; } catch (e) { return false; }
+  };
+  // one of the two arriving is enough to continue
+  if ((await Promise.all([byPhone(), byEmail()])).some(Boolean)) return res.json(same);
   await s.saveTx(id, { used: true, at: 0 });   // nothing went out: let the person try again at once
   res.status(502).json({ error: 'The code could not be sent. Try again in a moment, or ask your administrator to reset the password.' });
 }));

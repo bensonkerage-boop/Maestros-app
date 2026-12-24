@@ -58,12 +58,16 @@
     if(Array.isArray(data.schools)) schools=data.schools;
     if(data.schoolProfiles && typeof data.schoolProfiles==='object') schoolProfiles=data.schoolProfiles;
     schoolData=data.schoolData;
+    // data saved before photos were stored separately still holds them: upload once more to move them out
+    sawInline=!photosOff&&JSON.stringify(data,function(k,v){ return k==='photo'&&isPhoto(v)?'@inline':(k==='studentPhotos'&&v&&Object.keys(v).some(function(i){ return isPhoto(v[i]); })?'@inline':v); }).indexOf('@inline')>-1;
     try{ applyPlatformData(data); }catch(e){ console.warn('platform data',e); }
     currentSchool=(typeof data.currentSchool==='string' && schools.indexOf(data.currentSchool)>-1)?data.currentSchool:schools[0];
     loadSchoolData(currentSchool);
     var after=pubSet(), fresh=before?newlyReleased(before,after):[];
     lastPub=after;
     try{ render(); }catch(e){ console.warn('render after cloud load',e); }
+    hydrate();
+    if(sawInline) setTimeout(function(){ lastHash=''; baseVer=-1; seenEpoch=-1; save(); },1500);
     if(fresh.length){
       var f=fresh[0].split('||'), more=fresh.length>1?(' (+'+(fresh.length-1)+' more)'):'';
       toast('Exam results released: '+f[1]+' – '+f[2]+more);
@@ -142,12 +146,79 @@
   }
   window.addEventListener('online',function(){ if(netDown) retryNow(); });
   function skipExp(k,v){ return k==='exportedAt'?undefined:v; }
-  function snapHash(){ lastSnapStr=JSON.stringify(collectBackupData(),skipExp); return hash(lastSnapStr); }
+  // ---- Photos are kept apart from the school's data (src/photos.js). In what is uploaded, a photo is a short reference "photo:<id>";
+  // the pictures are sent once on their own and fetched back in the background after the data is on screen.
+  var refOf=new Map(), dataOf=new Map(), onServer=new Set(), photosOff=false, hydrating=false, sawInline=false;
+  var PHOTO_MAX=700000;   // anything bigger stays inside the data
+  function isPhoto(v){ return typeof v==='string'&&v.length<=PHOTO_MAX&&v.indexOf('data:image/')===0; }
+  function photoRef(v){
+    var r=refOf.get(v); if(r) return r;
+    var h=2166136261, i=v.length; while(i) h=Math.imul(h^v.charCodeAt(--i),16777619);
+    r='photo:'+hash(v).replace(':','-')+'-'+(h>>>0); refOf.set(v,r); dataOf.set(r,v); return r;
+  }
+  function packText(obj){
+    var lists=new WeakSet();   // the studentPhotos maps: every value in them is a photo
+    return JSON.stringify(obj,function(k,v){
+      if(k==='exportedAt') return undefined;
+      if(k==='studentPhotos'&&v&&typeof v==='object') lists.add(v);
+      return (!photosOff&&(k==='photo'||lists.has(this))&&isPhoto(v))?photoRef(v):v;
+    });
+  }
+  function packedData(){ return JSON.parse(packText(collectBackupData())); }
+  // every place a photo can sit, in the data on screen
+  function eachPhoto(fn){
+    var seen=new Set();
+    function walk(o,isMap){
+      if(!o||typeof o!=='object'||seen.has(o)) return; seen.add(o);
+      Object.keys(o).forEach(function(k){ var v=o[k];
+        if(typeof v==='string'){ if(isMap||k==='photo') fn(o,k,v); }
+        else walk(v,k==='studentPhotos');
+      });
+    }
+    // the app's own lists, read directly (no serializing)
+    try{ walk(studentPhotos,true); }catch(e){}
+    [function(){ return schoolData; },function(){ return students; },function(){ return teachersList; },function(){ return staffList; },function(){ return bomMembers; }]
+      .forEach(function(get){ try{ walk(get(),false); }catch(e){} });
+  }
+  function hydrate(){
+    if(hydrating||!token) return Promise.resolve();
+    var want=new Set(), changed=false;
+    function fill(){ eachPhoto(function(o,k,v){ if(v.indexOf('photo:')!==0) return; var d=dataOf.get(v); if(d){ o[k]=d; changed=true; } else want.add(v); }); }
+    fill();
+    var list=Array.from(want), at=0;
+    function next(){
+      if(at>=list.length) return Promise.resolve();
+      var ref=list[at++];
+      return fetch(API+'/photos/'+ref.slice(6),{headers:{Authorization:'Bearer '+token}})
+        .then(function(r){ return r.ok?r.json():null; })
+        .then(function(j){ if(j&&j.data){ dataOf.set(ref,j.data); refOf.set(j.data,ref); onServer.add(ref); } })
+        .catch(function(){}).then(next);
+    }
+    if(!list.length){ if(changed) try{ render(); }catch(e){} return Promise.resolve(); }
+    hydrating=true;
+    return Promise.all([next(),next(),next(),next()]).then(function(){
+      fill(); hydrating=false;
+      if(changed&&!editing()) try{ render(); }catch(e){}
+    });
+  }
+  setInterval(function(){ if(!document.hidden&&ready) hydrate(); },5000);
+  // send the photos the server does not have yet, about 1MB at a time, BEFORE the data that refers to them
+  function sendPhotos(str){
+    var todo=Array.from(new Set(str.match(/photo:\d+-\d+-\d+/g)||[])).filter(function(r){ return !onServer.has(r)&&dataOf.has(r); });
+    function next(){
+      if(!todo.length) return Promise.resolve();
+      var batch=[], size=0;
+      while(todo.length&&(!batch.length||size+dataOf.get(todo[0]).length<1000000)){ var r=todo.shift(); size+=dataOf.get(r).length; batch.push({ id:r.slice(6), data:dataOf.get(r) }); }
+      return api('POST','/photos',{ photos:batch }).then(function(){ batch.forEach(function(p){ onServer.add('photo:'+p.id); }); return next(); });
+    }
+    return next();
+  }
+  function snapHash(){ lastSnapStr=packText(collectBackupData()); return hash(lastSnapStr); }
   function setBase(str,ver,obj,hv){ baseStr=str; baseVer=ver; baseObj=obj||null; baseHashV=hv||null; try{ if(window.MASMS_LOCAL&&MASMS_LOCAL.saveBase) MASMS_LOCAL.saveBase(str,ver); }catch(e){} }
   // Re-apply this device's marks changes (since the last sync) on top of the cloud copy `r`. Returns the merged data, or null.
   function mergeOnto(base,r){
     var M=window.MASMS_MERGE; if(!M||!base||!r||!r.data) return null;
-    try{ return M.apply(JSON.parse(base),JSON.parse(JSON.stringify(collectBackupData(),skipExp)),JSON.parse(JSON.stringify(r.data))); }catch(e){ return null; }
+    try{ return M.apply(JSON.parse(base),packedData(),JSON.parse(JSON.stringify(r.data))); }catch(e){ return null; }
   }
   // Load a merged copy: the screen shows everyone's marks and the next save uploads the combined result.
   function adoptMerged(r,merged){
@@ -451,16 +522,16 @@
     if(!ready||!token||busy||pulling) return;
     var D=window.MASMS_DIRTY;
     if(idle===true&&D&&D.epoch===seenEpoch&&Date.now()-seenAt<D.RECHECK) return;
-    var ep=D?D.epoch:-1, snap; try{ snap=collectBackupData(); }catch(e){ return; }
-    var str=JSON.stringify(snap,skipExp), h=hash(str);
+    var ep=D?D.epoch:-1, snap, str; try{ snap=collectBackupData(); str=packText(snap); }catch(e){ return; }
+    var h=hash(str);
     seenEpoch=ep; seenAt=Date.now();
     ensureDirectory(snap);   // accounts first: do not wait for the big upload
     if(h===lastHash){ dirtySince=0; return; }
     if(!dirtySince) dirtySince=Date.now();   // this device holds changes the server has not received yet
     busy=true; setState('sync');
     var base=version, uploaded=false, plan=patchPlan(str);
-    var full=function(){ var big=str.length>=PROG_MIN; if(big) setPct(0); return api('PUT','/data',{data:snap,baseVersion:version},big?setPct:undefined); };
-    var sent=plan?api('POST','/data/patch',plan.body).then(function(r){
+    var full=function(){ var big=str.length>=PROG_MIN; if(big) setPct(0); return api('PUT','/data',{data:JSON.parse(str),baseVersion:version},big?setPct:undefined); };
+    var sent=sendPhotos(str).then(function(){ return plan?api('POST','/data/patch',plan.body).then(function(r){
       if(r&&!r.sendFull&&typeof r.version==='number'){ patchMiss=0; r.patched=true; return r; }
       if(++patchMiss>=3){ patchMiss=0; patchOffUntil=Date.now()+600000; }   // the server keeps refusing patches (e.g. its copy differs): stop trying for 10 min
       return full();   // sendFull: the server could not apply it to its copy (someone saved since, other content): upload everything, as before
@@ -468,7 +539,11 @@
       if(e.status===404||e.status===405) patchOffUntil=Date.now()+3600000;    // an older server without the patch route
       if(e.status===400||e.status===404||e.status===405||e.status===413||e.status===422) return full();
       throw e;   // no signal / server error / signed out: handled below exactly like a failed full upload
-    }):full();
+    }):full(); },function(e){
+      // a server without photo storage: keep photos inside the data, as before
+      if(e.status===404){ photosOff=true; resave=true; }
+      throw e;
+    });
     sent.then(function(r){ uploaded=true; setNetDown(false); purgeLocal(); version=r.merged?base:r.version; lastHash=h; dirtySince=0; markSynced(h); if(r.merged) baseVer=-1; else { setBase(str,version,r.patched?plan.next:null,r.patched?plan.body.hash:null); commitLocal(str,h); } setState('ok'); linkSchools(); })   // merged: the server added learners' attempts (its copy no longer equals ours: no patch on it), so the next check loads them
       .catch(function(e){
         seenEpoch=-1;   // upload failed: retry on the next tick even if nothing else changes

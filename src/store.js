@@ -25,8 +25,42 @@ const snapshotSchema = new mongoose.Schema({
 
 const txSchema = new mongoose.Schema({ id: { type: String, required: true, unique: true }, data: mongoose.Schema.Types.Mixed }, { timestamps: true });
 
+// One SMS wallet per school: the balance only ever changes on the server, with atomic updates.
+const walletSchema = new mongoose.Schema({ tenant: { type: String, required: true, unique: true }, balance: { type: Number, default: 0 }, used: { type: Number, default: 0 }, history: [mongoose.Schema.Types.Mixed], requests: [mongoose.Schema.Types.Mixed] }, { timestamps: true });
+
 class MongoStore {
-  constructor() { this.shared = new Map(); this.User = mongoose.models.User || mongoose.model('User', userSchema); this.Snapshot = mongoose.models.Snapshot || mongoose.model('Snapshot', snapshotSchema); this.Tx = mongoose.models.Tx || mongoose.model('Tx', txSchema); this.Tenant = mongoose.models.Tenant || mongoose.model('Tenant', tenantSchema); }
+  photoModel() { return mongoose.models.Photo || mongoose.model('Photo', new mongoose.Schema({ key: { type: String, unique: true }, tenant: { type: String, index: true }, data: String }, { timestamps: true })); }
+  async putPhoto(tenant, id, data) { await this.photoModel().updateOne({ key: tenant + '/' + id }, { $setOnInsert: { tenant, data } }, { upsert: true }); }
+  async getPhoto(tenant, id) { const p = await this.photoModel().findOne({ key: tenant + '/' + id }).lean(); return p ? p.data : null; }
+  async deletePhotos(tenant) { await this.photoModel().deleteMany({ tenant }); }
+  async getWallet(tenant) { return this.Wallet.findOne({ tenant }).lean(); }
+  async createWallet(tenant, balance, entry) {
+    try { await this.Wallet.updateOne({ tenant }, { $setOnInsert: { balance, used: 0, history: [entry], requests: [] } }, { upsert: true }); }
+    catch (e) { if (e.code !== 11000) throw e; }
+    return this.getWallet(tenant);
+  }
+  // Adds delta (negative takes away) unless that would go below zero, or entry.ref was already applied. Returns null when refused.
+  async adjustWallet(tenant, delta, entry, used = 0) {
+    const q = { tenant }, u = { $inc: { balance: delta, used } };
+    if (delta < 0) q.balance = { $gte: -delta };
+    if (entry) { if (entry.ref) q['history.ref'] = { $ne: entry.ref }; u.$push = { history: { $each: [entry], $slice: -200 } }; }
+    return this.Wallet.findOneAndUpdate(q, u, { new: true }).lean();
+  }
+  async addWalletRequest(tenant, request) { await this.Wallet.updateOne({ tenant }, { $push: { requests: { $each: [request], $slice: -50 } } }); }
+  // Marks a pending request approved/rejected exactly once. Returns the request, or null if it was not pending.
+  async resolveWalletRequest(tenant, ref, status) {
+    const w = await this.Wallet.findOneAndUpdate({ tenant, requests: { $elemMatch: { ref, status: 'pending' } } }, { $set: { 'requests.$.status': status } }, { new: true }).lean();
+    return w ? w.requests.find(r => r.ref === ref) : null;
+  }
+  async deleteWallet(tenant) { await this.Wallet.deleteOne({ tenant }); }
+  constructor() { this.Wallet = mongoose.models.Wallet || mongoose.model('Wallet', walletSchema); this.shared = new Map(); this.User = mongoose.models.User || mongoose.model('User', userSchema); this.Snapshot = mongoose.models.Snapshot || mongoose.model('Snapshot', snapshotSchema); this.Tx = mongoose.models.Tx || mongoose.model('Tx', txSchema); this.Tenant = mongoose.models.Tenant || mongoose.model('Tenant', tenantSchema); }
+  // Atomic: the unique id makes the upsert fail while another holder's turn is still running.
+  async takeTurn(id, holder, ms) {
+    try {
+      await this.Tx.updateOne({ id, $or: [{ 'data.holder': holder }, { 'data.until': { $lt: Date.now() } }] }, { $set: { data: { holder, until: Date.now() + ms } } }, { upsert: true });
+      return true;
+    } catch (e) { if (e.code === 11000) return false; throw e; }
+  }
   async saveTx(id, data) { await this.Tx.updateOne({ id }, { $set: { data } }, { upsert: true }); }
   async getTx(id) { const t = await this.Tx.findOne({ id }).lean(); return t ? t.data : null; }
   async listTx(limit = 200) { return (await this.Tx.find({}).sort({ createdAt: -1 }).limit(limit).lean()).map(t => t.data); }
@@ -76,7 +110,26 @@ class MongoStore {
 }
 
 class MemoryStore {
-  constructor() { this.users = new Map(); this.snaps = new Map(); this.txs = new Map(); this.tenants = new Map(); this.n = 0; }
+  async putPhoto(tenant, id, data) { (this.photos || (this.photos = new Map())).set(tenant + '/' + id, data); }
+  async getPhoto(tenant, id) { return (this.photos && this.photos.get(tenant + '/' + id)) || null; }
+  async deletePhotos(tenant) { for (const k of (this.photos || new Map()).keys()) if (k.startsWith(tenant + '/')) this.photos.delete(k); }
+  async getWallet(tenant) { const w = this.wallets.get(tenant); return w ? structuredClone(w) : null; }
+  async createWallet(tenant, balance, entry) { if (!this.wallets.has(tenant)) this.wallets.set(tenant, { tenant, balance, used: 0, history: [entry], requests: [] }); return this.getWallet(tenant); }
+  async adjustWallet(tenant, delta, entry, used = 0) {
+    const w = this.wallets.get(tenant);
+    if (!w || w.balance + delta < 0 || (entry && entry.ref && w.history.some(h => h.ref === entry.ref))) return null;
+    w.balance += delta; w.used += used; if (entry) w.history = [...w.history, entry].slice(-200);
+    return this.getWallet(tenant);
+  }
+  async addWalletRequest(tenant, request) { const w = this.wallets.get(tenant); if (w) w.requests = [...w.requests, request].slice(-50); }
+  async resolveWalletRequest(tenant, ref, status) { const w = this.wallets.get(tenant), r = w && w.requests.find(x => x.ref === ref && x.status === 'pending'); if (!r) return null; r.status = status; return { ...r }; }
+  async deleteWallet(tenant) { this.wallets.delete(tenant); }
+  constructor() { this.wallets = new Map(); this.users = new Map(); this.snaps = new Map(); this.txs = new Map(); this.tenants = new Map(); this.n = 0; }
+  async takeTurn(id, holder, ms) {
+    const t = this.txs.get(id);
+    if (t && t.holder !== holder && t.until >= Date.now()) return false;
+    this.txs.set(id, { holder, until: Date.now() + ms }); return true;
+  }
   async saveTx(id, data) { this.txs.set(id, data); }
   async getTx(id) { return this.txs.get(id) || null; }
   async listTx(limit = 200) { return [...this.txs.values()].reverse().slice(0, limit); }

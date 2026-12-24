@@ -54,10 +54,11 @@ test('a parent types the guardian phone: the code is texted and the parent passw
   expect((await login('0722111222', 'Family2026')).s).toBe(200);
   expect((await login('100', 'Maths2026')).s).toBe(200);
 });
-test('staff can use their email, and the code is emailed', async () => {
+test('staff can use their email: the same code goes to the email and the phone on file', async () => {
   later();
   expect((await call('POST', '/api/auth/recover/send', { identifier: 'Jane@School.ac.ke' })).s).toBe(200);
-  expect(sms.length).toBe(0); expect(mail.length).toBe(1); expect(mail[0].to).toBe('jane@school.ac.ke');
+  expect(sms[0].to).toMatch(/712345678/); expect(mail.length).toBe(1); expect(mail[0].to).toBe('jane@school.ac.ke');
+  expect(mail[0].text).toContain(lastCode());
   const code = /\b(\d{6})\b/.exec(mail[0].text)[1];
   expect((await call('POST', '/api/auth/recover/reset', { identifier: 'jane@school.ac.ke', code, password: 'Teacher2026' })).s).toBe(200);
   expect((await call('POST', '/api/staff/login', { username: '0712345678', password: 'Teacher2026' })).s).toBe(200);
@@ -81,10 +82,10 @@ test('WhatsApp: the code is sent as an approved template to the number on file, 
   expect((await call('POST', '/api/auth/recover/reset', { identifier: '0722111222', code, password: 'Whatsapp2026' })).s).toBe(200);
   expect((await login('0722111222', 'Whatsapp2026')).s).toBe(200);
 });
-test('WhatsApp: with no channel chosen SMS is still tried first; a WhatsApp failure is reported, not hidden', async () => {
+test('WhatsApp: with no channel chosen SMS is still tried first; a WhatsApp failure still leaves the email copy', async () => {
   later();
   expect((await call('POST', '/api/auth/recover/send', { identifier: '0722111222' })).s).toBe(200);
   expect(sms.length).toBe(1); expect(wa.length).toBe(0);
   global.fetch = (url, o) => /graph\.facebook/.test(url) ? Promise.resolve({ ok: false, status: 400, json: async () => ({ error: {} }) }) : realFetch(url, o);
-  later(); expect((await call('POST', '/api/auth/recover/send', { identifier: '0722111222', via: 'whatsapp' })).s).toBe(502);
+  later(); expect((await call('POST', '/api/auth/recover/send', { identifier: '0722111222', via: 'whatsapp' })).s).toBe(200);   // the email copy still arrives
 });

@@ -22,10 +22,11 @@ test('server errors become failures, not exceptions', async () => {
   const r = await c.commsSendEmails([{ name: 'A', email: 'a@x.com', subject: 's', message: 'm' }]);
   expect(r.sent).toBe(0); expect(r.failures[0].error).toBe('boom');
 });
-test('credits needed uses 160/153 segments; spend clamps at 0', () => {
-  const c = make(async () => ({}));
+test('credits needed uses 160/153 segments; the balance is the server\'s', async () => {
+  const c = make(async () => ({ balance: 7, unlimited: false, history: [], requests: [] }));
   expect(c.smsCreditsNeeded([{ phone: '0712345678', message: 'a'.repeat(161) }, { phone: '0711111111,0722222222', message: 'x' }])).toBe(2 + 2);
-  c.spendSmsCredits(500); expect(c.smsCreditBalance).toBe(0);
+  await c.refreshSmsWallet();
+  expect(c.smsShort(7)).toBe(false); expect(c.smsShort(8)).toBe(true);
 });
 test('blocked message tells signed-out users to sign in', () => {
   const c = make(async () => ({}));
