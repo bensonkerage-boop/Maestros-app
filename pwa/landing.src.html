@@ -659,7 +659,7 @@
             academics: {
                 tag: 'Academic & Exam Suite',
                 title: 'Academic & CBE Assessment Management',
-                desc: 'Automate marks entry, competency rubrics, and terminal report card generation across all classes.',
+                desc: 'Automate marks entry, competency rubrics, and terminal report card generation across all grades.',
                 list: [
                     'Supports both CBE (EE, ME, AE, BE) and 8-4-4 KCSE grading scales',
                     'Multi-teacher marks entry over local LAN, web, or offline USB mode',
@@ -673,7 +673,7 @@
                 list: [
                     'Instant audit for missing UPI numbers or birth certificate entries',
                     'One-click Excel/CSV templates formatted for NEMIS & KEMIS portals',
-                    'Automated year-end class promotion and alumni record archiving'
+                    'Automated year-end grade promotion and alumni record archiving'
                 ]
             },
             timetable: {
@@ -693,7 +693,7 @@
                 list: [
                     'Automated termly invoicing by grade, boarding status, or transport',
                     'Instant receipt printing and automated SMS payment confirmations',
-                    'Real-time fee arrears lists filterable by class or balance threshold'
+                    'Real-time fee arrears lists filterable by grade or balance threshold'
                 ]
             },
             communication: {
@@ -702,7 +702,7 @@
                 desc: 'Send personalized exam results, fee balances, and school announcements directly to parents.',
                 list: [
                     '1-click personalized exam result SMS sent to guardians',
-                    'Targeted broadcasts by class, stream, or boarding house',
+                    'Targeted broadcasts by grade, stream, or boarding house',
                     '24/7 Parent Portal for report card downloads and fee statements'
                 ]
             },
@@ -767,10 +767,10 @@
             student: {
                 tag: 'Learners & Candidates',
                 heading: 'Track Personal Academic Growth & Timetables',
-                summary: 'Review termly subject performance graphs, download revision resources, and stay up to date with class timetables and co-curricular schedules.',
+                summary: 'Review termly subject performance graphs, download revision resources, and stay up to date with grade timetables and co-curricular schedules.',
                 points: [
                     'Term-by-Term Progress Charts',
-                    'Class & Exam Timetables',
+                    'Grade & Exam Timetables',
                     'Digital Assignment & Notes Hub',
                     'Clearance & Library Status'
                 ],
@@ -1186,28 +1186,28 @@
 <script id="ds-js">
 (function(){
   var M=[
-  ['Core','Dashboard','Your school today, at a glance.',[['Key statistics','Headline figures for the school.'],['Events and announcements','What is happening this term.'],['Fee snapshot','Collection status for administrators.'],['Teacher home','My subjects, my class, subject sharing and reports.']]],
+  ['Core','Dashboard','Your school today, at a glance.',[['Key statistics','Headline figures for the school.'],['Events and announcements','What is happening this term.'],['Fee snapshot','Collection status for administrators.'],['Teacher home','My subjects, my grade, subject sharing and reports.']]],
   ['Core','My Profile','Every staff member keeps their own details.',[['Personal details','Name, contacts and basic information.'],['Own record','Each person fills in and updates their own profile.']]],
   ['People','Student Management','Enroll and manage every learner.',[['Search student','Find any learner quickly.'],['Add student','Enroll a new learner.'],['Update profiles','Personal, residence, education and family details.'],['Update photos','Add or change learner photos.'],['Electives','Record optional subjects.'],['Medical information','Health details kept on the profile.']]],
-  ['People','Teacher & Non-Teaching Staff','Everyone who keeps the school running.',[['Teachers','Records for the teaching staff.'],['Non-teaching staff','Records for support staff.'],['BOM','Board of Management members.'],['Staff profiles','Each person’s details in one place.']]],
-  ['People','Classes','Classes and streams, organised.',[['Add new class','Set up a grade and its streams.'],['Manage classes','Edit classes and their subjects.'],['My classes','The classes a teacher handles.'],['Supportive programs','Groups outside the usual classes.'],['Move student','Shift a learner between classes or streams.'],['Class lists','Printable lists for each stream.']]],
-  ['Academics','Timetable','Class and teacher timetables.',[['My timetable','A teacher’s own week.'],['Stream timetable','The full timetable for a class teacher’s stream.'],['Class timetables','One timetable per class.'],['Teacher timetables','One timetable per teacher.']]],
+  ['People','Teachers & Non-Teaching Staff','Everyone who keeps the school running.',[['Teachers','Records for the teaching staff.'],['Non-teaching staff','Records for support staff.'],['BOM','Board of Management members.'],['Staff profiles','Each person’s details in one place.']]],
+  ['People','Grades','Grades and streams, organised.',[['Add new grade','Set up a grade and its streams.'],['Manage grades','Edit grades and their subjects.'],['My grades','The grades a teacher handles.'],['Supportive programs','Groups outside the usual grades.'],['Move student','Shift a learner between grades or streams.'],['Grade lists','Printable lists for each stream.']]],
+  ['Academics','Timetable','Grade and teacher timetables.',[['My timetable','A teacher’s own week.'],['Stream timetable','The full timetable for a grade teacher’s stream.'],['Grade timetables','One timetable per grade.'],['Teacher timetables','One timetable per teacher.']]],
   ['Academics','Academics','Subjects, pathways and syllabus.',[['Compulsory subjects','The subjects every learner takes.'],['Pathways','Subject choices by pathway.'],['Departments','Group subjects into departments.'],['Syllabus coverage','Track how much each teacher has covered.']]],
-  ['Academics','Examinations & Analysis','Create exams, grade and analyse marks.',[['Create exam','Set up a new exam.'],['Manage exams','View, edit and publish.'],['Paper ratios','Configure subject papers.'],['Enter marks','Record student scores.'],['SBA score sheet','Print a class score sheet.'],['Reports & exports','Download exam reports.'],['Grading system','Set grading scales.'],['Online exams','Quizzes marked automatically.']]],
-  ['Finance and resources','Accounting & Finance','Fees, invoices and the school’s books.',[['Fee structure','Fees by class.'],['Receive payment','Record fees paid.'],['Fee accounts','Balance per learner.'],['Fee arrears','Who owes what.'],['Discounts & scholarships','Reduce fees.'],['Receipts','Issue and reprint.'],['Reconciliation','Match payments.'],['Budget & variance','Plan against actual.'],['Payroll','Pay staff.'],['General ledger','The full books.'],['Trial balance','Check totals agree.'],['Reports','Financial reports.']],1],
+  ['Academics','Examinations & Analysis','Create exams, grade and analyse marks.',[['Create exam','Set up a new exam.'],['Manage exams','View, edit and publish.'],['Paper ratios','Configure subject papers.'],['Enter marks','Record student scores.'],['SBA score sheet','Print a grade score sheet.'],['Reports & exports','Download exam reports.'],['Grading system','Set grading scales.'],['Online exams','Quizzes marked automatically.']]],
+  ['Finance and resources','Accounting & Finance','Fees, invoices and the school’s books.',[['Fee structure','Fees by grade.'],['Receive payment','Record fees paid.'],['Fee accounts','Balance per learner.'],['Fee arrears','Who owes what.'],['Discounts & scholarships','Reduce fees.'],['Receipts','Issue and reprint.'],['Reconciliation','Match payments.'],['Budget & variance','Plan against actual.'],['Payroll','Pay staff.'],['General ledger','The full books.'],['Trial balance','Check totals agree.'],['Reports','Financial reports.']],1],
   ['Finance and resources','Stores','Inventory, stock in and out, and requisitions.',[['Inventory','What is in stock.'],['Receive stock','Record deliveries.'],['Issue stock','Record items given out.'],['Requisitions','Request items from stores.'],['Suppliers','Who supplies what.'],['Reports','Stock reports.']]],
   ['Finance and resources','Library','Books and borrowing.',[['Books','Your catalogue of titles and copies.'],['Issue books','Lend a book to a borrower.'],['Return books','Check books back in.'],['Reports','Catalogue, issued and available copies.']]],
   ['Finance and resources','Laboratory','Apparatus, chemicals and lab safety.',[['Apparatus','Track lab equipment.'],['Chemicals','Track lab chemicals.'],['Lab safety','Keep safety information to hand.']]],
   ['Campus life','Co-curricular','Clubs and sports.',[['Clubs','Manage school clubs and their members.'],['Sports','Manage sports and teams.']]],
-  ['Campus life','Attendance','Daily records for every class.',[['Daily records','Mark attendance each day.'],['Class register','Today’s attendance by student.'],['Parent view','Parents see attendance in the portal.']]],
+  ['Campus life','Attendance','Daily records for every grade.',[['Daily records','Mark attendance each day.'],['Grade register','Today’s attendance by student.'],['Parent view','Parents see attendance in the portal.']]],
   ['Campus life','Boarding','Dormitories, roll call and exeats.',[['Dormitories','Set up houses and dorms.'],['Bed allocation','Assign boarders to beds.'],['Roll call','Check who is in the dorm.'],['Exeats & leave','Record permission to leave.'],['Reports','Boarders grouped by house.']]],
   ['Campus life','Medical Alerts','Learner health recommendations, acknowledged by staff.',[['Health recommendations','Flag what a learner needs.'],['Acknowledgements','Confirm staff have seen each alert.']]],
   ['Engagement','Parent / Student Portal','Self-service access for parents and students.',[['Fee statements','Balances and payment history.'],['Exam results','Published marks and report cards.'],['Attendance','Daily attendance records.'],['Announcements','School notices.'],['Messaging','Message teachers and the school office.'],['Online exams','Quizzes marked automatically.']]],
   ['Campus life','Transport','Routes and vehicles.',[['Routes','Plan and manage school routes.'],['Vehicles','Keep a record of the school’s vehicles.']]],
   ['Engagement','Communication','Parent and staff communication.',[['Parents','Reach guardians directly.'],['Staff','Keep teachers and staff informed.'],['Direct messages','Parents and learners can message teachers and the office.']]],
   ['Engagement','Announcement','Post and manage school announcements.',[['Post','Publish a notice in seconds.'],['Manage','Edit or remove past announcements.'],['Reach everyone','Notices also show on the dashboard and in the portal.']]],
-  ['Insight and admin','Reports','Generate school reports in a click.',[['Admission register','Full roster.'],['Grade lists','Grouped by grade.'],['Stream lists','Grouped by stream.'],['Fee register','Payment status.'],['Attendance register','By class.'],['Boarding list','By house.'],['Exam analysis','By term and class.'],['Library analysis','Issued and available.'],['Gender distribution','Counts by grade.'],['Age list','Birth date and age.'],['Age analysis','By gender and grade.'],['Transfers','Students in and out.']],1],
-  ['Insight and admin','Settings','Set the school up once and keep it safe.',[['School profile','Name and details.'],['School accounts','Bank and payment accounts.'],['Grades','Levels you teach.'],['Streams','Class divisions.'],['Tracks','Learning tracks.'],['Academic term','Term dates.'],['Responsibility','Staff duties.'],['Users & roles','Who can do what.'],['Departments','Group staff.'],['Backup & restore','Export and import data.']],1]
+  ['Insight and admin','Reports','Generate school reports in a click.',[['Admission register','Full roster.'],['Grade lists','Grouped by grade.'],['Stream lists','Grouped by stream.'],['Fee register','Payment status.'],['Attendance register','By grade.'],['Boarding list','By house.'],['Exam analysis','By term and grade.'],['Library analysis','Issued and available.'],['Gender distribution','Counts by grade.'],['Age list','Birth date and age.'],['Age analysis','By gender and grade.'],['Transfers','Students in and out.']],1],
+  ['Insight and admin','Settings','Set the school up once and keep it safe.',[['School profile','Name and details.'],['School accounts','Bank and payment accounts.'],['Grades','Levels you teach.'],['Streams','Grade divisions.'],['Tracks','Learning tracks.'],['Academic term','Term dates.'],['Responsibility','Staff duties.'],['Users & roles','Who can do what.'],['Departments','Group staff.'],['Backup & restore','Export and import data.']],1]
   ];
   var root=document.getElementById('ds-root'),stage=document.getElementById('ds-stage'),prev=document.getElementById('ds-prev'),next=document.getElementById('ds-next'),
       pg=document.getElementById('ds-pg'),prog=document.getElementById('ds-prog'),picked={},cur=0,slides=[],built=false;

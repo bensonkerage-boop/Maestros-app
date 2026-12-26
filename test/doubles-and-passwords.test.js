@@ -259,14 +259,18 @@ describe('marks entry: numbers or AB only, over-max blocks saving', () => {
       'function marksEntryTasks(){ return []; }',
       'function marksTaskOverMax(){ return undefined; }',
       'function marksEntryStudentList(){ return [{ admissionNumber:"1", firstName:"Ann", lastName:"A" }, { admissionNumber:"2", firstName:"Bob", lastName:"B" }]; }',
+      // the one-line helpers these two use
+      ...['marksTwoOrHundred', 'marksSingleDigit'].map(n => src.match(new RegExp('\\nfunction ' + n + '\\(.*'))[0]),
       ...['marksSanitizeScore', 'marksEntryProblems'].map(fnSrc),
       'this.api = { s: marksSanitizeScore, set: (d, r) => { marksEntryDraft = d; marksEntryRemarkDraft = r || {}; }, problems: marksEntryProblems };',
     ].join('\n'), ctx);
   });
-  test('only digits, one dot, or exactly upper-case AB survive typing', () => {
+  test('only two figures (or 100), or exactly upper-case AB survive typing', () => {
     expect(ctx.api.s('85')).toBe('85');
     expect(ctx.api.s('8e5-')).toBe('85');
-    expect(ctx.api.s('7.5.2')).toBe('7.52');
+    expect(ctx.api.s('7.5.2')).toBe('75');     // no decimal point; two figures only
+    expect(ctx.api.s('100', false, 3)).toBe('100');
+    expect(ctx.api.s('101', false, 3)).toBe('10');
     expect(ctx.api.s('AB')).toBe('AB');
     expect(ctx.api.s('A')).toBe('A');
     expect(ctx.api.s('ab')).toBe('');          // lower case rejected
@@ -274,7 +278,8 @@ describe('marks entry: numbers or AB only, over-max blocks saving', () => {
     expect(ctx.api.s('ABC')).toBe('AB');
     expect(ctx.api.s('AX')).toBe('A');
     expect(ctx.api.s('12AB')).toBe('12');
-    expect(ctx.api.s('AB7', true)).toBe('7');  // typing a number over AB replaces it
+    expect(ctx.api.s('AB7', true)).toBe('AB'); // never a mix of AB and figures: delete AB first to type a mark
+    expect(ctx.api.s('7', true)).toBe('7');
   });
   test('over max, lone "A" and junk are problems; AB, blanks and in-range are not', () => {
     ctx.api.set({ 1: '101', 2: '100' });

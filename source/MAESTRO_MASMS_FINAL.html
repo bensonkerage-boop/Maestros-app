@@ -5787,10 +5787,10 @@ const NAV_ITEMS = [
   { key:"dashboard", label:"Dashboard", icon:"fa-table-cells-large", note:"Overview of your school today" },
   { key:"myprofile", label:"My Profile", icon:"fa-id-card", note:"Fill in your own details" },
   { key:"students", label:"Student Management", icon:"fa-user-graduate", note:"Enroll & manage students" },
-  { key:"teachers", label:"Teacher & Non-Teaching Staff", icon:"fa-chalkboard-user", note:"Manage teachers, non-teaching staff & BOM" },
+  { key:"teachers", label:"Teachers & Non-Teaching Staff", icon:"fa-chalkboard-user", note:"Manage teachers, non-teaching staff & BOM" },
+  { key:"academics", label:"Academics", icon:"fa-book-open", note:"Subjects, pathways & syllabus" },
   { key:"classes", label:"Classes", icon:"fa-chalkboard", note:"Manage classes & streams" },
   { key:"timetable", label:"Timetable", icon:"fa-calendar-days", note:"Class & teacher timetables" },
-  { key:"academics", label:"Academics", icon:"fa-book-open", note:"Subjects, pathways & syllabus" },
   { key:"examinations", label:"Examinations & Analysis", icon:"fa-file-lines", note:"Create exams, grading & marks" },
   { key:"finance", label:"Accounting & Finance", icon:"fa-wallet", note:"Fees & invoices" },
   { key:"attendance", label:"Attendance", icon:"fa-clipboard-check", note:"Daily records" },
@@ -5812,10 +5812,10 @@ const NAV_ITEMS = [
 
 const CARD_ITEMS = [
   { key:"students", label:"Student Management", icon:"fa-user-graduate", note:"Enroll & manage students" },
-  { key:"teachers", label:"Teacher & Non-Teaching Staff", icon:"fa-chalkboard-user", note:"Manage teachers, non-teaching staff & BOM" },
+  { key:"teachers", label:"Teachers & Non-Teaching Staff", icon:"fa-chalkboard-user", note:"Manage teachers, non-teaching staff & BOM" },
+  { key:"academics", label:"Academics", icon:"fa-book-open", note:"Subjects, pathways & syllabus" },
   { key:"classes", label:"Classes", icon:"fa-chalkboard", note:"Manage classes & streams" },
   { key:"timetable", label:"Timetable", icon:"fa-calendar-days", note:"Class & teacher timetables" },
-  { key:"academics", label:"Academics", icon:"fa-book-open", note:"Subjects, pathways & syllabus" },
   { key:"examinations", label:"Examinations & Analysis", icon:"fa-file-lines", note:"Create exams, grading & marks" },
   { key:"finance", label:"Accounting & Finance", icon:"fa-wallet", note:"Fees & invoices" },
   { key:"stores", label:"Stores", icon:"fa-boxes-stacked", note:"Inventory, stock in/out & requisitions" },
@@ -5936,6 +5936,10 @@ function canAccessModule(key){
   }catch(_e){}
   return allowedNavKeysForRole(currentUserRole).includes(moduleKey);
 }
+// Classes (Grades / Forms) now lives inside Academics. It keeps its own menu entry only for someone who may
+// open Classes but not Academics, so nobody loses access. Permissions are unchanged.
+function classesInAcademics(){ return canAccessModule('classes') && canAccessModule('academics'); }
+function inMenu(key){ return canAccessModule(key) && !(key === 'classes' && classesInAcademics()); }
 function firstAllowedModule(){
   return allowedNavKeysForRole(currentUserRole)[0] || "dashboard";
 }
@@ -5945,7 +5949,7 @@ let active = "dashboard";
 
 // ---- Language (topbar) ----
 const I18N = {
-  en: { dashboard:"Dashboard", students:"Student Management", teachers:"Teacher & Non-Teaching Staff", classes:"Classes",
+  en: { dashboard:"Dashboard", students:"Student Management", teachers:"Teachers & Non-Teaching Staff", classes:"Classes",
         timetable:"Timetable",
         academics:"Academics", examinations:"Examinations & Analysis", exams:"Exams", registration:"Registration",
         finance:"Accounting & Finance", stores:"Stores", library:"Library", laboratory:"Laboratory", cocurricular:"Co-curricular", attendance:"Attendance", boarding:"Boarding", medicalalerts:"Medical Alerts",
@@ -6959,6 +6963,7 @@ function completeSysDevLogin(){
   currentUserRole = "System Developer";
   currentAgentId = null;
   active = "sysdev";
+  sdMainTab = "home";
   loginError = "";
   pwChangePending = false;
   document.getElementById('portalAppRoot').style.display = "none"; document.body.classList.remove('portal-session'); portalScreenSecure(false);
@@ -12369,7 +12374,7 @@ function purgeRemovedSubjects(root){
 // Learner / guardian / teacher / staff / BOM names are upper-cased in place. Every other place that stored the old
 // spelling (invoices, timetables, lesson allocations, discipline cases, clubs, ...) is rewritten to match so links
 // that work by name keep working.
-const UPPER_NAME_FIELDS = { students:["firstName","middleName","lastName","guardian"], teachersList:["surname","firstName","otherNames"], staffList:["name"], bomMembers:["name"] };
+const UPPER_NAME_FIELDS = { students:["firstName","middleName","lastName","guardian"], teachersList:["surname","firstName","otherNames"], staffList:["name","surname","firstName","otherNames"], bomMembers:["name","surname","firstName","otherNames"] };
 function _nameVariants(kind, r){
   const j = a => a.filter(Boolean).join(' ');
   if(kind === 'students') return [j([r.firstName, r.middleName, r.lastName]), j([r.firstName, r.lastName]), j([r.lastName, r.firstName, r.middleName]), r.guardian];
@@ -13140,6 +13145,36 @@ function saSplitName(a){
   if(t.length <= 1) return { first:t[0]||"", middle:"", last:"" };
   return { first:t[0], middle:t.slice(1, -1).join(" "), last:t[t.length-1] };
 }
+// Date of birth and photo, used by the Sales Agent form and the System Developer's Account Information form.
+// Dates are kept as dd/mm/yyyy like the rest of the system; the date box itself works in yyyy-mm-dd.
+function saIsoDate(dmy){ const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dmy || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; }
+function saDmyDate(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
+function saDobHtml(a){
+  return `<div class="field"><span>Date of Birth</span>
+              <input id="sa_dob" type="date" max="${new Date().toISOString().slice(0,10)}" value="${saIsoDate(a && a.dateOfBirth)}">
+            </div>`;
+}
+// the chosen picture is held in the form itself, so picking one never redraws the page and loses what was typed
+function saPhotoHtml(a){
+  const photo = String((a && a.photo) || '').replace(/"/g,'&quot;');
+  return `<div class="field" style="grid-column:1 / -1;"><span>Upload Photo</span>
+              <input id="sa_photo" type="hidden" value="${photo}">
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                <img id="sa_photoView" src="${photo}" alt="Photo" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--border);${photo ? '' : 'display:none;'}">
+                <input type="file" accept="image/*" onchange="saPickPhoto(this)" style="font-size:12px;">
+                <button type="button" class="link-btn danger" onclick="saSetPhoto('')"><i class="fa-solid fa-trash"></i>&nbsp;Remove</button>
+              </div>
+            </div>`;
+}
+function saSetPhoto(data){
+  document.getElementById('sa_photo').value = data;
+  const img = document.getElementById('sa_photoView');
+  img.src = data; img.style.display = data ? '' : 'none';
+}
+function saPickPhoto(input){
+  const file = input.files && input.files[0];
+  if(file) readImageShrunk(file, 300, false, saSetPhoto);
+}
 function saSaveAgent(e){
   e.preventDefault();
   const clean = id => document.getElementById(id).value.trim().replace(/\s+/g,' ');
@@ -13152,6 +13187,8 @@ function saSaveAgent(e){
   const schoolsReferred = document.getElementById('sa_schoolsReferred').value;
   const commissionRate = document.getElementById('sa_commissionRate').value;
   const status = document.getElementById('sa_status').value;
+  const dateOfBirth = saDmyDate(document.getElementById('sa_dob').value);
+  const photo = document.getElementById('sa_photo').value;
 
   const isDevRec = !!(saEditingId && (saAgents.find(x => x.id === saEditingId) || {}).isDeveloper);
   const showErr = (msg, id) => {
@@ -13174,9 +13211,9 @@ function saSaveAgent(e){
 
   if(saEditingId){
     const a = saAgents.find(x => x.id === saEditingId);
-    Object.assign(a, { name, firstName, middleName, lastName, idNo, phone, email, region, schoolsReferred:schools, commissionRate:rate, status });
+    Object.assign(a, { name, firstName, middleName, lastName, idNo, dateOfBirth, photo, phone, email, region, schoolsReferred:schools, commissionRate:rate, status });
   } else {
-    saAgents = [...saAgents, { id:saNextId++, name, firstName, middleName, lastName, idNo, phone, email, region, schoolsReferred:schools, commissionRate:rate, status }];
+    saAgents = [...saAgents, { id:saNextId++, name, firstName, middleName, lastName, idNo, dateOfBirth, photo, phone, email, region, schoolsReferred:schools, commissionRate:rate, status }];
   }
   saCloseModal();
 }
@@ -13228,6 +13265,7 @@ function renderSalesAgentModal(){
             <div class="field"><span>ID No *</span>
               <input id="sa_idno" type="text" inputmode="numeric" maxlength="10" autocomplete="off" oninput="digitsOnlyInput(this)" placeholder="National ID number" value="${a && a.idNo ? String(a.idNo).replace(/"/g,'&quot;') : ''}">
             </div>
+            ${saDobHtml(a)}
             <div class="field"><span>Phone *</span>
               <input id="sa_phone" type="text" inputmode="numeric" pattern="[0-9]*" oninput="digitsOnlyInput(this)" placeholder="Phone number" value="${a ? a.phone : ''}">
             </div>
@@ -13251,6 +13289,7 @@ function renderSalesAgentModal(){
                 <option value="Inactive" ${a && a.status==='Inactive' ? 'selected':''}>Inactive</option>
               </select>
             </div>
+            ${saPhotoHtml(a)}
           </div>
         </div>
         <div class="wizard-nav">
@@ -14123,7 +14162,7 @@ function downloadSdReceiptPdf(){
 
 
 // ---- System Developer > Login Monitor --------------------------------------
-let sdMainTab = "schools"; // "schools" | "logins"
+let sdMainTab = "home"; // "home" (the cards) or the one section that is open
 let lmSearch = "", lmSchool = "", lmOutcome = "", lmDays = "30";
 function sdSetMainTab(k){ sdMainTab = k; render(); }
 function lmSet(k, v){ if(k==="q") lmSearch = v; else if(k==="school") lmSchool = v; else if(k==="out") lmOutcome = v; else lmDays = v; render(); }
@@ -14641,6 +14680,13 @@ function sdAccountSave(e){
   if(e) e.preventDefault();
   const out = {};
   SD_ACCOUNT_FIELDS.forEach(([k]) => { const el = document.getElementById("sdAcc_" + k); out[k] = el ? el.value.trim() : ""; });
+  const idNo = document.getElementById("sa_idno").value.replace(/\D/g, "");
+  if(idNo && (idNo.length < 6 || idNo.length > 10)){ alert("Enter a valid ID number (6 to 10 digits)."); return; }
+  const dev = saEnsureDeveloperAgent();
+  const val = id => document.getElementById(id).value.trim().replace(/\s+/g, " ");
+  const firstName = val("sa_first"), middleName = val("sa_middle"), lastName = val("sa_last");
+  Object.assign(dev, { firstName, middleName, lastName, idNo, dateOfBirth: saDmyDate(val("sa_dob")), region: val("sa_region"), photo: document.getElementById("sa_photo").value });
+  if(firstName) dev.name = [firstName, middleName, lastName].filter(Boolean).join(" ");
   sdAccountInfo = out;
   try{ localStorage.setItem("maestroAccountInfo", JSON.stringify(out)); sdAccountSavedMsg = "Account information saved."; }
   catch(_e){ sdAccountSavedMsg = "Saved for this session only (browser storage is unavailable)."; }
@@ -14649,18 +14695,24 @@ function sdAccountSave(e){
 }
 function renderSdAccountInfo(){
   const _ai = sdAccountEffective();
+  const dev = saEnsureDeveloperAgent(), nm = saSplitName(dev);
   const esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
   return `
     <div class="panel" style="max-width:720px;">
       <div class="panel-header"><h3><i class="fa-solid fa-id-card" style="color:var(--blue);"></i>&nbsp;Account Information</h3></div>
       <form onsubmit="sdAccountSave(event)" style="padding:6px 20px 20px;">
         <div class="profile-form-grid">
+          ${[["sa_first","First Name",nm.first],["sa_middle","Middle Name",nm.middle],["sa_last","Last Name",nm.last]].map(([id,l,v]) => `<div class="field"><span>${l}</span><input id="${id}" type="text" autocomplete="off" oninput="nameOnly(this)" value="${esc(v)}"></div>`).join("")}
+          <div class="field"><span>ID No</span><input id="sa_idno" type="text" inputmode="numeric" maxlength="10" autocomplete="off" oninput="digitsOnlyInput(this)" value="${esc(dev.idNo)}"></div>
+          ${saDobHtml(dev)}
+          <div class="field"><span>Region</span><select id="sa_region">${Object.keys(SD_REGION_COUNTIES).map(r => `<option value="${r}" ${r === dev.region ? "selected" : ""}>${r}</option>`).join("")}</select></div>
           ${SD_ACCOUNT_FIELDS.map(([k,l,t,ph]) => `
             <label class="field"><span>${l}</span>
               ${t === "select"
                 ? `<select id="sdAcc_${k}"><option value="" ${_ai[k] ? "" : "selected"}>${ph}</option>${(SD_BANKS.includes(_ai[k]) || !_ai[k] ? SD_BANKS : [_ai[k]].concat(SD_BANKS)).map(b => `<option value="${esc(b)}" ${b === _ai[k] ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`
                 : `<input id="sdAcc_${k}" type="${t}" autocomplete="off" ${k === "phone" ? 'inputmode="numeric" oninput="digitsOnlyInput(this)"' : ""} placeholder="${ph}" value="${esc(_ai[k])}">`}
             </label>`).join("")}
+          ${saPhotoHtml(dev)}
         </div>
         <div style="display:flex;align-items:center;gap:14px;margin-top:6px;">
           <button type="submit" class="btn-primary auto"><i class="fa-solid fa-floppy-disk"></i> Save</button>
@@ -15811,7 +15863,9 @@ function renderSystemDeveloperPage(){
     return `<div class="dash2-topline"><div><h1 class="dash2-title">Registered Schools</h1><p class="dash2-sub">Schools you registered &mdash; register new ones, and generate, download or print their invoices and receipts</p></div></div>` + aBar + renderSystemDeveloperPageSchools();
   }
   const tabs = [["schools","Registered Schools","fa-school"],["logins","Login Monitor","fa-user-shield"],["dashmgmt","School Dashboard Management","fa-table-columns"],["pricing","Pricing","fa-tags"],["account","Account Information","fa-id-card"],["documents","Documents","fa-folder-open"],["webpage","Web Page","fa-globe"],["terms","Academic Term","fa-calendar-days"],["payments","Payments & SMS","fa-mobile-screen-button"],["allocation","School SMS & M-Pesa","fa-coins"]];
-  const bar = `<div class="class-tab-row" style="margin-bottom:16px;flex-wrap:wrap;">${tabs.map(([k,l,i]) => `<button class="class-tab-cell ${sdMainTab===k?'active':''}" onclick="sdSetMainTab('${k}')"><i class="fa-solid ${i}"></i>&nbsp;${l}</button>`).join("")}</div>`;
+  // The cards are the console's home. Opening one shows that section alone, with a way back.
+  if(!tabs.some(([k]) => k === sdMainTab)) return `<div class="dash2-topline"><div><h1 class="dash2-title">System Developer</h1><p class="dash2-sub">Choose what you want to open</p></div></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;">${tabs.map(([k,l,i]) => `<button type="button" class="panel" style="margin:0;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;cursor:pointer;font:inherit;font-weight:700;color:var(--text);" onclick="sdSetMainTab('${k}')"><i class="fa-solid ${i}" style="font-size:24px;color:var(--blue);"></i><span>${l}</span></button>`).join("")}</div>`;
+  const bar = `<div style="margin-bottom:16px;"><button type="button" class="btn-ghost" style="width:auto;" onclick="sdSetMainTab('home')"><i class="fa-solid fa-arrow-left"></i>&nbsp;All cards</button></div>`;
   if(sdMainTab === "logins") return `<div class="dash2-topline"><div><h1 class="dash2-title">Login Monitor</h1><p class="dash2-sub">Who logged in, to which school, when and from where &mdash; for security</p></div></div>` + bar + sdLoginGuideHtml() + renderLoginMonitor();
   if(sdMainTab === "pricing") return `<div class="dash2-topline"><div><h1 class="dash2-title">Pricing</h1><p class="dash2-sub">Fixed and variable cost for each registered school &mdash; total = fixed cost + (variable cost &times; enrollment)</p></div></div>` + bar + renderSdPricing();
   if(sdMainTab === "account") return `<div class="dash2-topline"><div><h1 class="dash2-title">Account Information</h1><p class="dash2-sub">Your platform account and payment details</p></div></div>` + bar + renderSdAccountInfo();
@@ -16868,7 +16922,7 @@ function renderSchoolSelect(){
   `;
 }
 
-function go(key){ if(!canAccessModule(key)) return; if(key==='teachers' && typeof teachersHubTab!=='undefined') teachersHubTab = ""; if(key==='classes' && typeof classTab!=='undefined') classTab = ""; if(key==='myprofile'){ myProfileLoaded = null; myProfileMsg = ""; } active = key; render(); }
+function go(key){ if(!canAccessModule(key)) return; if(key==='teachers' && typeof teachersHubTab!=='undefined') teachersHubTab = ""; if(key==='classes' && typeof classTab!=='undefined') classTab = ""; if(key==='myprofile'){ myProfileLoaded = null; myProfileMsg = ""; } if(key==='sysdev') sdMainTab = 'home'; active = key; render(); }
 
 // ---- Top-bar quick links: dark/light mode + cloud sign-in (mobile: in the three-dots menu) ----
 function quickIsDark(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
@@ -16959,9 +17013,9 @@ function renderNav(){
   // via an older internal route, e.g. the Classes page's "Next" button), so
   // keep Academics highlighted while on it. "registration" is likewise kept
   // reachable internally without its own nav item — nothing to highlight.
-  const navActive = active === "subjects" ? "academics" : active;
+  const navActive = active === "subjects" || (active === "classes" && classesInAcademics()) ? "academics" : active;
   // Maestro Legal is not in the sidebar: it opens from the "Terms & Privacy" link in the footer (renderAppFooter).
-  const visibleNavItems = NAV_ITEMS.filter(item => item.key !== 'legal' && canAccessModule(item.key));
+  const visibleNavItems = NAV_ITEMS.filter(item => item.key !== 'legal' && inMenu(item.key));
   nav.innerHTML = visibleNavItems.map(item => `
     <button class="nav-item ${navActive===item.key?'active':''}" onclick="go('${item.key}')">
       <i class="fa-solid ${item.icon}"></i>
@@ -19801,7 +19855,7 @@ const COUNTY_DATA = {
 };
 const ADD_STUDENT_FIELD_GROUPS = {
   basic: ["admissionNumber","firstName","middleName","lastName","gender","dateOfBirth","nationality","birthCertNumber","religion","denomination","disabilityStatus","disabilityType","familyTerminalCondition","permBoxNo","permPostalCode","permTown","permHomeAddress","permHouseNumber","permVillageEstate"],
-  residence: ["nearestPrimarySchool","villageEstate","houseNumber","nearestStreetRoad","town","birthCounty","constituency","ward"],
+  residence: ["nearestPrimarySchool","villageEstate","nearestStreetRoad","town","birthCounty","constituency","ward"],
   education: ["juniorSchool","curriculum","dateOfAdmission","admissionType","term","formGrade","stream","pathway","track","previousSchool","county","subcounty","previousIndexNumber","assessmentYear","pointsObtained","kcseIndexNumber","boardingStatus","house"],
   optionalSubjects: ["mathematicsChoice"],
   guardian: ["familyType"],
@@ -25143,7 +25197,7 @@ function renderMarksEntrySubTab(overrideRows){
     const hasSavedValue = marksData[marksDataKey(exam, cls, subject, s.admissionNumber, paper)] !== undefined;
     const hasSavedRemark = !!marksRemarks[marksDataKey(exam, cls, subject, s.admissionNumber, paper)];
     const rowMode = marksRowActionsOn();   // opened from Exam Publishing: cells stay inactive until that row's Edit is clicked
-    const isEditing = rowMode ? marksEntryEditingRows.has(s.admissionNumber) : canEdit;   // otherwise every row stays open for typing; the single Save Marks / Post Marks button does the saving
+    const isEditing = canEdit && (!rowMode || marksEntryEditingRows.has(s.admissionNumber));   // a posted or locked sheet never has open boxes   // otherwise every row stays open for typing; the single Save Marks / Post Marks button does the saving
     const actionCell = !rowMode ? '' : `<td class="no-print" style="white-space:nowrap;text-align:center;">
         ${isEditing
           ? `<button type="button" class="btn-primary" title="Save this mark" style="width:auto;padding:5px 12px;font-size:12px;" onclick="saveMarksRowEntry('${s.admissionNumber}')"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Save</button>`
@@ -25399,7 +25453,7 @@ function printPlainClassList(d, esc, profile, fontLinks){
     if(printed) return; printed = true;
     fitPrintToPage(iframe, d.orientation === 'landscape', 12);
     printPageNumbersIfMultiPage(iframe, d.orientation === 'landscape', 12);
-    try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
+    try{ iframe.contentWindow.focus(); window.masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
   };
   const ready = (iframe.contentDocument && iframe.contentDocument.fonts && iframe.contentDocument.fonts.ready) || Promise.resolve();
@@ -25520,7 +25574,7 @@ ${profile.watermark ? '<div class="wm"></div>' : ''}
     printed = true;
     fitPrintToPage(iframe, landscape, 14);
     printPageNumbersIfMultiPage(iframe, landscape, 14);
-    try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
+    try{ iframe.contentWindow.focus(); window.masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
   };
   const ready = (iframe.contentDocument && iframe.contentDocument.fonts && iframe.contentDocument.fonts.ready) || Promise.resolve();
@@ -25570,7 +25624,7 @@ ${styles}
   const go = () => {
     if(printed) return;
     printed = true;
-    try{ iframe.contentWindow.focus(); masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
+    try{ iframe.contentWindow.focus(); window.masmsGuardPrint(iframe.contentWindow); }catch(e){ window.print(); }
     setTimeout(() => { if(iframe.parentNode) iframe.remove(); }, 60000);
   };
   const ready = (iframe.contentDocument && iframe.contentDocument.fonts && iframe.contentDocument.fonts.ready) || Promise.resolve();
@@ -27131,7 +27185,7 @@ let staffEditIndex = null;
 
 function editStaff(i){
   const s = staffList[i];
-  staffFormData = { ...s, subjects:[...(s.subjects||[])], customSubjectInput:"" };
+  staffFormData = splitPersonName({ ...s, subjects:[...(s.subjects||[])], customSubjectInput:"" });
   staffEditIndex = i;
   staffTab = "add";
   render();
@@ -27156,7 +27210,7 @@ let staffFormData = {
 function staffField(label, id, required, placeholder=""){
   return `
     <label class="field"><span>${label}${required?'&nbsp;<span class="req">*</span>':''}</span>
-      <input id="sf_${id}" type="text" ${NUMERIC_ONLY_FIELD_IDS.includes(id) ? NUM_INPUT_ATTRS : ''} placeholder="${placeholder}" value="${staffFormData[id] || ''}" oninput="${NUMERIC_ONLY_FIELD_IDS.includes(id) ? 'this.value=this.value.replace(/\\D/g,\'\');' : (id === 'name' ? 'nameOnly(this);' : '')}staffFormData['${id}']=this.value">
+      <input id="sf_${id}" type="text" ${NUMERIC_ONLY_FIELD_IDS.includes(id) ? NUM_INPUT_ATTRS : ''} placeholder="${placeholder}" value="${staffFormData[id] || ''}" oninput="${NUMERIC_ONLY_FIELD_IDS.includes(id) ? 'this.value=this.value.replace(/\\D/g,\'\');' : (['surname','firstName','otherNames'].includes(id) ? 'nameOnly(this);' : '')}staffFormData['${id}']=this.value">
     </label>`;
 }
 
@@ -27172,8 +27226,10 @@ function staffSelect(label, id, options, required){
 }
 
 function submitStaff(exit){
-  if(!staffFormData.name){
-    document.getElementById('sf_name')?.focus();
+  joinPersonName(staffFormData);
+  if(!staffFormData.firstName || !staffFormData.surname){
+    alert('Enter the surname and first name.');
+    document.getElementById(staffFormData.surname ? 'sf_firstName' : 'sf_surname')?.focus();
     return;
   }
   const { customSubjectInput, ...savedStaff } = staffFormData;
@@ -27530,8 +27586,17 @@ function onTeacherBirthCountyChange(v){
 }
 
 // Date of Birth for teachers / non-teaching staff: dd/mm/yyyy shown, chosen with the calendar picker.
+function personData(dataName){ return dataName === 'teacherFormData' ? teacherFormData : dataName === 'bomMemberFormData' ? bomMemberFormData : staffFormData; }
+// Staff and BOM records keep the full name in "name" (used all over the system) as well as its three parts.
+function splitPersonName(r){
+  if(r.firstName || r.surname || r.otherNames) return r;
+  const w = String(r.name || '').trim().split(/\s+/).filter(Boolean);
+  r.firstName = w[0] || ''; r.surname = w.length > 1 ? w[w.length - 1] : ''; r.otherNames = w.slice(1, -1).join(' ');
+  return r;
+}
+function joinPersonName(r){ r.name = [r.firstName, r.otherNames, r.surname].map(x => String(x || '').trim()).filter(Boolean).join(' '); }
 function personDobField(label, prefix, dataName){
-  const dmy = (dataName === 'teacherFormData' ? teacherFormData : staffFormData).dateOfBirth || '';
+  const dmy = personData(dataName).dateOfBirth || '';
   const iso = dmyToIso(dmy);
   const id = prefix + '_dateOfBirth';
   return `
@@ -27545,7 +27610,7 @@ function personDobField(label, prefix, dataName){
 }
 function setPersonDob(dataName, iso){
   if(iso && iso > todayIsoLocal()){ alert('This date cannot be in the future. Please choose today or an earlier date.'); iso = ''; }
-  const d = dataName === 'teacherFormData' ? teacherFormData : staffFormData;
+  const d = personData(dataName);
   d.dateOfBirth = iso ? isoToDmy(iso) : '';
   render();
 }
@@ -27796,7 +27861,6 @@ function renderAddTeacherSimpleForm(){
   return `
     <div class="panel">
       <form onsubmit="event.preventDefault();" style="padding:24px;">
-        <p style="margin:0 0 16px;font-size:13.5px;line-height:1.55;color:var(--muted);">Enter only the <b>name</b> and <b>phone number</b>. The teacher then signs in with the phone number (or first name) and the password <b>welcome</b>, and fills in the rest of the profile personally. The teacher can save and continue later; once the profile is completely filled and saved it is locked. (Responsibility and other administrator settings can be added afterwards with Edit in Manage Teachers.)</p>
         <div class="form-grid-3">
           ${teacherField("Surname","surname",true,"Surname")}
           ${teacherField("First Name","firstName",true,"First Name")}
@@ -28667,7 +28731,6 @@ function renderAddStudentSectionRaw(){
               </select>
             </label>
             ${stepField("Permanent Home Address","permHomeAddress",false,"")}
-            ${stepField("House Number","permHouseNumber",false,"")}
             ${stepField("Village / Estate","permVillageEstate",true,"")}
           </div>
         </div>
@@ -28693,7 +28756,6 @@ function renderAddStudentSectionRaw(){
             ${stepField("Nearest Primary School","nearestPrimarySchool",true,"")}
             <div></div>
             ${stepField("Estate/Village","villageEstate",true,"")}
-            ${stepField("House No #","houseNumber",false,"")}
             ${stepField("Nearest Street/Road","nearestStreetRoad",true,"")}
             ${stepField("Town/City","town",true,"")}
             <label class="field"><span>County&nbsp;<span class="req">*</span></span>
@@ -29557,7 +29619,7 @@ function renderStudentProfilePage(readOnly){
     cell('Birth Certificate Number', s.birthCertNumber), cell('Religion', normReligion(s.religion)), cell('Denomination', s.denomination),
     cell('Person with Disability', s.disabilityStatus), s.disabilityStatus === 'Yes' ? cell('Type of Disability', s.disabilityType) : '',
     cell('Terminal Condition in Family', s.familyTerminalCondition),
-    cell('Nearest Primary School', s.nearestPrimarySchool), cell('Estate/Village', s.villageEstate), cell('House No #', s.houseNumber),
+    cell('Nearest Primary School', s.nearestPrimarySchool), cell('Estate/Village', s.villageEstate),
     cell('Nearest Street/Road', s.nearestStreetRoad), cell('Town/City', s.town), cell('County of Residence', s.birthCounty),
     cell('Constituency', s.constituency), cell('Ward', s.ward), cell('Student Phone(s)', sPhones.join(', ')),
   ];
@@ -29732,7 +29794,6 @@ function renderStudentProfileModal(){
             <div class="profile-section-title">Current Residence Details</div>
             <div class="profile-detail-row"><span>Nearest Primary School</span><strong>${s.nearestPrimarySchool || '—'}</strong></div>
             <div class="profile-detail-row"><span>Estate/Village</span><strong>${s.villageEstate || '—'}</strong></div>
-            <div class="profile-detail-row"><span>House No #</span><strong>${s.houseNumber || '—'}</strong></div>
             <div class="profile-detail-row"><span>Nearest Street/Road</span><strong>${s.nearestStreetRoad || '—'}</strong></div>
             <div class="profile-detail-row"><span>Town/City</span><strong>${s.town || '—'}</strong></div>
             <div class="profile-detail-row"><span>County</span><strong>${s.birthCounty || '—'}</strong></div>
@@ -30608,7 +30669,10 @@ function renderManageStaffPanel(){
           ${line('NAME', esc(s.name))}
           ${line('ROLE', esc(s.role || '—'))}
           ${line('DEPT', esc(s.department || '—'))}
+          ${line('GENDER', esc(s.gender || '—'))}
           ${line('ID NO', esc(s.nationalId || '—'))}
+          ${line('D.O.B', esc(s.dateOfBirth || '—'))}
+          ${line('ADDRESS', esc([s.boxNo ? 'P.O. Box ' + s.boxNo : '', s.postalCode].filter(Boolean).join(' - ') || '—'))}
           ${line('EMP NO', esc(s.employeeNumber || '—'))}
           ${line('MOB NO', esc(s.phone || '—'))}
         </div>
@@ -30637,15 +30701,20 @@ function renderAddStaffForm(){
     <div class="panel">
       <form onsubmit="event.preventDefault();" style="padding:24px;">
         <div class="form-grid-2">
-          ${staffField("Full Name","name",true,"Full Name")}
-          ${personPhotoField('staff')}
+          ${staffField("Surname","surname",true,"Surname")}
+          ${staffField("First Name","firstName",true,"First Name")}
+          ${staffField("Other Names","otherNames",false,"Other Names")}
           ${staffSelect("Role","role",STAFF_ROLES,false)}
           ${staffSelect("Department","department",departments,false)}
-          ${staffField("Phone Number","phone",false,"0712345678")}
-          ${staffField("National ID No.","nationalId",false,"National ID No.")}
+          ${staffSelect("Gender","gender",["Male","Female"],false)}
+          ${staffField("P.O. Box","boxNo",false,"P.O. Box")}
+          ${staffField("Postal Code","postalCode",false,"Postal Code")}
+          ${staffField("ID No","nationalId",false,"ID No")}
           ${personDobField("Date of Birth","sf","staffFormData")}
+          ${staffField("Phone Number","phone",false,"0712345678")}
           ${staffField("Employee Number","employeeNumber",false,"Employee Number")}
           ${staffSelect("Status","status",["Active","On leave"],false)}
+          ${personPhotoField('staff')}
         </div>
 
         <div class="wizard-nav" style="padding:16px 0 0;border-top:none;">
@@ -31073,15 +31142,15 @@ function renderClassesPage(){
       default: content = renderMyClassesTab();
     }
   }
-  const backAction = classTab ? `setClassTab('')` : `go('dashboard')`;
-  const backLabel = classTab ? 'Back to cards' : 'Back';
+  const backAction = classTab ? `setClassTab('')` : (classesInAcademics() ? `go('academics')` : `go('dashboard')`);
+  const backLabel = classTab ? 'Back to cards' : (classesInAcademics() ? 'Back to Academics' : 'Back');
   return `
     ${content}
     <div class="reg-nav-row">
       <button class="back-cell" onclick="${backAction}">
         <i class="fa-solid fa-arrow-left"></i> ${backLabel}
       </button>
-      ${classTab ? '' : `<button class="next-cell" onclick="go('academics')">
+      ${classTab || classesInAcademics() ? '' : `<button class="next-cell" onclick="go('academics')">
         Next <i class="fa-solid fa-arrow-right"></i>
       </button>`}
     </div>
@@ -32384,6 +32453,11 @@ function renderAcademicsPage(){
   if(!academicsCurriculumView && !academicsParent){
     return `
       <div class="exams-hub-cards reg-card-row">
+        ${classesInAcademics() ? `<button class="reg-card" onclick="go('classes')">
+          <div class="reg-card-icon"><i class="fa-solid fa-chalkboard"></i></div>
+          <div class="reg-card-label">Classes &amp; Streams</div>
+          <div class="reg-card-sub">Manage classes &amp; streams</div>
+        </button>` : ''}
         <button class="reg-card" onclick="setAcademicsParent('cbc')">
           <div class="reg-card-icon"><i class="fa-solid fa-route"></i></div>
           <div class="reg-card-label">CBC</div>
@@ -43986,7 +44060,7 @@ let bomMemberFormData = { name:"", position:"", phone:"", email:"", committee:""
 function bomField(label, id, required, placeholder=""){
   return `
     <label class="field"><span>${label}${required?'&nbsp;<span class="req">*</span>':''}</span>
-      <input id="bf_${id}" type="text" ${NUMERIC_ONLY_FIELD_IDS.includes(id) ? NUM_INPUT_ATTRS : ''} placeholder="${placeholder}" value="${bomMemberFormData[id] || ''}" oninput="${NUMERIC_ONLY_FIELD_IDS.includes(id) ? 'this.value=this.value.replace(/\\D/g,\'\');' : (id === 'name' ? 'nameOnly(this);' : '')}bomMemberFormData['${id}']=this.value">
+      <input id="bf_${id}" type="text" ${NUMERIC_ONLY_FIELD_IDS.includes(id) ? NUM_INPUT_ATTRS : ''} placeholder="${placeholder}" value="${bomMemberFormData[id] || ''}" oninput="${NUMERIC_ONLY_FIELD_IDS.includes(id) ? 'this.value=this.value.replace(/\\D/g,\'\');' : (['surname','firstName','otherNames'].includes(id) ? 'nameOnly(this);' : '')}bomMemberFormData['${id}']=this.value">
     </label>`;
 }
 
@@ -44002,7 +44076,7 @@ function bomSelect(label, id, options, required){
 }
 
 function editBomMember(i){
-  bomMemberFormData = { ...bomMembers[i] };
+  bomMemberFormData = splitPersonName({ ...bomMembers[i] });
   bomMemberEditIndex = i;
   bomTab = "add";
   render();
@@ -44022,8 +44096,10 @@ function clearBomMemberForm(){
 }
 
 function submitBomMember(exit){
-  if(!bomMemberFormData.name){
-    document.getElementById('bf_name')?.focus();
+  joinPersonName(bomMemberFormData);
+  if(!bomMemberFormData.firstName || !bomMemberFormData.surname){
+    alert('Enter the surname and first name.');
+    document.getElementById(bomMemberFormData.surname ? 'bf_firstName' : 'bf_surname')?.focus();
     return;
   }
   if(bomMemberEditIndex !== null){
@@ -44043,14 +44119,21 @@ function renderAddBomMemberForm(){
       <div class="panel-header"><h3>${bomMemberEditIndex!==null ? 'Edit BOM Member' : 'Add BOM Member'}</h3></div>
       <form onsubmit="event.preventDefault();" style="padding:24px;">
         <div class="form-grid-2">
-          ${bomField("Full Name","name",true,"Full Name")}
-          ${personPhotoField('bom')}
+          ${bomField("Surname","surname",true,"Surname")}
+          ${bomField("First Name","firstName",true,"First Name")}
+          ${bomField("Other Names","otherNames",false,"Other Names")}
           ${bomSelect("Position","position",BOM_POSITIONS,false)}
           ${bomSelect("Highest Qualification","qualification",BOM_QUALIFICATIONS,false)}
+          ${bomSelect("Gender","gender",["Male","Female"],false)}
+          ${bomField("P.O. Box","boxNo",false,"P.O. Box")}
+          ${bomField("Postal Code","postalCode",false,"Postal Code")}
+          ${bomField("ID No","nationalId",false,"ID No")}
+          ${personDobField("Date of Birth","bf","bomMemberFormData")}
           ${bomField("Phone Number","phone",false,"0712345678")}
           ${bomField("Email","email",false,"Email address")}
           ${bomSelect("Committee","committee",BOM_COMMITTEES,false)}
           ${bomSelect("Status","status",["Active","Inactive"],false)}
+          ${personPhotoField('bom')}
         </div>
         <div class="wizard-nav" style="padding:16px 0 0;border-top:none;">
           <div style="display:flex;gap:10px;">
@@ -44075,6 +44158,10 @@ function renderBomProfilesPanel(){
         <div class="tc-info">
           ${line('NAME', esc(m.name))}
           ${line('POSITION', esc(m.position || '—'))}
+          ${line('GENDER', esc(m.gender || '—'))}
+          ${line('ID NO', esc(m.nationalId || '—'))}
+          ${line('D.O.B', esc(m.dateOfBirth || '—'))}
+          ${line('ADDRESS', esc([m.boxNo ? 'P.O. Box ' + m.boxNo : '', m.postalCode].filter(Boolean).join(' - ') || '—'))}
           ${line('MOB NO', esc(m.phone || '—'))}
           ${line('EMAIL', esc(m.email || '—'))}
           ${line('COMMITTEE', esc(m.committee || '—'))}
@@ -45788,6 +45875,8 @@ function triggerMeritListPdfDownload(meta, sections, paperSize){
         head: [t.columns.map(c => c || '')],
         body: t.rows.map(r => r.map(v => v ?? '')),
         theme: 'grid',
+        // text and numbers are sized so every cell is one line across the page width (scripts/one-line.js)
+        fitWidth: { maxScale: sec.title === 'Student Ranking' ? 1.25 : 1 },
         styles: { fontSize: 8, cellPadding: { top: 7, bottom: 7, left: 4, right: 4 }, lineWidth: 0.5, lineColor: [0,0,0], textColor: [0,0,0] },
         headStyles: { fillColor: [30,63,120], textColor: 255, fontStyle:'bold', fontSize: 8, cellPadding: { top: 7, bottom: 7, left: 4, right: 4 }, lineWidth: 0.5, lineColor: [0,0,0] },
         // Force a page break every MERIT_LIST_ROWS_PER_PAGE rows so pages
@@ -46700,7 +46789,7 @@ function renderReportFormsPreview(){
               <tr style="background:var(--bg);text-align:left;">
                 <th style="padding:12px 14px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.3px;font-size:11.5px;">Marks</th>
                 <th style="padding:12px 14px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.3px;font-size:11.5px;">Dev</th>
-                <th style="padding:12px 14px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.3px;font-size:11.5px;">Gr.</th>
+                <th style="padding:12px 14px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.3px;font-size:11.5px;">${reportFormsLevelHeading(grade)}</th>
               </tr>
             </thead>
             <tbody>
@@ -46837,6 +46926,8 @@ function getReportForms(){
 // letterhead-style header rows + the subject marks table + a summary row +
 // remarks. Used to assemble both the bulk Excel workbook (one sheet per
 // student) and the bulk PDF (one page per student).
+// Senior School (Grade 10, 11 and 12) report forms head the performance level column "PL"; others keep "Gr."
+function reportFormsLevelHeading(grade){ return !isEight44Grade(grade) && /\b1[012]\b/.test(String(grade)) ? 'PL' : 'Gr.'; }
 function buildReportFormStudentSection(grade, exam, stream, student, list){
   const data = computeReportFormData(grade, exam, stream, student, list);
   const { subjectRows, taken, total, totalPoints, mean, meanGrade, scoringCount, meanDelta, totalDelta, pointsDelta, pathwayMeans, chartSeries, xLabels, classTeacherName, principalName, overallRank, overallTotal, streamRank, streamTotal } = data;
@@ -46850,8 +46941,8 @@ function buildReportFormStudentSection(grade, exam, stream, student, list){
   // only included when the "Show Subject Rank" option is checked.
   const showSubjectRank = !!reportFormsOptions.rankSubject;
   const columnsRow1 = ["Subject","Mid Term",exam,"","", ...(showSubjectRank?["Rank"]:[]),"Comment","Teacher"];
-  const columnsRow2 = ["","","Marks","Dev","Gr.", ...(showSubjectRank?[""]:[]),"",""];
-  const columns = ["Subject","Mid Term",`${exam} Marks`,"Dev","Gr.", ...(showSubjectRank?["Rank"]:[]),"Comment","Teacher"];
+  const columnsRow2 = ["","","Marks","Dev",reportFormsLevelHeading(grade), ...(showSubjectRank?[""]:[]),"",""];
+  const columns = ["Subject","Mid Term",`${exam} Marks`,"Dev",reportFormsLevelHeading(grade), ...(showSubjectRank?["Rank"]:[]),"Comment","Teacher"];
   const rows = subjectRows.map(r => [
     reportFormsSubjectLabel(r.subject),
     r.prevPct===null?'—':`${r.prevPct}%`,
@@ -47322,7 +47413,7 @@ function triggerReportFormsPdfDownload(meta, studentSections, paperSize, opts){
           { content: 'COMMENT', rowSpan: 2, styles: { valign: 'middle' } },
           { content: 'TEACHER', rowSpan: 2, styles: { valign: 'middle' } },
         ],
-        ['MARKS', 'DEV', 'GR.'],
+        ['MARKS', 'DEV', String(sec.columnsRow2[4]).toUpperCase()],
       ],
       body: sec.rows,
       theme: 'grid',
@@ -61829,12 +61920,12 @@ function mHome(){
   active = k; render();
 }
 function mModuleOrder(){
-  return NAV_ITEMS.filter(n => canAccessModule(n.key)).map(n => n.key);
+  return NAV_ITEMS.filter(n => inMenu(n.key)).map(n => n.key);
 }
 function mStepModule(dir){
   const order = mModuleOrder();
   if(!order.length) return;
-  const cur = active === 'subjects' ? 'academics' : active;
+  const cur = active === 'subjects' || (active === 'classes' && classesInAcademics()) ? 'academics' : active;
   let i = order.indexOf(cur);
   i = i < 0 ? (dir > 0 ? 0 : order.length - 1) : (i + dir + order.length) % order.length;
   mSheet = null; active = order[i]; render();
@@ -61849,7 +61940,7 @@ function mDesktopView(){
 const M_TAB_LABELS = { dashboard:'Home', students:'Students', finance:'Finance', examinations:'Exams', attendance:'Attendance', classes:'Classes', teachers:'Staff', academics:'Academics', communication:'Comms', myprofile:'Profile', announcements:'Notices', sysdev:'Developer', timetable:'Timetable', reports:'Reports', settings:'Settings' };
 // Bottom bar: Home, then up to three of the most used modules this person may open (the rest are in the side menu behind "More")
 function mTabs(){
-  const ok = k => canAccessModule(k);
+  const ok = k => inMenu(k);
   const home = ok('dashboard') ? 'dashboard' : firstAllowedModule();
   const out = [home];
   ['students','finance','examinations','attendance','classes','teachers','academics'].forEach(k => { if(out.length < 4 && ok(k) && out.indexOf(k) < 0) out.push(k); });
@@ -61863,7 +61954,7 @@ document.addEventListener('click', e => { if(e.target && e.target.closest && e.t
 document.addEventListener('keydown', e => { if(e.key === 'Escape') mCloseNav(); });
 function mOpenSheet(name){ mSheet = (mSheet === name ? null : name); renderMobileChrome(); if(mSheet === 'search'){ const i = document.getElementById('mSearchInput'); if(i) i.focus(); } }
 function mCloseSheet(){ mSheet = null; renderMobileChrome(); }
-function mGo(key){ mSheet = null; mCloseNav(); if(canAccessModule(key)){ active = key; } render(); }
+function mGo(key){ mSheet = null; mCloseNav(); if(canAccessModule(key)){ if(key==='sysdev') sdMainTab = 'home'; active = key; } render(); }
 function mSearchModules(q){
   q = String(q || '').trim().toLowerCase();
   const el = document.getElementById('mSearchMods');
@@ -61960,7 +62051,7 @@ function renderMobileChrome(){
   const nm = String(typeof currentUserName !== 'undefined' ? currentUserName : '').trim(), parts = nm.split(/\s+/).filter(Boolean);
   const initials = ((parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || '?').slice(0, 2))).toUpperCase();
   const dsEl = document.getElementById('mDrawerSchool'); if(dsEl) dsEl.textContent = school;
-  const cur = active === 'subjects' ? 'academics' : active, tabs = mTabs(), inTabs = tabs.some(k => k === cur);
+  const cur = active === 'subjects' || (active === 'classes' && classesInAcademics()) ? 'academics' : active, tabs = mTabs(), inTabs = tabs.some(k => k === cur);
   const tabBtn = k => { const n = NAV_ITEMS.find(x => x.key === k) || { icon:'fa-table-cells-large' }; return `<button class="m-tab ${cur===k?'on':''}" onclick="mGo('${k}')"><i class="fa-solid ${n.icon}"></i><span>${esc(M_TAB_LABELS[k] || t(k))}</span></button>`; };
 
   root.innerHTML = `

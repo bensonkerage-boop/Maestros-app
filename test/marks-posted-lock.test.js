@@ -3,10 +3,10 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'source', 'MAESTRO_MASMS_FINAL.html'), 'utf8');
 function fnSrc(name) { const i = src.indexOf('\nfunction ' + name + '('); if (i < 0) throw new Error('missing ' + name); return src.slice(i + 1, src.indexOf('\n}\n', i) + 3); }
 
-function sandbox(state) {
+function sandbox(state, sheets) {
   const ctx = {};
   vm.runInNewContext([
-    'let marksEntryContext = { term:"T", exam:"E", cls:"G", subject:"Math", stream:"", paper:"" }; let marksPostState = ' + JSON.stringify(state) + '; let currentUserRole = "Administrator";',
+    'let marksEntryContext = { term:"T", exam:"E", cls:"G", subject:"Math", stream:"", paper:"" }; let marksPostState = ' + JSON.stringify(state) + '; let currentUserRole = "Administrator"; let marksPostedSheets = ' + JSON.stringify(sheets || {}) + ';',
     'const MARKS_EDIT_ROLES = ["Administrator"]; function isExamLocked(){ return false; } function teacherAuthorizedForSubject(){ return true; }',
     'function findExamGroup(){ return null; } function isExamReleased(){ return false; }',
     fnSrc('marksPostKey'), fnSrc('marksIsPosted'), fnSrc('canEditMarks'), fnSrc('marksEntryLockReason'),
@@ -24,6 +24,9 @@ test('once posted the sheet is closed and says why', () => {
   expect(a.can()).toBe(false);
   expect(a.reason()).toMatch(/posted to Manage Exams/);
 });
+test('a sheet saved as posted stays closed after reload', () => {
+  expect(sandbox({}, { [KEY]: { by: 'x' } }).can()).toBe(false);
+});
 test('posting one subject does not close another', () => {
   expect(sandbox({ 'E||G||Science||||': 'posted' }).can()).toBe(true);
 });
@@ -32,5 +35,6 @@ test('every way of changing the marks is behind that lock, and the posted button
     .forEach(n => expect(fnSrc(n)).toMatch(/canEditMarks\(\)/));
   expect(fnSrc('addMissingStudentSel')).toMatch(/marksIsPosted\(\)/);
   expect(src).toMatch(/const actionBar = \(canEdit \|\| marksIsPosted\(\)\) \? `/);
-  expect(src).toMatch(/\$\{canEdit \? '' : 'readonly'\} value="\$\{remarkVal === 'X' \? 'AB' : tv\}"/);   // task-mark cells too
+  expect(src).toMatch(/const isEditing = canEdit && /);                       // every box, task-mark cells included,
+  expect(src).toMatch(/title="Two figures only[^\n]*\$\{isEditing \? '' : 'disabled'\}/);   // is disabled when the sheet is closed
 });
