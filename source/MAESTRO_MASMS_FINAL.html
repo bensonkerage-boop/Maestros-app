@@ -5619,6 +5619,15 @@ html.is-mobile .app-footer{display:none;}
 .spc-sm .spc-info{font-size:12.5px;line-height:1.65;}
 .spc-sm .spc-name{font-size:15px;}
 .spc-sm .spc-qr{width:74px;height:74px;padding:5px;border-radius:10px;}
+/* Dashboard profile card: a quarter of the dashboard width (full width on phones) */
+.spc-dash{width:25%;min-width:260px;box-sizing:border-box;}
+.spc-dash .spc-body{display:grid;grid-template-columns:auto auto;justify-content:space-around;}
+.spc-dash .spc-info{grid-column:1 / -1;grid-row:2;}
+.spc-dash .spc-qr{grid-column:2;grid-row:1;}
+.spc-dash .spc-name{text-align:center;}
+.spc-dash .spc-actions{margin-top:10px;gap:8px;}
+.spc-dash .spc-actions button{font-size:12px;padding:9px 4px;}
+html.is-mobile .spc-dash{width:100%;}
 .spc-roles-h{text-align:center;color:#0072ce;font-weight:800;font-size:12px;margin:10px 0 2px;}
 .spc-roles{margin:0 auto;padding-left:24px;max-width:340px;font-size:12.5px;line-height:1.55;}
 .spc-flags{display:flex;gap:16px;justify-content:center;font-size:12px;margin-top:8px;}
@@ -20558,7 +20567,7 @@ function staffIdCard(o){
   const esc = v => dpEsc(v == null ? '' : v);
   const initials = String(o.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const qr = staffCardQr(['MASMS STAFF', currentSchool, o.name, o.role].join('\n'));
-  return `<div class="spc${o.compact ? ' spc-sm' : ''}"><div class="spc-inner">
+  return `<div class="spc${o.compact ? ' spc-sm' : ''}${o.dash ? ' spc-dash' : ''}"><div class="spc-inner">
     <div class="spc-body">
       <div class="spc-photo">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : `<span>${esc(initials)}</span>`}</div>
       <div class="spc-info">
@@ -20605,7 +20614,7 @@ function renderStaffProfileCard(){
         ['ADDRESS', [s.boxNo ? 'P.O. Box ' + s.boxNo : '', s.postalCode].filter(Boolean).join(' - ')], ['EMP NO', s.employeeNumber], ['MOB NO', s.phone]]
     : [['ROLE', who.role], ['MOB NO', who.phone]];
   return staffIdCard({
-    name: who.name, role: who.role, photo: who.photo, lines,
+    compact: true, dash: true, name: who.name, role: who.role, photo: who.photo, lines,
     roles: t ? teacherRolesList(t) : null,
     actions: staffCardLocked(who) ? '' : '<button type="button" onclick="editStaffCardProfile()">EDIT PROFILE</button>',
   });
