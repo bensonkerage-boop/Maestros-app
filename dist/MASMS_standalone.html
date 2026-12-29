@@ -6685,10 +6685,10 @@ function renderLoginPage(){
           </div>
           ${loginError ? `<div class="login-error-banner"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}
           <button type="submit" class="nl-submit"><span>Log In</span><i class="fa-solid fa-arrow-right"></i></button>
-          ${window.MASMS_LANDING && location.protocol !== 'file:' ? `<a class="nl-apk" href="/api/android-apk" download="MASMS.apk"><i class="fa-solid fa-download"></i> Download the Android app</a>` : ''}
         </form>
 
         ${fpLoginButtonHtml()}
+        ${window.MASMS_LANDING && location.protocol !== 'file:' ? `<a class="nl-apk" href="/api/android-apk" download="MASMS.apk"><i class="fa-solid fa-download"></i> Download the Android app</a>` : ''}
         <div class="nl-legal"><a href="#" onclick="openMaestroLegalOverlay();return false;"><i class="fa-solid fa-scale-balanced"></i> Maestro Legal: terms, privacy &amp; licence</a></div>
         <footer class="nl-foot">© MASMS 2026 · Secure Institutional Access</footer>
       </main>
