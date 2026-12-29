@@ -44,7 +44,7 @@ jobs:
           for i in 1 2 3 4 5; do ./gradlew bundleRelease $EXTRA && exit 0; echo "Attempt $i failed, retrying in 30s"; EXTRA="--refresh-dependencies"; sleep 30; done; exit 1
         env:
           VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: ${{ vars.APP_VERSION_NAME || '1.1' }}
+          VERSION_NAME: ${{ vars.APP_VERSION_NAME || '2.0' }}
           KEYSTORE_FILE: ${{ runner.temp }}/masms-upload.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}

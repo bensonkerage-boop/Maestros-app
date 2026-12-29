@@ -4852,6 +4852,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .nl-forgot{min-height:32px;background:none;border:0;padding:0;font:inherit;font-weight:600;color:#1D4ED8;cursor:pointer}
   .nl-forgot:hover{color:#1e40af;text-decoration:underline}
   .nl-submit{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#1D4ED8;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 10px 15px -3px rgba(29,78,216,.25);transition:all .2s}
+  .nl-apk{display:block;margin-top:14px;text-align:center;color:#0000EE;font-size:15px;font-weight:700;text-decoration:underline}
   .nl-submit:hover{background:#1e40af}.nl-submit:active{background:#1e3a8a}
   .nl-submit:focus-visible{outline:2px solid rgba(29,78,216,.5);outline-offset:2px}
   .nl-card .login-error-banner{border-radius:12px;margin:0 0 14px}
@@ -5093,6 +5094,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   [class*="card"]:not(i):not([class*="fa-"]),
   [class*="card"] :not(i):not([class^="fa-"]):not([class*=" fa-"]):not(.fa):not(.fas):not(.far):not(.fab){
     font-family:'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow','Helvetica Neue Condensed',Arial,sans-serif !important;
+  }
+
+  /* ---- System Developer console: card text in Arial Narrow (condensed fallbacks for phones, which do not have it) ---- */
+  .sd-console .panel,
+  .sd-console .panel *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]),
+  .sd-console [class*="card"]:not(i):not([class*="fa-"]),
+  .sd-console [class*="card"] *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class^="fa-"]):not([class*=" fa-"]){
+    font-family:'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow','Roboto Condensed',sans-serif-condensed,Arial,sans-serif !important;
   }
 
   /* ---- Timetable lists (Classes, Subjects, Classrooms, Teachers): Arial Narrow ---- */
@@ -5685,6 +5694,15 @@ html.is-mobile .app-footer{display:none;}
 .spc-sm .spc-info{font-size:12.5px;line-height:1.65;}
 .spc-sm .spc-name{font-size:15px;}
 .spc-sm .spc-qr{width:74px;height:74px;padding:5px;border-radius:10px;}
+/* Dashboard profile card: a quarter of the dashboard width (full width on phones) */
+.spc-dash{width:25%;min-width:260px;box-sizing:border-box;}
+.spc-dash .spc-body{display:grid;grid-template-columns:auto auto;justify-content:space-around;}
+.spc-dash .spc-info{grid-column:1 / -1;grid-row:2;}
+.spc-dash .spc-qr{grid-column:2;grid-row:1;}
+.spc-dash .spc-name{text-align:center;}
+.spc-dash .spc-actions{margin-top:10px;gap:8px;}
+.spc-dash .spc-actions button{font-size:12px;padding:9px 4px;}
+html.is-mobile .spc-dash{width:100%;}
 .spc-roles-h{text-align:center;color:#0072ce;font-weight:800;font-size:12px;margin:10px 0 2px;}
 .spc-roles{margin:0 auto;padding-left:24px;max-width:340px;font-size:12.5px;line-height:1.55;}
 .spc-flags{display:flex;gap:16px;justify-content:center;font-size:12px;margin-top:8px;}
@@ -6145,7 +6163,7 @@ html[data-theme="dark"]:not(.is-mobile) .app{background:#f1f2f6;}
            school" selector in renderSystemDeveloperPage(). -->
       <div class="m-drawer-school" id="mDrawerSchool"></div>
       <nav class="nav" id="navList"></nav>
-      <div class="sidebar-footer">© MASMS 2026<br>Version 1.0</div>
+      <div class="sidebar-footer">© MASMS 2026<br>Version 2.0</div>
     </aside>
 
     <!-- Main -->
@@ -6667,6 +6685,7 @@ function renderLoginPage(){
           </div>
           ${loginError ? `<div class="login-error-banner"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}
           <button type="submit" class="nl-submit"><span>Log In</span><i class="fa-solid fa-arrow-right"></i></button>
+          ${window.MASMS_LANDING && location.protocol !== 'file:' ? `<a class="nl-apk" href="/api/android-apk" download="MASMS.apk"><i class="fa-solid fa-download"></i> Download the Android app</a>` : ''}
         </form>
 
         ${fpLoginButtonHtml()}
@@ -17466,7 +17485,7 @@ function renderNav(){
 function renderAppFooter(){
   const f = document.getElementById('appFooter'); if(!f) return;
   const school = isSalesAgentRole() ? 'MASMS Sales' : (currentSchool || 'MASMS');
-  f.innerHTML = `<span>&copy; ${new Date().getFullYear()} ${dpEsc(school)}. All rights reserved.</span><span>${canAccessModule('legal') ? `<a onclick="go('legal')">Terms &amp; Privacy</a>` : ''}<span style="margin-left:14px;opacity:.7;">MASMS v1.0</span></span>`;
+  f.innerHTML = `<span>&copy; ${new Date().getFullYear()} ${dpEsc(school)}. All rights reserved.</span><span>${canAccessModule('legal') ? `<a onclick="go('legal')">Terms &amp; Privacy</a>` : ''}<span style="margin-left:14px;opacity:.7;">MASMS v2.0</span></span>`;
 }
 // hamburger: icons-only sidebar, remembered on this device
 function toggleNavCollapse(){
@@ -20914,7 +20933,7 @@ function staffIdCard(o){
   const esc = v => dpEsc(v == null ? '' : v);
   const initials = String(o.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const qr = staffCardQr(['MASMS STAFF', currentSchool, o.name, o.role].join('\n'));
-  return `<div class="spc${o.compact ? ' spc-sm' : ''}"><div class="spc-inner">
+  return `<div class="spc${o.compact ? ' spc-sm' : ''}${o.dash ? ' spc-dash' : ''}"><div class="spc-inner">
     <div class="spc-body">
       <div class="spc-photo">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : `<span>${esc(initials)}</span>`}</div>
       <div class="spc-info">
@@ -20961,7 +20980,7 @@ function renderStaffProfileCard(){
         ['ADDRESS', [s.boxNo ? 'P.O. Box ' + s.boxNo : '', s.postalCode].filter(Boolean).join(' - ')], ['EMP NO', s.employeeNumber], ['MOB NO', s.phone]]
     : [['ROLE', who.role], ['MOB NO', who.phone]];
   return staffIdCard({
-    name: who.name, role: who.role, photo: who.photo, lines,
+    compact: true, dash: true, name: who.name, role: who.role, photo: who.photo, lines,
     roles: t ? teacherRolesList(t) : null,
     actions: staffCardLocked(who) ? '' : '<button type="button" onclick="editStaffCardProfile()">EDIT PROFILE</button>',
   });
@@ -64687,7 +64706,7 @@ function renderPage(){
     case "reports": body = renderReports(); break;
     case "settings": body = renderSettings(); break;
     case "legal": body = renderMaestroLegal(); break;
-    case "sysdev": body = (currentUserRole === "System Developer" || currentUserRole === "Sales Agent") ? renderSystemDeveloperPage() : renderDashboard(); break;
+    case "sysdev": body = (currentUserRole === "System Developer" || currentUserRole === "Sales Agent") ? '<div class="sd-console">' + renderSystemDeveloperPage() + '</div>' : renderDashboard(); break;
     default: return renderDashboard();
   }
   return `<div style="border:12px solid #8b5cf6;border-radius:0;padding:16px;">${body}</div>`;
