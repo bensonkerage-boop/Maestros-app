@@ -10,6 +10,7 @@ module.exports = {
   webDir: 'public',
   backgroundColor: '#152c58',
   // appendUserAgent tags the app's browser so the page knows it is inside the Android app (no landing page, no Home arrow: wheel, then sign-in).
-  android: { allowMixedContent: false, appendUserAgent: 'MASMSApp' },
+  // zoomEnabled: two-finger zoom in and out on phones (the Android web view has it switched off unless asked)
+  android: { allowMixedContent: false, appendUserAgent: 'MASMSApp', zoomEnabled: true },
   server: liveUrl ? { url: liveUrl, cleartext: false, errorPath: 'offline.html' } : { androidScheme: 'https' },
 };

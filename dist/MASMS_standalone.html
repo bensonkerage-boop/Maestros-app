@@ -37,7 +37,7 @@
 })();
 </script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <script>
 /* Mobile layout is for phones/Android devices only. A PC browser (even a
    narrow window) always gets the desktop layout. */
@@ -2644,6 +2644,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .tt-s-logo{position:absolute;left:0;bottom:0;width:92px;height:70px;object-fit:contain;}
   .tt-s-title{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.01em;align-self:center;padding-top:4px;}
   table.tt-asc-s-table{width:100%;border-collapse:collapse;table-layout:fixed;border:3px solid #000;}
+  /* narrow screens: keep the page wide enough for its text and scroll sideways */
+  @media screen{
+    .tt-printable{overflow-x:auto;padding-bottom:8px;scrollbar-width:auto;}
+    .tt-printable > *{min-width:1000px;}
+    .tt-printable::-webkit-scrollbar{height:12px;}
+    .tt-printable::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:6px;}
+  }
   table.tt-asc-s-table th,table.tt-asc-s-table td{padding:0;text-align:center;vertical-align:middle;border:0;}
   table.tt-asc-s-table .tt-s-corner{width:var(--s-day-w,96px);border-right:3px solid #000;border-bottom:3px solid #000;}
   table.tt-asc-s-table th.tt-s-num{font-size:15px;font-weight:700;padding:8px 1px 3px;border-left:1px solid #000;line-height:1;}
@@ -3725,16 +3732,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .merit-col-toggle label{display:flex;align-items:center;gap:5px;cursor:pointer;}
   .merit-table-wrap{overflow:auto;padding:0 14px 20px;}
   table.merit-table{border-collapse:separate;border-spacing:0;min-width:100%;}
-  table.merit-table th{background:var(--bg);color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.2px;padding:10px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;}
+  table.merit-table th{background:var(--bg);color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.2px;padding:7px 3px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;}
   table.merit-table th:first-child{text-align:left;}
-  table.merit-table td{padding:11px 6px;border-bottom:1px solid var(--border);font-size:10.5px;text-align:center;white-space:nowrap;}
+  table.merit-table td{padding:6px 3px;border-bottom:1px solid var(--border);font-size:9.5px;text-align:center;white-space:nowrap;}
   table.merit-table td.student-cell{text-align:left;}
-  .merit-student{display:flex;align-items:center;gap:8px;}
-  .merit-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;flex-shrink:0;}
-  .merit-student-name{font-weight:600;color:var(--text);font-size:11px;}
-  .merit-student-adm{font-size:9.5px;color:var(--muted);}
+  .merit-student{display:flex;align-items:center;gap:5px;}
+  .merit-avatar{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:8px;font-weight:700;flex-shrink:0;}
+  .merit-student-name{font-weight:600;color:var(--text);font-size:9.5px;}
+  .merit-student-adm{font-size:8px;color:var(--muted);}
   .merit-mark{font-weight:700;color:var(--text);}
-  .merit-grade{display:inline;font-size:8.5px;color:var(--muted);margin-left:3px;}
+  .merit-grade{display:inline;font-size:7.5px;color:var(--muted);margin-left:2px;}
   .merit-empty-cell{color:var(--border);}
   .merit-total{font-weight:700;color:var(--navy);}
   .merit-mean{font-weight:700;color:var(--green);}
@@ -7910,6 +7917,45 @@ const sumPaymentAmounts = list => list.reduce((t, p) => t + parseAmountKsh(p.amo
 // One student's fee position: what's billed (fee structure + fines −
 // scholarships/discounts), what's been paid, and the balance. A negative
 // balance is an overpayment (credit).
+// Arrears brought forward from before the learner was in the system (imported from Excel).
+function studentOpeningArrears(s, term){ return (!term || s.openingArrearsTerm === term) ? (Number(s.openingArrears) || 0) : 0; }
+function downloadArrearsTemplate(){
+  if(!window.XLSX){ alert('Excel is still loading. Try again in a moment.'); return; }
+  const rows = [['ADM NO','NAME','ARREARS']].concat(students.map(s => [s.admissionNumber, fullName(s), Number(s.openingArrears) || '']));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Arrears');
+  XLSX.writeFile(wb, 'arrears_brought_forward.xlsx');
+}
+async function importArrearsFile(input){
+  const file = input.files && input.files[0]; input.value = '';
+  if(!file) return;
+  if(!window.XLSX){ alert('Excel is still loading. Try again in a moment.'); return; }
+  try{
+    const wb = XLSX.read(await file.arrayBuffer(), { type:'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:'' });
+    const norm = v => String(v).trim().toLowerCase();
+    const head = (rows[0] || []).map(v => norm(v).replace(/[^a-z]/g, ''));
+    const ai = head.findIndex(h => h.startsWith('adm')), vi = head.findIndex(h => h.includes('arrear') || h.includes('balance'));
+    if(ai < 0 || vi < 0){ alert('The first row needs the headings ADM NO and ARREARS.'); return; }
+    const byAdm = new Map(students.map(s => [norm(s.admissionNumber), s]));
+    const found = new Map(), problems = [];
+    rows.slice(1).forEach((r, i) => {
+      const adm = String(r[ai]).trim(), raw = String(r[vi]).replace(/ksh|kes|,|\s/gi, '');
+      if(!adm || raw === '') return;
+      const st = byAdm.get(norm(adm)), amount = Number(raw);
+      if(!st) problems.push('Row ' + (i+2) + ': ADM NO ' + adm + ' is not registered');
+      else if(!isFinite(amount) || amount < 0) problems.push('Row ' + (i+2) + ': amount is not valid');
+      else if(found.has(st)) problems.push('Row ' + (i+2) + ': ADM NO ' + adm + ' is repeated');
+      else found.set(st, amount);
+    });
+    let total = 0; found.forEach(v => total += v);
+    const note = problems.length ? '\n\nSkipped ' + problems.length + ':\n' + problems.slice(0, 10).join('\n') : '';
+    if(!found.size){ alert('Nothing to import.' + note); return; }
+    if(!confirm('Set arrears for ' + found.size + ' learners, total ' + formatKsh(total) + '?' + note)) return;
+    const term = getCurrentTermInfo().term;
+    found.forEach((v, st) => { st.openingArrears = v; st.openingArrearsTerm = term; });
+    invoicesDirty = true; render();
+  }catch(e){ alert('Could not read that file: ' + e.message); }
+}
 function studentAccountSummary(s, pidx, term){
   const type = s.boardingStatus === 'Boarder' ? 'Boarders' : 'Dayscholars';
   const gross = feeStructureItems
@@ -7917,7 +7963,7 @@ function studentAccountSummary(s, pidx, term){
     .reduce((t, f) => t + parseAmountKsh(f.amount), 0);
   const adjustments = studentTotalAdjustments(s.admissionNumber);
   const fines = studentTotalLibraryFines(s.admissionNumber) + studentTotalLabFines(s.admissionNumber);
-  const expected = Math.max(gross + fines - adjustments, 0);
+  const expected = Math.max(gross + fines + studentOpeningArrears(s, term) - adjustments, 0);
   const paid = sumPaymentAmounts(pidx.for(s).filter(p => !term || !p.term || p.term === term));
   return { gross, fines, adjustments, expected, paid, balance: expected - paid };
 }
@@ -8243,6 +8289,10 @@ function renderFinanceArrearsTab(){
     </tr>` : '';
 
   const filterBar = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      <button type="button" class="btn-ghost" style="width:auto;padding:9px 16px;" onclick="downloadArrearsTemplate()"><i class="fa-solid fa-download"></i> Arrears Excel list</button>
+      <label class="btn-ghost" style="width:auto;padding:9px 16px;cursor:pointer;"><i class="fa-solid fa-upload"></i> Upload arrears<input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importArrearsFile(this)"></label>
+    </div>
     <div class="panel" style="padding:16px 20px;margin-bottom:16px;">
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
         <label class="field" style="min-width:130px;margin:0;"><span>Grade</span>
@@ -8599,6 +8649,7 @@ function buildStudentFeeLedger(student){
       credit: 0,
     });
   });
+  if(Number(student.openingArrears) > 0) entries.push({ dateStr:'B/F', sortDate:new Date(0), description:'Arrears brought forward', debit:Number(student.openingArrears), credit:0 });
   entries.sort((a,b) => a.sortDate - b.sortDate);
   let balance = 0, paidToDate = 0;   // paidToDate: only real payments (not discounts/scholarships), from day 1
   return entries.map(e => {
@@ -10205,7 +10256,7 @@ const BOARDING_TABS = [
 ];
 const BOARDING_ROLL_STATUSES = ["Present","Absent","Exeat","Sick Bay"];
 const BOARDING_EXEAT_TYPES = ["Exeat","Medical","Compassionate","Other"];
-let boardingTab = "dorms";
+let boardingTab = "";
 function setBoardingTab(key){ boardingTab = key; render(); }
 let boardingActionMsg = "";
 let boardingIdCounter = 100;
@@ -10230,7 +10281,7 @@ const STORES_TABS = [
   { key:"suppliers", label:"Suppliers", icon:"fa-truck-field" },
   { key:"reports", label:"Reports", icon:"fa-file-lines" },
 ];
-let storesTab = "inventory";
+let storesTab = "";
 function setStoresTab(key){ storesTab = key; render(); }
 let storesSearch = "";
 let storesCategoryFilter = "";
@@ -10252,7 +10303,7 @@ const LIBRARY_TABS = [
   { key:"members", label:"Members (Students & Staff)", icon:"fa-users" },
   { key:"reports", label:"Reports", icon:"fa-file-lines" },
 ];
-let libraryTab = "books";
+let libraryTab = "";
 function setLibraryTab(key){ libraryTab = key; render(); }
 
 // Active + past loan records. issued/copies on libraryBooks stay in sync
@@ -14593,11 +14644,34 @@ function lmPlace(g, pending){
   if(!g) return "Unknown";
   return [g.city, g.region, g.country].filter(Boolean).join(", ") || "Unknown";
 }
+// Place names come from the device's GPS point (OpenStreetMap). The internet address alone is only a rough estimate.
+const lmNames = {}, lmQueue = [];
+let lmBusy = false;
+function lmWhere(e){
+  const g = e.gps;
+  if(!g || !isFinite(g.lat) || !isFinite(g.lng) || g.lat === null || g.lng === null) return lmPlace(e.geo, e.geoPending) + (e.geo && !e.geoPending ? " (estimate)" : "");
+  const lat = Number(g.lat), lng = Number(g.lng), key = lat.toFixed(4) + "," + lng.toFixed(4);
+  if(lmNames[key] === undefined){ lmNames[key] = ""; lmQueue.push({ key, lat, lng }); if(!lmBusy) lmNextName(); }
+  return lmNames[key] || lat.toFixed(5) + ", " + lng.toFixed(5);
+}
+async function lmNextName(){
+  const q = lmQueue.shift();
+  if(!q){ lmBusy = false; render(); return; }
+  lmBusy = true;
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=en&lat=${q.lat}&lon=${q.lng}`);
+    if(!r.ok) throw new Error(r.status);
+    const a = (await r.json()).address || {};
+    const parts = [a.suburb || a.neighbourhood || a.hamlet, a.city || a.town || a.village, a.county || a.state, a.country].filter(Boolean);
+    lmNames[q.key] = [...new Set(parts)].join(", ");
+  }catch(err){ /* coordinates stay on screen */ }
+  setTimeout(lmNextName, 1100);   // the free service allows one request a second
+}
 function lmFiltered(){
   const q = lmSearch.trim().toLowerCase(), cutoff = lmDays ? Date.now() - Number(lmDays) * 864e5 : 0;
   return loginAuditLog.filter(e =>
     new Date(e.at).getTime() >= cutoff && (!lmSchool || e.school === lmSchool) && (!lmOutcome || e.outcome === lmOutcome) &&
-    (!q || [e.username, e.name, e.role, e.school, lmPlace(e.geo, false), e.geo && e.geo.ip].some(v => String(v || "").toLowerCase().includes(q)))
+    (!q || [e.username, e.name, e.role, e.school, lmWhere(e), e.geo && e.geo.ip].some(v => String(v || "").toLowerCase().includes(q)))
   ).sort((a, b) => b.at.localeCompare(a.at));
 }
 // Security flags: 3+ failed attempts for one user name; or one user seen in more than one country.
@@ -14653,7 +14727,7 @@ function renderLoginMonitor(){
       <td>${i+1}</td><td style="white-space:nowrap;">${lmEsc(new Date(e.at).toLocaleString())}</td>
       <td><div style="font-weight:700;">${lmEsc(e.name || e.username)}</div>${e.name ? `<div style="font-size:11.5px;color:var(--muted);">${lmEsc(e.username)}</div>` : ""}</td>
       <td>${lmEsc(e.role || "-")}${e.portal ? ' <span style="font-size:11px;color:var(--muted);">(portal)</span>' : ""}</td><td>${lmEsc(e.school || "-")}</td><td>${outBadge(e.outcome)}</td>
-      <td>${lmEsc(lmPlace(e.geo, e.geoPending))}${e.gps && isFinite(e.gps.lat) && isFinite(e.gps.lng) ? `<br><a href="https://www.google.com/maps?q=${Number(e.gps.lat)},${Number(e.gps.lng)}" target="_blank" rel="noopener" style="font-size:12px;white-space:nowrap;"><i class="fa-solid fa-location-dot"></i> GPS ${Number(e.gps.lat).toFixed(4)}, ${Number(e.gps.lng).toFixed(4)}${e.gps.acc ? ` (±${Number(e.gps.acc)} m)` : ""}</a>` : ""}</td><td style="font-size:12.5px;">${lmEsc((e.geo && e.geo.ip) || "-")}</td><td style="font-size:12.5px;">${lmEsc(e.device)}</td>
+      <td>${lmEsc(lmWhere(e))}${e.gps && isFinite(e.gps.lat) && isFinite(e.gps.lng) ? `<br><a href="https://www.google.com/maps?q=${Number(e.gps.lat)},${Number(e.gps.lng)}" target="_blank" rel="noopener" style="font-size:12px;white-space:nowrap;"><i class="fa-solid fa-location-dot"></i> GPS ${Number(e.gps.lat).toFixed(4)}, ${Number(e.gps.lng).toFixed(4)}${e.gps.acc ? ` (±${Number(e.gps.acc)} m)` : ""}</a>` : ""}</td><td style="font-size:12.5px;">${lmEsc((e.geo && e.geo.ip) || "-")}</td><td style="font-size:12.5px;">${lmEsc(e.device)}</td>
       <td style="color:#b91c1c;font-weight:700;font-size:12.5px;">${alerts.map(lmEsc).join("<br>")}</td></tr>`;
   }).join("");
   const sel = "padding:10px 12px;border:1px solid var(--border,#cbd5e1);";
@@ -17343,7 +17417,7 @@ function renderSchoolSelect(){
   `;
 }
 
-function go(key){ if(!canAccessModule(key)) return; if(key==='teachers' && typeof teachersHubTab!=='undefined') teachersHubTab = ""; if(key==='classes' && typeof classTab!=='undefined') classTab = ""; if(key==='myprofile'){ myProfileLoaded = null; myProfileMsg = ""; } if(key==='sysdev') sdMainTab = 'home'; active = key; render(); }
+function go(key){ if(!canAccessModule(key)) return; if(key===active) resetSubCards(key); if(key==='teachers' && typeof teachersHubTab!=='undefined') teachersHubTab = ""; if(key==='classes' && typeof classTab!=='undefined') classTab = ""; if(key==='myprofile'){ myProfileLoaded = null; myProfileMsg = ""; } if(key==='sysdev') sdMainTab = 'home'; active = key; render(); }
 
 // ---- Top-bar quick links: dark/light mode + cloud sign-in (mobile: in the three-dots menu) ----
 function quickIsDark(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
@@ -18005,7 +18079,7 @@ function tpWithTimetable(id, fn){
   if(!entry) return null;
   const prevData = timetableData, prevMeta = timetableMeta, prevPrint = ttPrintSnapshot();
   timetableData = entry.postedData || entry.data;   // the frozen, posted copy
-  timetableMeta = { name: entry.name, type: entry.type, term: entry.term, savedId: entry.id };
+  timetableMeta = { name: entry.name, type: entry.type, term: entry.term, year: entry.year, savedId: entry.id };
   if(entry.postedPrintSetup) ttPrintApply(entry.postedPrintSetup, true);   // ...with the print layout exactly as it was posted
   try{ return fn(); } finally { timetableData = prevData; timetableMeta = prevMeta; ttPrintApply(prevPrint, true); }
 }
@@ -18127,9 +18201,9 @@ function tpHtmlInner(){
   const prof = (typeof getSchoolProfile === 'function') ? getSchoolProfile(currentSchool) : null;
   const logo = prof && prof.logo && /^(data:image\/|\/|https?:)/.test(prof.logo) ? `<img class="tp-logo" src="${E(prof.logo)}" alt="">` : '';
   const d = new Date(), ds = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
-  return `<div class="tp-paper">
+  return `<div class="tp-paper" data-fit-width="${minW + 26}">
     <div class="tp-head"><div class="tp-head-l">${logo}</div><div class="tp-head-c"><div class="tp-h1">${E(hdrText)}</div><div class="tp-h2">${E(String(subtitle).toUpperCase())}</div><div class="tp-h3">${E(String(currentSchool || '').toUpperCase())}</div></div><div class="tp-head-r">${loadHtml}</div></div>
-    <div class="tp-scroll"><table class="tp-grid" style="min-width:${minW}px;"><colgroup><col style="width:${pct(dayUnits)}">${cols.map(c => `<col style="width:${pct(c.brk ? breakUnits(c) : 40)}">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <div class="tp-scroll"><table class="tp-grid"><colgroup><col style="width:${pct(dayUnits)}">${cols.map(c => `<col${c.brk ? ` style="width:${Math.ceil(ttPdfBreakWidthPt(c.p, 9) / 0.75) + 6}px"` : ''}>`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>
     <div class="tp-foot"><span>Timetable generated: ${ds}</span><span>MAESTRO</span></div></div>`;
 }
 const TP_HTML_CSS = `<style>
@@ -18139,7 +18213,9 @@ const TP_HTML_CSS = `<style>
 .tp-head-c{flex:1;text-align:center;min-width:0;} .tp-head-r{flex:0 0 auto;}
 .tp-h1{font-weight:700;font-size:clamp(14px,2.6vw,20px);line-height:1.2;} .tp-h2{font-weight:700;font-size:clamp(12px,2vw,15px);margin-top:3px;} .tp-h3{font-size:clamp(10px,1.6vw,12px);margin-top:3px;}
 .tp-load{border-collapse:collapse;font-size:10px;background:#fff;color:#000;} .tp-load th,.tp-load td{border:1px solid #000;padding:2px 5px;text-align:center;}
-.tp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.tp-scroll{overflow:visible;}
+.tp-wrap{padding:14px 18px 18px;}
+@media (max-width:640px){.tp-wrap{padding:8px 2px;} .tp-wrap .tp-paper{padding:4px;}}
 .tp-grid{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;}
 .tp-grid th,.tp-grid td{border:1.5px solid #000;padding:2px;text-align:center;vertical-align:middle;overflow:hidden;}
 .tp-grid th,.tp-load th{color:#000 !important;background:#fff !important;font-family:inherit;text-transform:none;letter-spacing:0;} .tp-load th{font-size:10px;} .tp-grid .tp-time{color:#000;}
@@ -18152,7 +18228,6 @@ const TP_HTML_CSS = `<style>
 .tp-brk{background:#fff;text-align:center;} .tp-brk span{display:inline-block;letter-spacing:.5px;}
 .tp-brk-h{background:#fff;padding:2px 0 !important;} .tp-brk-h .tp-time{font-size:6.5px;letter-spacing:-.3px;}
 .tp-foot{display:flex;justify-content:space-between;font-size:10px;margin-top:8px;}
-@media (max-width:640px){.tp-head{flex-wrap:wrap;} .tp-head-r{width:100%;} .tp-load{margin:0 auto;}}
 </style>`;
 let tpPreviewUrl = { key:"", url:"", buf:null };
 // Phones (Android app/Chrome, iPhone) cannot show a PDF inside a page frame: they show a blank box or nothing. There the PDF is drawn
@@ -18267,7 +18342,7 @@ function renderTeacherTimetablePortal(){
     ${tabRow}
     <div class="panel"><div class="panel-header"><h3>${tpTimetableTab === 'stream' ? 'Stream Timetable' : 'My Timetable'}</h3>
       <button class="btn-primary auto" onclick="tpDownloadPdf()"><i class="fa-solid fa-file-pdf"></i>&nbsp;Download PDF</button></div>
-      <div style="padding:14px 18px 18px;">${picker}<div id="tpPdfHost">${ttHtml}</div></div></div>`;
+      <div class="tp-wrap">${picker}<div id="tpPdfHost">${ttHtml}</div></div></div>`;
 }
 
 // ---------- Examinations: enter marks + view-only analysis ----------
@@ -21499,7 +21574,7 @@ function renderKcseModal(){
       <h4 class="kx-h">Subject mean points by stream</h4>
       <div class="kx-scroll"><table class="kx-t"><thead><tr><th>Subject</th>${a.streamNames.map(s => `<th>${E(s)}</th>`).join('')}</tr></thead><tbody>${a.subjects.map(s => `<tr><td style="text-align:left;">${E(s.label)}</td>${a.streamNames.map(sn => `<td>${s.byStream[sn] === null ? '' : f2(s.byStream[sn])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <!--KX_MERIT--><h4 class="kx-h">Merit list</h4>
-      <div class="kx-scroll"><table class="kx-t"><thead><tr><th>RANK</th><th>INDEX NO</th><th>ADM NO</th><th>NAME</th><th>GENDER</th><th>KCPE MARKS</th><th>STREAM</th>${codes.map(c => `<th>${c}</th>`).join('')}<th>TP</th><th>MP</th><th>MGRD</th><th>ST</th><th>OP</th></tr></thead><tbody>${a.rows.map(r => `<tr><td>${r.rank}</td><td>${E(r.index)}</td><td>${E(r.adm)}</td><td style="text-align:left;white-space:nowrap;">${E(r.name)}</td><td>${E(r.gender)}</td><td>${E(r.kcpe)}</td><td>${E(r.stream)}</td>${codes.map(c => `<td>${E(r.grades[c] || '')}</td>`).join('')}<td>${r.total}</td><td>${f2(r.mp)}</td><td><b>${E(r.meanGrade)}</b></td><td>${r.streamRank}</td><td>${r.rank}</td></tr>`).join('')}</tbody></table></div>`;
+      <div class="kx-scroll"><table class="kx-t kx-merit"><thead><tr><th>RANK</th><th>INDEX NO</th><th>ADM NO</th><th>NAME</th><th>GENDER</th><th>KCPE MARKS</th><th>STREAM</th>${codes.map(c => `<th>${c}</th>`).join('')}<th>TP</th><th>MP</th><th>MGRD</th><th>ST</th><th>OP</th></tr></thead><tbody>${a.rows.map(r => `<tr><td>${r.rank}</td><td>${E(r.index)}</td><td>${E(r.adm)}</td><td style="text-align:left;white-space:nowrap;">${E(r.name)}</td><td>${E(r.gender)}</td><td>${E(r.kcpe)}</td><td>${E(r.stream)}</td>${codes.map(c => `<td>${E(r.grades[c] || '')}</td>`).join('')}<td>${r.total}</td><td>${f2(r.mp)}</td><td><b>${E(r.meanGrade)}</b></td><td>${r.streamRank}</td><td>${r.rank}</td></tr>`).join('')}</tbody></table></div>`;
     const parts = analysis.split('<!--KX_MERIT-->');
     const tab = (v, label) => `<button type="button" onclick="setKcseView('${v}')" style="padding:9px 20px;border:0;border-bottom:3px solid ${(m.view === 'merit') === (v === 'merit') ? 'var(--blue)' : 'transparent'};background:none;font-size:13.5px;font-weight:${(m.view === 'merit') === (v === 'merit') ? '700' : '500'};color:${(m.view === 'merit') === (v === 'merit') ? 'var(--blue-dark)' : 'var(--muted)'};cursor:pointer;">${label}</button>`;
     analysis = `<div style="display:flex;gap:4px;margin:14px 0 0;border-bottom:1px solid var(--border);">${tab('analysis', 'Analysis')}${tab('merit', 'Merit List')}</div>` + (m.view === 'merit' ? parts[1] : parts[0]);
@@ -21507,7 +21582,7 @@ function renderKcseModal(){
   return `
     <div class="preview-overlay" onclick="if(event.target===this) closeKcseResults()">
       <div class="preview-modal" style="max-width:1180px;width:96vw;">
-        <style>.kx-h{margin:18px 0 6px;font-size:14px;color:var(--blue-dark);}.kx-scroll{overflow-x:auto;}.kx-t{border-collapse:collapse;width:100%;font-size:12px;}.kx-t th,.kx-t td{border:1px solid var(--border);padding:4px 7px;text-align:center;}.kx-t th{background:var(--blue-tint);color:var(--blue-dark);white-space:nowrap;}</style>
+        <style>.kx-t.kx-merit th,.kx-t.kx-merit td{font-size:9.5px;padding:3px 3px;white-space:nowrap;}.kx-h{margin:18px 0 6px;font-size:14px;color:var(--blue-dark);}.kx-scroll{overflow-x:auto;}.kx-t{border-collapse:collapse;width:100%;font-size:12px;}.kx-t th,.kx-t td{border:1px solid var(--border);padding:4px 7px;text-align:center;}.kx-t th{background:var(--blue-tint);color:var(--blue-dark);white-space:nowrap;}</style>
         <div class="preview-modal-body" style="padding:22px 24px 8px;">
           <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:14px;">KCSE Results &amp; Comprehensive Analysis</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
@@ -22268,6 +22343,9 @@ function importStudentSheet(){
         const adm = txt(r,'ADMNO'), fn = txt(r,'First Name'), ln = txt(r,'Last Name'), grade = txt(r,'Grade'), stream = txt(r,'Stream');
         if(!adm){ skipped.push('row ' + line + ': ADMNO is required'); return; }
         const existingIdx = idxByAdm.get(adm.toLowerCase());
+        const arrearsText = txt(r,'Arrears','Fee Arrears','Arrears (Ksh)','Fee Balance','Balance').replace(/ksh|kes|,|\s/gi,'');
+        const arrears = arrearsText === '' || arrearsText === '-' ? null : Number(arrearsText);
+        if(arrears !== null && !(isFinite(arrears) && arrears >= 0)){ skipped.push('row ' + line + ': ADMNO ' + adm + ' has an invalid arrears amount'); return; }
         if(existingIdx === undefined && !grade){ skipped.push('row ' + line + ': ADMNO ' + adm + ' is new, so its Grade is required'); return; }
         const g = /^f/i.test(txt(r,'Gender')) ? 'Female' : /^m/i.test(txt(r,'Gender')) ? 'Male' : txt(r,'Gender');
         const rel = txt(r,'Relationship');
@@ -22307,12 +22385,15 @@ function importStudentSheet(){
             if(k === 'boardingStatus' && !txt(r,'Boarding Status')) return;
             cur[k] = v;
           });
+          if(arrears !== null){ cur.openingArrears = arrears; cur.openingArrearsTerm = getCurrentTermInfo().term; }
           updated++;
         } else {
+          if(arrears !== null){ rec.openingArrears = arrears; rec.openingArrearsTerm = getCurrentTermInfo().term; }
           students.push(rec); idxByAdm.set(adm.toLowerCase(), students.length - 1); added++;
         }
       });
       pickedUploadFile = null; pickedUploadFileName = "";
+      invoicesDirty = true;
       render();
       alert('Added ' + added + ' new learner' + (added === 1 ? '' : 's') + ', updated ' + updated + ' existing (matched by ADMNO).' + (skipped.length ? '\n\nSkipped ' + skipped.length + ':\n' + skipped.slice(0,15).join('\n') + (skipped.length > 15 ? '\n…' : '') : ''));
     }catch(err){ alert('Could not read that file: ' + err.message); }
@@ -23673,7 +23754,7 @@ const SUBJECT_TABS = [
   { key:"tracks", label:"Track(s)", icon:"fa-diagram-project" },
   { key:"departments", label:"Departments / Groupings", icon:"fa-building-user" },
 ];
-let subjectTab = "compulsory";
+let subjectTab = "";
 function setSubjectTab(key){ subjectTab = key; render(); }
 
 // ---- Syllabus Coverage: Grade / Stream / Subject checklist ----
@@ -23924,7 +24005,7 @@ const FINANCE_TABS = [
   { key:"trialBalance", label:"Trial Balance", icon:"fa-scale-unbalanced" },
   { key:"reports", label:"Reports", icon:"fa-file-lines" },
 ];
-let financeTab = "feeStructure";
+let financeTab = "";
 function setFinanceTab(key){ financeTab = key; render(); }
 
 // Classes (Grade + Stream + teacher)
@@ -28168,6 +28249,26 @@ function renderMarksEntrySubTab(overrideRows){
 
 // Reusable "title tabs as cards" renderer — same visual style as the
 // Registration quick-link cards (Classes/Subjects/Students/Teachers/Staff).
+// Sub card rows inside a page: "" = only the cards show. Opening one hides the
+// whole row and shows that section alone, with a button back to the cards.
+function subCardView(openKey, rowHtml, bodyHtml, setFnName){
+  if(!openKey) return rowHtml;
+  return `<div class="reg-nav-row sub-card-back" style="margin:0 0 14px;"><button type="button" class="back-cell" onclick="${setFnName}('')"><i class="fa-solid fa-arrow-left"></i> Back to cards</button></div>${bodyHtml}`;
+}
+// Leaving a page (or choosing it again in the menu) closes its sub cards.
+function resetSubCards(page){
+  const all = page === 'registration';
+  if(all || page === 'teachers' || page === 'staff' || page === 'bom'){ teacherTab = ""; staffTab = ""; bomTab = ""; }
+  if(all || page === 'students'){ studentTab = ""; studentPageTab = ""; }
+  if(all || page === 'academics' || page === 'subjects'){ subjectTab = ""; scTab = ""; }
+  if(page === 'finance') financeTab = "";
+  if(page === 'boarding') boardingTab = "";
+  if(page === 'stores') storesTab = "";
+  if(page === 'library') libraryTab = "";
+  if(page === 'laboratory') labTab = "";
+}
+let subCardPage = null;
+
 function renderTabCards(tabs, activeKey, onClickFn){
   return `
     <div class="reg-card-row">
@@ -28798,9 +28899,13 @@ const STUDENT_UPLOAD_TEMPLATE_SAMPLE_ROW = [
   "","","",
 ];
 // Day schools have no boarding columns in the upload template.
-function studentUploadTemplateCols(){
+function studentUploadTemplateBaseCols(){
   const keep = STUDENT_UPLOAD_TEMPLATE_HEADERS.map((h,i) => i).filter(i => schoolHasBoarding() || !["Boarding Status","House"].includes(STUDENT_UPLOAD_TEMPLATE_HEADERS[i]));
   return { headers: keep.map(i => STUDENT_UPLOAD_TEMPLATE_HEADERS[i]), sample: keep.map(i => STUDENT_UPLOAD_TEMPLATE_SAMPLE_ROW[i]) };
+}
+function studentUploadTemplateCols(){
+  const t = studentUploadTemplateBaseCols();
+  return { headers: [...t.headers, 'Arrears'], sample: [...t.sample, ''] };
 }
 function downloadStudentUploadTemplate(){
   const tpl = studentUploadTemplateCols();
@@ -29770,7 +29875,7 @@ const STUDENT_TABS = [
   { key:"profiles", label:"Update Profile", icon:"fa-id-card" },
   { key:"photos", label:"Upload Photos", icon:"fa-camera" },
 ];
-let studentTab = "add";
+let studentTab = "";
 function setStudentTab(key){ studentTab = key; render(); }
 
 // ---- Teachers section ----
@@ -29780,7 +29885,7 @@ const TEACHER_TABS = [
   { key:"manage", label:"Manage Teachers", icon:"fa-gear" },
   { key:"sharing", label:"Subject Sharing", icon:"fa-share-nodes" },
 ];
-let teacherTab = "add";
+let teacherTab = "";
 function setTeacherTab(key){ teacherTab = key; render(); }
 
 let teacherEditIndex = null;
@@ -30049,7 +30154,7 @@ const STAFF_TABS = [
   { key:"manage", label:"Manage Staff", icon:"fa-gear" },
   { key:"add", label:"Add New Staff", icon:"fa-plus" },
 ];
-let staffTab = "manage";
+let staffTab = "";
 function setStaffTab(key){ staffTab = key; render(); }
 
 let staffEditIndex = null;
@@ -31014,7 +31119,7 @@ function renderTeachersPanel(){
     default: inner = renderManageTeachersPanel();
   }
 
-  return `${toolbar}${inner}`;
+  return subCardView(teacherTab, toolbar, inner, 'setTeacherTab');
 }
 let regTab = "search";
 
@@ -31227,6 +31332,8 @@ function regSubmitFinal(){
   if(regData.photo) studentPhotos[mapped.admissionNumber] = regData.photo;
   const prevAdmForAlert = studentEditIndex !== null ? students[studentEditIndex].admissionNumber : null;
   if(studentEditIndex !== null){
+    const prev = students[studentEditIndex] || {};
+    if(prev.openingArrears){ mapped.openingArrears = prev.openingArrears; mapped.openingArrearsTerm = prev.openingArrearsTerm; }
     students[studentEditIndex] = mapped;
     studentEditIndex = null;
   } else {
@@ -32246,7 +32353,7 @@ const STUDENT_PAGE_TABS = [
   { key:"discipline", label:"Discipline", icon:"fa-gavel" },
   { key:"cocurricular", label:"Co-curricular", icon:"fa-trophy" },
 ];
-let studentPageTab = "profile";
+let studentPageTab = "";
 function setStudentPageTab(k){
   studentPageTab = k;
   if(k === 'analytics' && searchProfileStudent){
@@ -32259,10 +32366,10 @@ function openStudentProfilePage(i){
   if(!students[i]) return;
   searchProfileStudent = students[i];
   profileOpenSections = { personal:true };
-  studentPageTab = "profile";
+  studentPageTab = "";
   render();
 }
-function closeStudentProfilePage(){ searchProfileStudent = null; studentPageTab = "profile"; viewingAnalyticsStudentIndex = null; render(); }
+function closeStudentProfilePage(){ searchProfileStudent = null; studentPageTab = ""; viewingAnalyticsStudentIndex = null; render(); }
 function toggleProfileSection(k){ profileOpenSections[k] = !profileOpenSections[k]; render(); }
 // Edit buttons open the registration form on the matching step
 function editProfileSection(stepKey){
@@ -32397,7 +32504,7 @@ function confirmDeleteProfileStudent(){
   delete studentPhotos[photoKey(s, i)];
   students.splice(i, 1);
   if(searchResults) searchResults = searchResults.filter(r => r !== s);
-  searchProfileStudent = null; studentPageTab = 'profile'; viewingAnalyticsStudentIndex = null;
+  searchProfileStudent = null; studentPageTab = ''; viewingAnalyticsStudentIndex = null;
   closeDeleteStudentModal();
   render();
 }
@@ -32466,7 +32573,7 @@ function renderStudentProfilePage(readOnly){
   const adm = (s.admissionNumber || '').replace(/'/g, "\\'");
   const admKey = String(s.admissionNumber || '').trim().toLowerCase();
   let tabBody = '';
-  const pageTab = readOnly ? 'profile' : studentPageTab;
+  const pageTab = readOnly ? 'profile' : studentPageTab;   // "" = only the cards (and the learner banner)
   if(pageTab === 'analytics'){
     tabBody = `<div id="spInlineAnalytics"></div>`;
     setTimeout(renderStudentAnalyticsModal, 0);
@@ -32483,7 +32590,7 @@ function renderStudentProfilePage(readOnly){
       rows.map((r, n) => `<tr><td>${n+1}</td><td style="font-weight:700;">${dcEsc(r.club)}</td><td>${dcEsc(r.m.position) || 'Member'}</td><td><b style="color:${r.m.status === 'Left' ? '#b45309' : '#16a34a'};">${dcEsc(r.m.status || 'Active')}</b></td><td>${dcEsc(r.m.dateJoined) || '—'}</td><td>${dcEsc(r.m.dateLeft) || '—'}</td></tr>`).join('')
     }</tbody></table></div>`
       : `<div class="empty" style="padding:26px 0;text-align:center;color:var(--muted);">${dcEsc(fullName(s))} is not in any club or co-curricular activity.</div>`;
-  } else {
+  } else if(pageTab === 'profile'){
     tabBody = [
       section('personal', 'Personal Information', personal, 'basic'),
       section('education', 'Education Information', education, 'education'),
@@ -32515,7 +32622,7 @@ function renderStudentProfilePage(readOnly){
       .sp-ro .sp-grid{padding-right:0;}
       @media(max-width:760px){.sp-grid{grid-template-columns:1fr 1fr;padding-right:0;}.sp-edit{position:static;margin-top:14px;}}
     </style>
-    ${readOnly ? '' : `<div class="teacher-tab-cards" style="margin-bottom:12px;">${renderTabCards(STUDENT_PAGE_TABS, studentPageTab, 'setStudentPageTab')}</div>`}
+    ${readOnly ? '' : `<div style="margin-bottom:12px;">${subCardView(studentPageTab, `<div class="teacher-tab-cards">${renderTabCards(STUDENT_PAGE_TABS, studentPageTab, 'setStudentPageTab')}</div>`, '', 'setStudentPageTab')}</div>`}
     <div class="sp-banner">
       <div class="sp-photo">
         <div class="pic">${photo ? `<img src="${photo}" alt="">` : '<i class="fa-solid fa-user"></i>'}</div>
@@ -33022,7 +33129,7 @@ function downloadStudentTranscript(i){
   if(typeof doc.autoTable === 'function'){
     doc.autoTable({
       startY: y,
-      head: [['S/NO', 'Exam', 'Term', 'Mean Marks', 'Mean Grade', 'Total Points', 'Overall Position']],
+      head: [['S/NO', 'Exam', 'Term', 'Mean Marks', (isEight44Grade(grade) ? 'Mean Grades' : 'Mean Grade'), 'Total Points', 'Overall Position']],
       body: rows.map((r, ri) => [String(ri + 1), r.exam, r.term, r.mean, r.meanGrade, r.totalPoints, r.overall]),
       styles: { fontSize: 9, cellPadding: 6 },
       headStyles: { fillColor: [47,95,168], textColor: 255 },
@@ -33031,7 +33138,7 @@ function downloadStudentTranscript(i){
   } else {
     // Fallback if the autoTable plugin isn't loaded: draw a plain table.
     const colWidths = [40, 130, 70, 80, 80, 80, 90];
-    const headers = ['S/NO','Exam','Term','Mean Marks','Mean Grade','Total Points','Overall Position'];
+    const headers = ['S/NO','Exam','Term','Mean Marks',(isEight44Grade(grade) ? 'Mean Grades' : 'Mean Grade'),'Total Points','Overall Position'];
     doc.setFont('helvetica','bold');
     doc.setFontSize(9);
     let x = marginLeft;
@@ -33571,7 +33678,7 @@ function renderStaffPanel(){
     default: inner = renderManageStaffPanel();
   }
 
-  return `${toolbar}${inner}`;
+  return subCardView(staffTab, toolbar, inner, 'setStaffTab');
 }
 
 function subjectPillList(items){
@@ -33618,7 +33725,7 @@ function renderSubjectsPanel(){
     default: body = renderCompulsorySubjectsTab();
   }
 
-  return `${tabRow}${body}`;
+  return subCardView(subjectTab, tabRow, body, 'setSubjectTab');
 }
 
 function renderSyllabusCoverageTab(){
@@ -34008,7 +34115,7 @@ function renderSubjectsPage(){
 // then drill into that system's subject tabs. Separate from the Registration
 // wizard's "Subjects" step, which goes straight to the CBC tabs. ----
 let academicsCurriculumView = null; // null = hub; "cbc" | "844"
-function setAcademicsCurriculumView(key){ academicsCurriculumView = key; render(); }
+function setAcademicsCurriculumView(key){ academicsCurriculumView = key; resetSubCards("academics"); render(); }
 // Academics now opens with two leading cards (CBC, 8-4-4); every other card lives inside them.
 let academicsParent = null; // null | "cbc" | "844"
 function setAcademicsParent(k){ academicsParent = k; academicsCurriculumView = null; render(); }
@@ -34496,7 +34603,7 @@ const SC_TABS = [
   { key:"attention", label:"Behind / Not Submitted", icon:"fa-triangle-exclamation" },
   { key:"remarks", label:"Remarks Analysis", icon:"fa-comment-dots" },
 ];
-let scTab = "summary";
+let scTab = "";
 let scThreshold = 50;
 let scCurrent = { title:"", headers:[], rows:[] };
 function setScTab(k){ scTab = k; render(); }
@@ -34774,7 +34881,7 @@ function renderSyllabusCoverageReports(){
   const exportBar = `<div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px;">
       <button class="btn-ghost" style="width:auto;padding:7px 14px;font-size:12.5px;" onclick="scDownloadPdf()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
       <button class="btn-ghost" style="width:auto;padding:7px 14px;font-size:12.5px;" onclick="scDownloadExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button></div>`;
-  return `${tabRow}${exportBar}${body}`;
+  return subCardView(scTab, tabRow, exportBar + body, 'setScTab');
 }
 
 // ---- Academics > Disciplinary: handling & recording guides -----------------
@@ -35336,7 +35443,8 @@ function renderAcademicsPage(){
     : academicsCurriculumView === "curriculumDesigns" ? renderCurriculumDesignsPage()
     : render844SubjectsTab();
 
-  return `${backBar}${body}`;
+  const subOpen = (academicsCurriculumView === "cbc" && subjectTab) || (academicsCurriculumView === "syllabusCoverage" && scTab);
+  return `${subOpen ? '' : backBar}${body}`;
 }
 
 function renderStudentsPage(){
@@ -35362,7 +35470,7 @@ const TEACHERS_HUB_TABS = [
 // and reveals that section's own cards (e.g. Teachers > Add New Teacher, Teachers' Groups,
 // Manage Teachers, Subject Sharing). "Back" returns to the 3 cards.
 let teachersHubTab = "";
-function setTeachersHubTab(key){ teachersHubTab = key; render(); }
+function setTeachersHubTab(key){ teachersHubTab = key; resetSubCards("teachers"); render(); }
 
 function renderTeachersPage(){
   const section = TEACHERS_HUB_TABS.find(t => t.key === teachersHubTab);
@@ -35378,15 +35486,16 @@ function renderTeachersPage(){
     }
     content = body;
   }
+  const subOpen = section && (section.key === 'staff' ? staffTab : section.key === 'bom' ? bomTab : teacherTab);
   const backAction = section ? `setTeachersHubTab('')` : `go('students')`;
   const backLabel = section ? 'Back to cards' : 'Back';
   return `
     ${content}
-    <div class="reg-nav-row">
+    ${subOpen ? '' : `<div class="reg-nav-row">
       <button class="back-cell" onclick="${backAction}">
         <i class="fa-solid fa-arrow-left"></i> ${backLabel}
       </button>
-    </div>
+    </div>`}
   `;
 }
 
@@ -35936,8 +36045,8 @@ let ttGenProcessing = null;
 const TIMETABLE_TYPE_OPTIONS = ["Teaching Timetable", "Examination Timetable", "Remedial/Extra Mile Timetable", "Duty Roster/Rota"];
 const TIMETABLE_TERM_OPTIONS = ["Term 1", "Term 2", "Term 3"];
 let timetableNewModalOpen = false;
-let timetableNewFormData = { name: "", type: TIMETABLE_TYPE_OPTIONS[0], term: TIMETABLE_TERM_OPTIONS[0] };
-let timetableMeta = null; // { name, type, term, savedId } of the timetable currently in use
+let timetableNewFormData = { name: "", type: TIMETABLE_TYPE_OPTIONS[0], term: TIMETABLE_TERM_OPTIONS[0], year: "" };
+let timetableMeta = null; // { name, type, term, year, savedId } of the timetable currently in use
 
 // ---- Saved Timetables "folder" (Ribbon > Open) ---------------------------
 // Every timetable created via the "New Timetable" modal is filed here so it
@@ -36337,7 +36446,7 @@ function ttHeaderComputedText(){
   const typeName = String((meta && meta.type) || (typeof TIMETABLE_TYPE_OPTIONS !== "undefined" ? TIMETABLE_TYPE_OPTIONS[0] : "Teaching Timetable")).toUpperCase();
   const termInfo = (typeof getCurrentTermInfo === "function") ? getCurrentTermInfo() : null;
   const termName = (meta && meta.term) ? String(meta.term).toUpperCase() : (termInfo ? termInfo.term.toUpperCase() : "");
-  const year = termInfo ? termInfo.year : new Date().getFullYear();
+  const year = (meta && meta.year) || (termInfo ? termInfo.year : new Date().getFullYear());
   const termLabel = termName ? ` - ${termName} ${year}` : "";
   return `${typeName}${termLabel}`;
 }
@@ -36653,7 +36762,25 @@ function ttTeacherLinesHtml(name){
   return ttTeacherLines(name).map(l => `<span class="tt-s-tname">${lsgEsc(l)}</span>`).join('');
 }
 // Each of the two name lines stays on ONE line: shrink its font until it fits the cell width.
+// The day column follows the size of the day text (any font size chosen in Print setup).
+function ttFitDayColumns(root){
+  const ctx = document.createElement('canvas').getContext('2d');
+  (root || document).querySelectorAll('.tt-printable table').forEach(table => {
+    const cells = Array.from(table.querySelectorAll('td.tt-s-day, td.tt-asc-daycell'));
+    if(!cells.length) return;
+    let w = 40;
+    cells.forEach(el => {
+      const c = getComputedStyle(el), size = parseFloat(c.fontSize) || 16, text = el.textContent.trim();
+      ctx.font = `${c.fontStyle} ${c.fontWeight} ${size}px ${c.fontFamily}`;
+      w = Math.max(w, Math.ceil(c.writingMode.startsWith('vertical') ? size * 1.5 + 12 : ctx.measureText(c.textTransform === 'uppercase' ? text.toUpperCase() : text).width + 18));
+    });
+    table.style.setProperty('--s-day-w', w + 'px');
+    const col = table.querySelector('colgroup col'), corner = table.querySelector('thead th');
+    [col, corner, ...cells].forEach(el => { if(el) el.style.width = w + 'px'; });
+  });
+}
 function ttFitTeacherNames(root){
+  try{ ttFitDayColumns(root); }catch(e){}
   (root || document).querySelectorAll('.tt-s-teacher').forEach(group => {
     const lines = Array.from(group.querySelectorAll('.tt-s-tname'));
     if(!lines.length) return;
@@ -37577,6 +37704,15 @@ function ttPdfBreakWidthPt(period, defaultPt){
   }
   return Math.max(12, Math.ceil(pt * 1.35 + 3));
 }
+// Break columns get the width their words need; the lesson columns share what is left.
+function ttPdfColumnStyles(columnMeta, dayW, availWidth){
+  const styles = { 0:{ cellWidth:dayW } };
+  const brk = columnMeta.map(cm => cm.type === "break" ? ttPdfBreakWidthPt(cm.period, 9) + 2 : 0);
+  const lessons = brk.filter(w => !w).length || 1;
+  const lessonW = (availWidth - dayW - brk.reduce((a, w) => a + w, 0)) / lessons;
+  brk.forEach((w, i) => { styles[i+1] = { cellWidth: w || lessonW }; });
+  return styles;
+}
 function ttPdfBreakUnits(period, defaultPx){
   const px = ttBreakFontPx(defaultPx), dir = ttBreakEffDir("up");
   if(dir === "horizontal"){
@@ -37617,10 +37753,10 @@ function ttPdfDirAngle(dir){ return dir === "up" ? 90 : dir === "down" ? 270 : n
 // Timetable of Classes): font, size, bold/italic/underline for the class
 // labels. The label itself is shortened to e.g. "GRD 10N". ----
 function ttSummaryClassLabel(c){
-  const g = String((c && c.grade) || '').trim().replace(/^grade\s*/i, 'GRD ').trim();
+  const g = ttNoGrd(String((c && c.grade) || '').trim());
   let st = String((c && c.stream) || '').trim();
   if(/^(north|south|east|west)$/i.test(st)) st = st.charAt(0).toUpperCase();
-  const glue = /^[A-Za-z]$/.test(st) && /\d$/.test(g) ? '' : ' ';
+  const glue = ' ';
   return [g, st].filter(Boolean).join(glue).toUpperCase();
 }
 function openTimetableClassPrintSetup(e){
@@ -37941,8 +38077,22 @@ function ttRibbonInfo(label){
 function ttRibbonOpen(){
   setTimetableView('folder');
 }
+// Year drop-down of the New Timetable form: last year to three years ahead,
+// starting on the school's academic year.
+function ttDefaultYear(){
+  return String(parseInt(getSchoolProfile(currentSchool).academicYear, 10) || new Date().getFullYear());
+}
+function ttYearOptions(){
+  const now = new Date().getFullYear(), set = new Set([Number(ttDefaultYear())]);
+  for(let y = now - 1; y <= now + 3; y++) set.add(y);
+  return Array.from(set).sort((a, b) => a - b).map(String);
+}
+// Timetables saved before the Year field existed count as the year they were created.
+function ttEntryYear(e){
+  return String((e && e.year) || (String((e && e.dateCreated) || '').match(/\d{4}/) || [''])[0]);
+}
 function ttRibbonNew(){
-  timetableNewFormData = { name: "", type: TIMETABLE_TYPE_OPTIONS[0], term: TIMETABLE_TERM_OPTIONS[0] };
+  timetableNewFormData = { name: "", type: TIMETABLE_TYPE_OPTIONS[0], term: TIMETABLE_TERM_OPTIONS[0], year: ttDefaultYear() };
   timetableNewModalOpen = true;
   render();
 }
@@ -37954,16 +38104,16 @@ function setTimetableNewField(field, value){
   timetableNewFormData[field] = value;
 }
 function confirmTimetableNew(){
-  const { type, term } = timetableNewFormData;
-  const name = `${type} \u2014 ${term}`;
-  if(!confirm(`Create "${name}" (${type} \u2014 ${term})?\n\nIt will be saved to the Timetable folder as a brand-new, blank timetable. Classes, teachers, subjects, lessons and periods are kept.`)) return;
+  const { type, term, year } = timetableNewFormData;
+  const name = `${type} \u2014 ${term} ${year}`;
+  if(!confirm(`Create "${name}"?\n\nIt will be saved to the Timetable folder as a brand-new, blank timetable. Classes, teachers, subjects, lessons and periods are kept.`)) return;
   const freshData = {};
-  const entry = { id: genTimetableId(), name, type, term, dateCreated: todayDDMMYYYY(), data: freshData };
+  const entry = { id: genTimetableId(), name, type, term, year, dateCreated: todayDDMMYYYY(), data: freshData };
   if(type === "Duty Roster/Rota") entry.duty = { rows: [] };
   savedTimetables.unshift(entry);
   timetableData = freshData;
   timetableCellEditor = null;
-  timetableMeta = { name, type, term, savedId: entry.id };
+  timetableMeta = { name, type, term, year, savedId: entry.id };
   timetableNewModalOpen = false;
   timetableSelectedClassKey = null;
   timetableView = "class";
@@ -37976,7 +38126,7 @@ function viewSavedTimetable(id){
   const entry = savedTimetables.find(t => t.id === id);
   if(!entry) return;
   timetableData = entry.data;
-  timetableMeta = { name: entry.name, type: entry.type, term: entry.term, savedId: entry.id };
+  timetableMeta = { name: entry.name, type: entry.type, term: entry.term, year: entry.year, savedId: entry.id };
   ttPrintApply(entry.printSetup, false);   // the print-preview choices saved with it (break direction, fonts, ...)
   timetableCellEditor = null;
   timetableSelectedClassKey = null;
@@ -38047,6 +38197,23 @@ function ttNoFollowClash(key, day, periodId, subject, ignorePeriodIds){
   }
   return false;
 }
+// One double a day per stream: true if putting `subject` into these periods would give the stream a second double that day
+// (two neighbouring lessons of one subject count as a double, however they were placed).
+function ttSecondDouble(key, day, periodIds, subject){
+  const cells = (timetableData[key] && timetableData[key][day]) || {};
+  const count = add => {
+    let n = 0, prev = "", inRun = false;
+    timetablePeriods.forEach(p => {
+      const c = cells[p.id];
+      const sj = p.isBreak ? "" : (add && periodIds.includes(p.id) ? subject : ((c && c.subject) || ""));
+      if(sj && sj === prev){ if(!inRun){ n++; inRun = true; } } else inRun = false;
+      prev = sj;
+    });
+    return n;
+  };
+  const after = count(true);
+  return after > 1 && after > count(false);
+}
 function timetableAdjacentPeriodPairs(){
   const pairs = [];
   for(let i = 0; i < timetablePeriods.length - 1; i++){
@@ -38088,6 +38255,164 @@ function ttPEAllowedAt(subject, periodId, breakAdj){
   if(!breakAdj || !breakAdj.length) return true;
   return breakAdj.includes(periodId);
 }
+// ---- Weekly lesson counts ----------------------------------------------------
+// Academics > Lessons Allocation decides how many periods each subject gets per
+// week (singles + 2 x doubles). The generator places exactly that many: never
+// more, and anything it cannot fit is reported. Subjects that are not on the
+// sheet fall back to the Timetable's Lessons list; Supportive Programs use
+// their own days and periods.
+function ttAllocationRow(subject, classObj){
+  const target = String(subject || '').trim().toLowerCase();
+  for(const rows of ttAllocationRowsForClass(classObj)){
+    const r = (rows || []).find(x => String(x.subject || '').trim().toLowerCase() === target);
+    if(r) return r;
+  }
+  return null;
+}
+function ttClassFromKey(key){
+  const [grade, stream] = String(key).split('||');
+  return { grade, stream };
+}
+function ttRequiredPeriods(subject, key){
+  const same = x => String(x || '').trim().toLowerCase() === String(subject || '').trim().toLowerCase();
+  const sup = (supportiveProgramsList || []).find(p => same(p.name));
+  if(sup){ const n = supportivePerWeek(sup); return { singles:n, doubles:0, total:n }; }
+  const r = ttAllocationRow(subject, ttClassFromKey(key));
+  if(r){
+    const singles = Math.max(0, Number(r.singles) || 0), doubles = Math.max(0, Number(r.doubles) || 0);
+    return { singles, doubles, total: singles + doubles * 2 };
+  }
+  let singles = 0, doubles = 0, other = 0;
+  (ttLessonsList || []).forEach(l => {
+    if(!same(l.subject) || !(l.classKeys || []).includes(key)) return;
+    const n = Math.max(0, parseInt(l.perWeek, 10) || 0), len = TT_LESSON_LENGTH[l.lessonType] || 1;
+    if(len === 1) singles += n; else if(len === 2) doubles += n; else other += n * len;
+  });
+  return { singles, doubles, total: singles + doubles * 2 + other };
+}
+function ttCellHasSubject(cell, subject){
+  if(!cell) return false;
+  if(Array.isArray(cell.divisions) && cell.divisions.length) return cell.divisions.some(d => d.subject === subject);
+  return cell.subject === subject;
+}
+function ttPlacedPeriods(key, subject){
+  let n = 0;
+  TIMETABLE_DAYS.forEach(day => timetablePeriods.forEach(p => {
+    if(!p.isBreak && timetableData[key] && timetableData[key][day] && ttCellHasSubject(timetableData[key][day][p.id], subject)) n++;
+  }));
+  return n;
+}
+function ttRemainingPeriods(key, subject){
+  return Math.max(0, ttRequiredPeriods(subject, key).total - ttPlacedPeriods(key, subject));
+}
+// Brings the Lessons list into line with Lessons Allocation, so the lesson
+// dialogs show (and the joint / division passes place) the allocated numbers.
+function ttSyncLessonsWithAllocation(){
+  const buckets = new Map();
+  (ttLessonsList || []).forEach(l => {
+    const keys = (l.classKeys || []).slice().sort();
+    if(!l.subject || !keys.length) return;
+    const id = JSON.stringify([String(l.subject).trim().toLowerCase(), keys, l.division || '']);
+    if(!buckets.has(id)) buckets.set(id, []);
+    buckets.get(id).push(l);
+  });
+  buckets.forEach(list => {
+    const rows = list[0].classKeys.map(k => ttAllocationRow(list[0].subject, ttClassFromKey(k))).filter(Boolean);
+    if(!rows.length) return;                                  // not on the sheet
+    if(list.some(l => (TT_LESSON_LENGTH[l.lessonType] || 1) > 2)) return;   // hand-made triples / blocks
+    const doubles = Math.min(...rows.map(r => Math.max(0, Number(r.doubles) || 0)));
+    const total = Math.min(...rows.map(r => Math.max(0, Number(r.singles) || 0) + Math.max(0, Number(r.doubles) || 0) * 2));
+    [['Double', doubles], ['Single', total - doubles * 2]].forEach(([type, want]) => {
+      const of = list.filter(l => (l.lessonType || 'Single') === type);
+      if(of.reduce((n, l) => n + (parseInt(l.perWeek, 10) || 0), 0) === want) return;
+      if(of.length){ of.forEach((l, i) => { l.perWeek = i ? 0 : want; }); return; }
+      if(want > 0) ttLessonsList.push(Object.assign(JSON.parse(JSON.stringify(list[0])), { id:`lsn_${Date.now()}_${ttAutoLessonSeq++}`, lessonType:type, perWeek:want }));
+    });
+  });
+}
+// Subjects a class should have on its timetable.
+function ttClassSubjectNames(classObj, key){
+  const set = new Set(classObj.subjects || []);
+  (ttLessonsList || []).forEach(l => { if(l.subject && (l.classKeys || []).includes(key)) set.add(l.subject); });
+  (supportiveProgramsList || []).forEach(p => { if(p.name && supportivePerWeek(p) > 0) set.add(p.name); });
+  return Array.from(set);
+}
+// Every subject whose timetabled periods differ from the allocation.
+function ttLessonCountIssues(onlyKey){
+  const issues = [];
+  timetableClasses().forEach(c => {
+    const key = timetableClassKey(c);
+    if(onlyKey && key !== onlyKey) return;
+    ttClassSubjectNames(c, key).forEach(subject => {
+      const want = ttRequiredPeriods(subject, key).total, got = ttPlacedPeriods(key, subject);
+      const unlisted = !want && !ttAllocationRow(subject, c);
+      if(want !== got || unlisted) issues.push({ key, subject, want, got, unlisted });
+    });
+  });
+  return issues;
+}
+function ttLessonCountMessage(issues){
+  if(!issues.length) return '\n\nEvery subject has exactly the number of lessons in Academics > Lessons Allocation.';
+  const line = i => `${timetableClassKeyLabel(i.key)} ${i.subject}: ` + (i.unlisted && !i.got ? 'not in Lessons Allocation, so not timetabled' : `${i.got} timetabled, ${i.want} allocated`);
+  return `\n\nLESSON COUNTS THAT DO NOT MATCH (${issues.length}):\n - ${issues.slice(0, 12).map(line).join('\n - ')}${issues.length > 12 ? `\n - \u2026and ${issues.length - 12} more` : ''}`
+    + `\nToo few usually means the class or teacher has no free period left. Too many means lessons were already there: use "Generate new".`;
+}
+// Last pass for one class: fit any lesson still missing, moving an ordinary
+// single lesson out of the way when that is what frees a suitable period.
+function ttRepairShortfalls(classObj, key, subjects, lessonPeriods, breakAdj){
+  let placed = 0;
+  const grid = timetableData[key];
+  const teacherFor = (subject, day, p) => {
+    if(grid[day][p.id] && grid[day][p.id].subject) return null;
+    if(timetableSubjectTimeOffAt(day, p.id, subject) === 'unavailable') return null;
+    if(timetableClassTimeOffAt(day, p.id, classObj) === 'unavailable') return null;
+    if(ttNoFollowClash(key, day, p.id, subject)) return null;
+    if(!ttPEAllowedAt(subject, p.id, breakAdj)) return null;
+    if(ttSecondDouble(key, day, [p.id], subject)) return null;
+    const eligible = teachersList.filter(t => (t.subjects || []).includes(subject));
+    if(!eligible.length) return "";
+    const t = eligible.map(teacherFullName).find(n => !timetableTeacherConflict(day, p.id, n, key) && timetableTeacherTimeOffAt(day, p.id, n) !== 'unavailable');
+    return t === undefined ? null : t;
+  };
+  const slots = [];
+  TIMETABLE_DAYS.forEach(day => lessonPeriods.forEach(p => slots.push({ day, p })));
+  const put = (subject, s, teacher) => { grid[s.day][s.p.id] = { subject, teacher }; };
+  const direct = subject => {
+    for(const s of ttShuffle(slots)){
+      const t = teacherFor(subject, s.day, s.p);
+      if(t !== null){ put(subject, s, t); return true; }
+    }
+    return false;
+  };
+  // only a lone single lesson may be moved (never a double, shared or fixed cell)
+  const movable = s => {
+    const c = grid[s.day][s.p.id];
+    if(!c || !subjects.includes(c.subject) || (c.divisions && c.divisions.length)) return false;
+    const i = timetablePeriods.indexOf(s.p);
+    return ![timetablePeriods[i - 1], timetablePeriods[i + 1]].some(n => n && !n.isBreak && grid[s.day][n.id] && grid[s.day][n.id].subject === c.subject);
+  };
+  const swapIn = subject => {
+    for(const from of ttShuffle(slots.filter(movable))){
+      const old = grid[from.day][from.p.id];
+      if(old.subject === subject) continue;
+      delete grid[from.day][from.p.id];
+      const t = teacherFor(subject, from.day, from.p);
+      if(t !== null){
+        put(subject, from, t);
+        if(direct(old.subject)) return true;
+      }
+      grid[from.day][from.p.id] = old;
+    }
+    return false;
+  };
+  ttShuffle(subjects).forEach(subject => {
+    while(ttRemainingPeriods(key, subject) > 0){
+      if(!direct(subject) && !swapIn(subject)) break;
+      placed++;
+    }
+  });
+  return placed;
+}
 function autoFillClassTimetable(classObj){
   const key = timetableClassKey(classObj);
   if(!timetableData[key]) timetableData[key] = {};
@@ -38098,10 +38423,17 @@ function autoFillClassTimetable(classObj){
   const subjects = ttShuffle(classObj.subjects || []);
   if(!subjects.length) return { placed:0, skipped:0, emptyReason:'noSubjects' };
   for(let i = subjects.length - 1; i >= 0; i--) if(divGroupedSubjects.has(subjects[i])) subjects.splice(i, 1);
-  const parallelSubjects = new Set(ttParallelSubjectsOf(classObj, key));   // placed together across the form by ttPlaceParallelSubjectGroups
+  // placed together across the form by ttPlaceParallelSubjectGroups; only lessons a
+  // stream has beyond the other streams' share are filled here
+  const siblings = timetableClasses().filter(c => c.grade === classObj.grade && timetableClassKey(c) !== key);
+  const parallelSubjects = new Set(ttParallelSubjectsOf(classObj, key).filter(sj => {
+    const mine = ttRequiredPeriods(sj, key).total;
+    return !siblings.some(c => (c.subjects || []).includes(sj) && ttRequiredPeriods(sj, timetableClassKey(c)).total < mine);
+  }));
   for(let i = subjects.length - 1; i >= 0; i--) if(parallelSubjects.has(subjects[i])) subjects.splice(i, 1);
   const jointSubjects = ttJointSubjectsOf(key);   // taught together with other streams: placed by ttPlaceJointLessons only
   for(let i = subjects.length - 1; i >= 0; i--) if(jointSubjects.has(subjects[i])) subjects.splice(i, 1);
+  for(let i = subjects.length - 1; i >= 0; i--) if((supportiveProgramsList || []).some(p => p.name === subjects[i])) subjects.splice(i, 1);
   if(!lessonPeriods.length) return { placed:0, skipped:0, emptyReason:'noPeriods' };
 
   TIMETABLE_DAYS.forEach(day => {
@@ -38109,6 +38441,10 @@ function autoFillClassTimetable(classObj){
   });
 
   let placed = 0, skipped = 0;
+  // Gaps (when the allocation is smaller than the week) fall at the end of the day.
+  const weekly = (classObj.subjects || []).reduce((n, sj) => n + ttRequiredPeriods(sj, key).total, 0);
+  const dayLength = Math.ceil(weekly / (TIMETABLE_DAYS.length || 1));
+  const earlyFirst = list => list.slice().sort((a, b) => (lessonPeriods.indexOf(a) >= dayLength ? 1 : 0) - (lessonPeriods.indexOf(b) >= dayLength ? 1 : 0));
 
   // ---- Supportive Programs pass (Remedial, Games, Clubs, Debating,
   // assemblies): reserved first so they get their fixed day/period.
@@ -38120,7 +38456,8 @@ function autoFillClassTimetable(classObj){
   if(breakAdj.length){
     const peSlots = lessonPeriods.filter(p => breakAdj.includes(p.id));
     subjects.filter(ttIsPESubject).forEach(subject => {
-      TIMETABLE_DAYS.forEach(day => {
+      ttShuffle(TIMETABLE_DAYS).forEach(day => {
+        if(ttRemainingPeriods(key, subject) < 1) return;
         const alreadyToday = lessonPeriods.some(p => {
           const cell = timetableData[key][day][p.id];
           return cell && cell.subject === subject;
@@ -38166,7 +38503,7 @@ function autoFillClassTimetable(classObj){
     // doubles already on the grid (same double subject in two adjacent periods)
     TIMETABLE_DAYS.forEach(day => adjacentPairs.forEach(([a, b]) => {
       const ca = timetableData[key][day][a.id], cb = timetableData[key][day][b.id];
-      if(ca && cb && ca.subject && ca.subject === cb.subject && subjectDoublesPerWeek(ca.subject) > 0){ dblIds[day].add(a.id); dblIds[day].add(b.id); }
+      if(ca && cb && ca.subject && ca.subject === cb.subject && ttRequiredPeriods(ca.subject, key).doubles > 0){ dblIds[day].add(a.id); dblIds[day].add(b.id); }
     }));
     const touchesDouble = (day, a, b) => {
       const ia = timetablePeriods.indexOf(a), ib = timetablePeriods.indexOf(b);
@@ -38185,6 +38522,7 @@ function autoFillClassTimetable(classObj){
         if(timetableClassTimeOffAt(day, a.id, classObj) === 'unavailable') return false;
         if(timetableClassTimeOffAt(day, b.id, classObj) === 'unavailable') return false;
         if(ttNoFollowClash(key, day, a.id, subject, [b.id]) || ttNoFollowClash(key, day, b.id, subject, [a.id])) return false;
+        if(ttSecondDouble(key, day, [a.id, b.id], subject)) return false;
         if(strict && touchesDouble(day, a, b)) return false;
         return true;
       });
@@ -38213,11 +38551,23 @@ function autoFillClassTimetable(classObj){
     };
     // One attempt: each double takes a slot that touches no other double; only
     // when it has no such slot anywhere in the week does it take one that touches.
-    const doubleSubjects = subjects.filter(sj => subjectDoublesPerWeek(sj) > 0);
+    // doubles still owed to each subject, as set on Lessons Allocation
+    const owed = {};
+    subjects.forEach(sj => {
+      let have = 0;
+      TIMETABLE_DAYS.forEach(day => {
+        for(let i = 0; i < adjacentPairs.length; i++){
+          const [a, b] = adjacentPairs[i], ca = timetableData[key][day][a.id], cb = timetableData[key][day][b.id];
+          if(ca && cb && ca.subject === sj && cb.subject === sj){ have++; if(adjacentPairs[i + 1] && adjacentPairs[i + 1][0] === b) i++; }
+        }
+      });
+      owed[sj] = Math.max(0, Math.min(ttRequiredPeriods(sj, key).doubles - have, Math.floor(ttRemainingPeriods(key, sj) / 2)));
+    });
+    const doubleSubjects = subjects.filter(sj => owed[sj] > 0);
     const placeAttempt = () => {
       const got = []; let missing = 0, touching = 0;
       ttShuffle(doubleSubjects).forEach(subject => {
-        for(let n = subjectDoublesPerWeek(subject); n > 0; n--){
+        for(let n = owed[subject]; n > 0; n--){
           let e = null, relaxed = false;
           for(const day of ttShuffle(TIMETABLE_DAYS)){ e = findDouble(subject, day, true); if(e) break; }
           if(!e){
@@ -38248,20 +38598,22 @@ function autoFillClassTimetable(classObj){
   // which could easily stack a subject into two periods on Monday and skip
   // it entirely on Thursday. This pass never overwrites an existing lesson.
   const coverageSubjects = ttDailyCoverageSubjects(classObj).all.filter(sj => !divGroupedSubjects.has(sj) && !parallelSubjects.has(sj) && !jointSubjects.has(sj));
-  TIMETABLE_DAYS.forEach(day => {
-    const dayPeriods = ttShuffle(lessonPeriods);
+  ttShuffle(TIMETABLE_DAYS).forEach(day => {
+    const dayPeriods = earlyFirst(ttShuffle(lessonPeriods));
     ttShuffle(coverageSubjects).forEach(subject => {
       const alreadyToday = dayPeriods.some(p => {
         const cell = timetableData[key][day][p.id];
         return cell && cell.subject === subject;
       });
       if(alreadyToday) return; // this subject already has a slot today
+      if(ttRemainingPeriods(key, subject) < 1) return; // weekly allocation already reached
       const openPeriod = dayPeriods.find(p => {
         if(timetableData[key][day][p.id] && timetableData[key][day][p.id].subject) return false;
         if(timetableSubjectTimeOffAt(day, p.id, subject) === 'unavailable') return false;
         if(timetableClassTimeOffAt(day, p.id, classObj) === 'unavailable') return false;
         if(ttNoFollowClash(key, day, p.id, subject)) return false;
         if(!ttPEAllowedAt(subject, p.id, breakAdj)) return false; // PE only beside a break
+        if(ttSecondDouble(key, day, [p.id], subject)) return false;
         return true;
       });
       if(!openPeriod) return; // no free period left today — general fill/skip handles the rest
@@ -38280,30 +38632,27 @@ function autoFillClassTimetable(classObj){
   });
 
   // ---- General fill --------------------------------------------------------
-  // Build every (day, period) slot for the week and shuffle the fill
-  // order itself — walking Mon→Fri, period 1→N in a fixed order made the
-  // round-robin subject cycle land the same subject in the same period
-  // on every day (a subject "stacking" straight down one column).
-  // Filling in random slot order breaks that pattern up across the grid.
-  // Slots the coverage pass above already placed are simply skipped here.
+  // Only subjects still short of their weekly allocation are placed. Each slot
+  // takes the one least used that day, then the one with most lessons left
+  // (ties fall at random, so a subject does not stack down one column).
+  // Slots left over once every subject is complete stay empty.
   const slots = [];
   TIMETABLE_DAYS.forEach(day => lessonPeriods.forEach(p => slots.push({ day, p })));
-  const fillOrder = ttShuffle(slots);
+  const fillOrder = ttShuffle(slots).sort((a, b) => lessonPeriods.indexOf(a.p) - lessonPeriods.indexOf(b.p));
 
-  let subjIdx = 0;
   fillOrder.forEach(({ day, p }) => {
     const existing = timetableData[key][day][p.id];
     if(existing && existing.subject) return; // keep whatever is already placed
     if(timetableClassTimeOffAt(day, p.id, classObj) === 'unavailable') return; // whole class/stream unavailable at this slot
 
-    let assigned = false;
-    if(!subjects.length) return;
-    for(let tries = 0; tries < subjects.length && !assigned; tries++){
-      const subject = subjects[subjIdx % subjects.length];
-      subjIdx++;
+    const today = sj => lessonPeriods.filter(q => ttCellHasSubject(timetableData[key][day][q.id], sj)).length;
+    const wanted = ttShuffle(subjects).map(sj => ({ sj, left: ttRemainingPeriods(key, sj) })).filter(x => x.left > 0)
+      .sort((a, b) => today(a.sj) - today(b.sj) || b.left - a.left);
+    for(const { sj: subject } of wanted){
       if(timetableSubjectTimeOffAt(day, p.id, subject) === 'unavailable') continue;
       if(ttNoFollowClash(key, day, p.id, subject)) continue; // Chem/Maths/Physics never back-to-back
       if(!ttPEAllowedAt(subject, p.id, breakAdj)) continue;  // PE only beside a break
+      if(ttSecondDouble(key, day, [p.id], subject)) continue;
       const eligible = teachersList.filter(t => (t.subjects || []).includes(subject));
       const teacher = eligible.find(t => {
         const name = teacherFullName(t);
@@ -38313,12 +38662,13 @@ function autoFillClassTimetable(classObj){
       });
       if(teacher || !eligible.length){
         timetableData[key][day][p.id] = { subject, teacher: teacher ? teacherFullName(teacher) : "" };
-        assigned = true;
         placed++;
+        break;
       }
     }
-    if(!assigned) skipped++;
   });
+  placed += ttRepairShortfalls(classObj, key, subjects, lessonPeriods, breakAdj);
+  skipped = subjects.reduce((n, sj) => n + ttRemainingPeriods(key, sj), 0);
   return { placed, skipped };
 }
 // Wipes every placed lesson for every class so the next fill pass starts
@@ -38347,7 +38697,8 @@ function ttTeacherBusyOutside(day, periodId, name, keySet){
 function ttPlaceJointLessons(onlyKey){
   const result = { placed:0, unplaced:0, lessons:0, failed:[] };
   const validKeys = new Set(timetableClasses().map(timetableClassKey));
-  (ttLessonsList || []).forEach(l => {
+  const longestFirst = (ttLessonsList || []).slice().sort((a, b) => (TT_LESSON_LENGTH[b.lessonType] || 1) - (TT_LESSON_LENGTH[a.lessonType] || 1));
+  longestFirst.forEach(l => {
     if(!l.subject) return;
     const keys = Array.from(new Set((l.classKeys || []).filter(k => validKeys.has(k))));
     if(keys.length < 2) return;                       // not a joint lesson
@@ -38385,7 +38736,9 @@ function ttPlaceJointLessons(onlyKey){
         }
       });
     });
-    let need = perWeek - have;
+    const room = Math.min(...keys.map(k => ttRemainingPeriods(k, l.subject)));
+    // singles make up whatever the allocation is still short of (including a double that would not fit)
+    let need = (len === 1 && keys.every(k => ttAllocationRow(l.subject, ttClassFromKey(k)))) ? room : Math.min(perWeek - have, Math.floor(room / len));
     if(need <= 0) return;
 
     const classesFree = (day, blk) => keys.every(k => blk.every(p => {
@@ -38394,6 +38747,7 @@ function ttPlaceJointLessons(onlyKey){
       if(timetableClassTimeOffAt(day, p.id, k) === 'unavailable') return false;
       if(timetableSubjectTimeOffAt(day, p.id, l.subject) === 'unavailable') return false;
       if(ttNoFollowClash(k, day, p.id, l.subject, blk.map(x => x.id))) return false;
+      if(ttSecondDouble(k, day, blk.map(x => x.id), l.subject)) return false;
       return true;
     }));
     const personOk = (name, day, blk) => blk.every(p =>
@@ -38477,9 +38831,10 @@ function ttDivisionGroupsForClass(key){
   const mine = (ttLessonsList || []).filter(l => l.subject && l.division && (l.classKeys || []).includes(key));
   const buckets = {};
   mine.forEach(l => {
-    // Every division lesson of the class with the same weekly count + lesson type runs in parallel,
+    // Every division lesson of the class with the same lesson type runs in parallel,
     // whatever the subject (Core/Essential Maths, KSL, Fasihi, Literature ...).
-    const b = `${Math.max(0, parseInt(l.perWeek, 10) || 0)}|${l.lessonType || 'Single'}`;
+    if(!(parseInt(l.perWeek, 10) > 0)) return;
+    const b = l.lessonType || 'Single';
     ((buckets[b] = buckets[b] || {})[l.division] = buckets[b][l.division] || []).push(l);
   });
   const groups = [];
@@ -38490,10 +38845,18 @@ function ttDivisionGroupsForClass(key){
     const n = Math.max(...Object.keys(byDiv).map(d => byDiv[d].length));
     for(let i = 0; i < n; i++){
       const members = Object.keys(byDiv).sort().map(d => byDiv[d][i]).filter(Boolean);
-      if(members.length) groups.push({ perWeek:Number(b.split('|')[0]), lessonType:b.split('|')[1], members });
+      // shared periods first; a subject with more lessons than its partner gets the rest alone
+      let left = members, done = 0;
+      while(left.length){
+        const upTo = Math.min(...left.map(m => parseInt(m.perWeek, 10)));
+        groups.push({ perWeek: upTo - done, lessonType: b, members: left });
+        done = upTo;
+        left = left.filter(m => parseInt(m.perWeek, 10) > upTo);
+      }
     }
   });
-  return groups;
+  // doubles are placed first, so singles can make up what is left
+  return groups.sort((x, y) => (TT_LESSON_LENGTH[y.lessonType] || 1) - (TT_LESSON_LENGTH[x.lessonType] || 1));
 }
 function ttDivisionGroupSubjects(key){
   const set = new Set();
@@ -38544,11 +38907,13 @@ function ttPlaceDivisionClusters(keys, validKeys, result){
         if(entries.every(e => holds(e, day, blk))){ have++; usedDays[day] = (usedDays[day] || 0) + 1; blk.forEach(p => taken.add(p.id)); }
       });
     });
-    let need = perWeek - have, noTeacher = 0;
+    const room = Math.min(...entries.map(e => Math.min(...e.g.members.map(m => ttRemainingPeriods(e.key, m.subject)))));
+    let need = Math.min(len === 1 ? perWeek : perWeek - have, Math.floor(room / len)), noTeacher = 0;
     const slotFree = (day, blk) => entries.every(e => blk.every(p => {
       const c = cellAt(e.key, day, p.id);
       if(c && c.subject) return false;
       if(timetableClassTimeOffAt(day, p.id, e.key) === 'unavailable') return false;
+      if(ttSecondDouble(e.key, day, blk.map(x => x.id), e.g.members[0].subject)) return false;
       return e.g.members.every(m => timetableSubjectTimeOffAt(day, p.id, m.subject) !== 'unavailable' && !ttNoFollowClash(e.key, day, p.id, m.subject, blk.map(x => x.id)));
     }));
     const personOk = (name, day, blk) => blk.every(p => timetableTeacherTimeOffAt(day, p.id, name) !== 'unavailable' && !ttTeacherBusyOutside(day, p.id, name, keySet));
@@ -38642,11 +39007,13 @@ function ttPlaceDivisionGroups(onlyKey){
           }
         });
       });
-      let need = g.perWeek - have;
+      const room = Math.min(...g.members.map(m => ttRemainingPeriods(key, m.subject)));
+      let need = Math.min(len === 1 ? g.perWeek : g.perWeek - have, Math.floor(room / len));
       const slotFree = (day, blk) => blk.every(p => {
         const c = cellAt(day, p.id);
         if(c && c.subject) return false;
         if(timetableClassTimeOffAt(day, p.id, key) === 'unavailable') return false;
+        if(ttSecondDouble(key, day, blk.map(x => x.id), g.members[0].subject)) return false;
         return g.members.every(m =>
           timetableSubjectTimeOffAt(day, p.id, m.subject) !== 'unavailable' &&
           !ttNoFollowClash(key, day, p.id, m.subject, blk.map(x => x.id)));
@@ -38749,7 +39116,7 @@ function ttPlaceParallelSubjectGroups(onlyGrade){
         TIMETABLE_DAYS.forEach(d => { if(!timetableData[m.key][d]) timetableData[m.key][d] = {}; });
       });
       let perWeek = 0;
-      members.forEach(m => { const w = ttSubjectWeeklyLessonsForClass(sj, m.c); perWeek = Math.max(perWeek, w === null ? 3 : w); });
+      members.forEach(m => { perWeek = Math.max(perWeek, ttRequiredPeriods(sj, m.key).total); });
       if(!perWeek) return;
       const cellAt = (m, day, pid) => timetableData[m.key][day][pid];
       const holds = (m, day, pid) => { const c = cellAt(m, day, pid); return !!(c && c.subject === sj && !(Array.isArray(c.divisions) && c.divisions.length > 1)); };
@@ -38757,7 +39124,7 @@ function ttPlaceParallelSubjectGroups(onlyGrade){
       TIMETABLE_DAYS.forEach(day => lessonPeriods.forEach(p => {
         if(members.every(m => holds(m, day, p.id))){ have++; usedDays[day] = (usedDays[day] || 0) + 1; }
       }));
-      let need = perWeek - have, noTeacher = 0;
+      let need = Math.min(perWeek - have, ...members.map(m => ttRemainingPeriods(m.key, sj))), noTeacher = 0;
       const slotFree = (day, p) => timetableSubjectTimeOffAt(day, p.id, sj) !== 'unavailable' && members.every(m => {
         const c = cellAt(m, day, p.id);
         if(c && c.subject) return false;
@@ -38827,31 +39194,32 @@ function runAutoFillWholeTimetable(clearFirst){
     ? 'Generate new timetable\n\nThis clears the current timetable for every class and creates a brand new one from scratch. Continue?'
     : 'Auto-fill timetable\n\nFills every EMPTY lesson slot for every class using each class\'s assigned subjects and a matching, available teacher. Existing lessons are left untouched. Continue?');
   if(!ok) return;
+  ttSyncLessonsWithAllocation();
   if(clearFirst) clearWholeTimetableData();
 
   const classes = timetableClasses().slice();
   const total = classes.length;
-  let index = 0, totalPlaced = 0, totalSkipped = 0;
-  const noSubjClasses = [];
+  const startData = JSON.stringify(timetableData);
+  // A greedy fill can paint itself into a corner, so the whole school is rebuilt
+  // until every count matches the allocation (or the attempts run out).
+  const MAX_ATTEMPTS = 40, TIME_LIMIT_MS = 20000, started = Date.now();
+  let attempt = 0, index = 0, best = null, run = null;
+  const noSubjClasses = classes.filter(c => !(c.subjects || []).length).map(c => `${c.grade} ${c.stream}`);
+  const begin = () => {
+    attempt++; index = 0;
+    timetableData = JSON.parse(startData);
+    // Joint lessons first, so every class in a joint lesson starts it together.
+    const joint = ttPlaceJointLessons();
+    const div = ttPlaceDivisionGroups();   // grouped division subjects start together
+    const par = ttPlaceParallelSubjectGroups();   // Geo / History, Agric / Business / Computer: same slot in every stream
+    run = { joint, div, par, placed: 0 };
+  };
 
   ttGenProcessing = { pct: 0, label: 'Generating timetable…', sub: `Preparing ${total} class${total===1?'':'es'}…` };
   render();
-  // Joint lessons first, so every class in a joint lesson starts it together.
-  const jointResult = ttPlaceJointLessons();
-  const divResult = ttPlaceDivisionGroups();   // grouped division subjects start together
-  const parResult = ttPlaceParallelSubjectGroups();   // Geo / History, Agric / Business / Computer: same slot in every stream
+  begin();
 
   function step(){
-    if(index >= total){
-      ttGenProcessing = null;
-      render();
-      let msg = `Auto-fill complete.\n\nLessons placed: ${totalPlaced + jointResult.placed + divResult.placed}`;
-      if(totalSkipped) msg += `\nSlots left empty (no available/eligible teacher for any of that class's subjects at that time): ${totalSkipped}`;
-      if(noSubjClasses.length) msg += `\n\nNo subjects assigned yet, so skipped: ${noSubjClasses.join(', ')}. Add subjects to these classes in Manage Classes first.`;
-      msg += ttJointLessonMessage(jointResult) + ttDivisionGroupMessage(divResult) + ttParallelGroupMessage(parResult);
-      alert(msg);
-      return;
-    }
     // Work in ~40ms slices and repaint once per slice (not once per class), so the
     // progress bar stays smooth and the whole timetable is ready much sooner.
     const t0 = Date.now();
@@ -38859,14 +39227,30 @@ function runAutoFillWholeTimetable(clearFirst){
     do {
       c = classes[index];
       const r = autoFillClassTimetable(c);
-      if(r.emptyReason === 'noSubjects'){ noSubjClasses.push(`${c.grade} ${c.stream}`); }
-      else { totalPlaced += r.placed; totalSkipped += r.skipped; }
+      if(!r.emptyReason) run.placed += r.placed;
       index++;
     } while(index < total && Date.now() - t0 < 40);
+
+    if(index >= total){
+      const issues = ttLessonCountIssues();
+      const short = issues.reduce((n, i) => n + Math.abs(i.want - i.got), 0);
+      if(!best || short < best.short) best = { ...run, issues, short, data: timetableData };
+      if(!best.short || attempt >= MAX_ATTEMPTS || Date.now() - started > TIME_LIMIT_MS){
+        timetableData = best.data;
+        ttGenProcessing = null;
+        render();
+        let msg = `Auto-fill complete.\n\nLessons placed: ${best.placed + best.joint.placed + best.div.placed + best.par.placed}`;
+        if(noSubjClasses.length) msg += `\n\nNo subjects assigned yet, so skipped: ${noSubjClasses.join(', ')}. Add subjects to these classes in Manage Classes first.`;
+        msg += ttLessonCountMessage(best.issues) + ttJointLessonMessage(best.joint) + ttDivisionGroupMessage(best.div) + ttParallelGroupMessage(best.par);
+        alert(msg);
+        return;
+      }
+      begin();
+    }
     ttGenProcessing = {
       pct: Math.round((index/total)*100),
       label: 'Generating timetable…',
-      sub: `Placing lessons — ${c.grade} ${c.stream} (${index}/${total})`,
+      sub: `Placing lessons — ${c.grade} ${c.stream} (${index}/${total})${attempt > 1 ? ` · attempt ${attempt}` : ''}`,
     };
     render();
     setTimeout(step, 0);
@@ -38896,6 +39280,7 @@ function autoFillSelectedClassTimetable(){
       setTimeout(step, 140);
       return;
     }
+    ttSyncLessonsWithAllocation();
     const jointResult = ttPlaceJointLessons(timetableClassKey(c));   // keep joint lessons starting together with the other classes
     const divResult = ttPlaceDivisionGroups(timetableClassKey(c));   // grouped division subjects start together
     const parResult = ttPlaceParallelSubjectGroups(c.grade);         // parallel subjects start together in every stream of the form
@@ -38907,8 +39292,7 @@ function autoFillSelectedClassTimetable(){
       render();
       if(r.emptyReason === 'noSubjects'){ alert(`${c.grade} ${c.stream} has no subjects assigned yet. Add subjects in Manage Classes first.`); return; }
       let msg = `Auto-fill complete for ${c.grade} ${c.stream}.\n\nLessons placed: ${r.placed}`;
-      if(r.skipped) msg += `\nSlots left empty (no available/eligible teacher for any of this class's subjects at that time): ${r.skipped}`;
-      msg += ttJointLessonMessage(jointResult) + ttDivisionGroupMessage(divResult) + ttParallelGroupMessage(parResult);
+      msg += ttLessonCountMessage(ttLessonCountIssues(timetableClassKey(c))) + ttJointLessonMessage(jointResult) + ttDivisionGroupMessage(divResult) + ttParallelGroupMessage(parResult);
       alert(msg);
     }, 180);
   }
@@ -39275,9 +39659,10 @@ function ttSaveCardClick(){
   let e = ttCurrentEntry();
   if(!e){
     const type = TIMETABLE_TYPE_OPTIONS[0], term = TIMETABLE_TERM_OPTIONS[0];
-    e = { id: genTimetableId(), name: `${type} \u2014 ${term}`, type, term, dateCreated: todayDDMMYYYY(), data: timetableData };
+    const year = ttDefaultYear();
+    e = { id: genTimetableId(), name: `${type} \u2014 ${term} ${year}`, type, term, year, dateCreated: todayDDMMYYYY(), data: timetableData };
     savedTimetables.unshift(e);
-    timetableMeta = { name: e.name, type, term, savedId: e.id };
+    timetableMeta = { name: e.name, type, term, year: e.year, savedId: e.id };
   }
   if(e.status !== 'posted') e.status = 'saved';
   if(e.type !== "Duty Roster/Rota") e.printSetup = ttPrintSnapshot();   // keep the print-preview choices with the saved timetable
@@ -39313,7 +39698,7 @@ function ttPostCardClick(){
     ? `Re-post "${e.name}"?\n\nThe updated timetable replaces the one currently on teachers' dashboards.`
     : `Post "${e.name}"?\n\nIt becomes the final timetable and is sent to every teacher's dashboard.`)) return;
   savedTimetables.forEach(o => {
-    if(o !== e && o.status === 'posted' && o.type === e.type && o.term === e.term){ o.status = 'saved'; delete o.postedData; delete o.postedPrintSetup; }
+    if(o !== e && o.status === 'posted' && o.type === e.type && o.term === e.term && ttEntryYear(o) === ttEntryYear(e)){ o.status = 'saved'; delete o.postedData; delete o.postedPrintSetup; }
   });
   e.postedData = JSON.parse(JSON.stringify(e.data || {}));
   if(!isDuty){ e.printSetup = ttPrintSnapshot(); e.postedPrintSetup = JSON.parse(JSON.stringify(e.printSetup)); }   // teachers get it exactly as set in the print preview
@@ -39375,7 +39760,7 @@ function ttDutyTermRange(){
   const e = ttCurrentEntry();
   const term = (e && e.term) || "Term 1";
   const info = getCurrentTermInfo();
-  const years = [info.year, ...Object.keys(termDates).sort().reverse()];
+  const years = (e && e.year) ? [e.year] : [info.year, ...Object.keys(termDates).sort().reverse()];
   for(const y of years){
     const r = termDates[y] && termDates[y][term];
     if(r && r.start && r.end) return r;
@@ -39551,7 +39936,7 @@ function ttDutySetPrintSetup(o){ Object.assign(ttDutyPrintSetup, o || {}); }
 // numbered table rows and the term label ("TERM 1-2026").
 function ttDutySheetData(){
   const d = ttDutyEntry(); const e = ttCurrentEntry(); if(!d || !e) return null;
-  const yr = (d.start || d.end || '').slice(0,4) || String(new Date().getFullYear());
+  const yr = (d.start || d.end || '').slice(0,4) || e.year || String(new Date().getFullYear());
   const rows = d.rows.length ? d.rows : Array.from({length:13}, () => ({ week:'', range:'', day:[], night:[], remarks:'' }));
   return {
     name: e.name,
@@ -39794,7 +40179,7 @@ function renderDutyRosterPage(){
       <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
         <div>
           <h3 style="margin:0;">${e.name}</h3>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Duty Roster/Rota — ${e.term}${weeks.length ? ` · ${weeks.length} weeks` : ' · set start and end dates'} · changes are saved automatically</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Duty Roster/Rota — ${e.term} ${ttEntryYear(e)}${weeks.length ? ` · ${weeks.length} weeks` : ' · set start and end dates'} · changes are saved automatically</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-ghost" style="width:auto;" onclick="ttDutyFillAllWeeks()"><i class="fa-solid fa-calendar-week"></i>&nbsp;Add all term weeks</button>
@@ -39870,7 +40255,7 @@ function renderTimetableFolderPage(){
         <td style="color:var(--muted);">${idx+1}</td>
         <td>
           <div style="font-weight:700;">${t.name}${isActive ? ' <span style="font-size:10.5px;font-weight:700;color:#16a34a;background:#eafaf3;padding:2px 8px;border-radius:0;margin-left:6px;">ACTIVE</span>' : ''}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${t.type} \u2014 ${t.term} \u2014 <strong style="color:${t.status==='posted'?'#16a34a':t.status==='saved'?'#b45309':'var(--muted)'};">${t.status==='posted'?'Posted':t.status==='saved'?'Saved (not posted)':'Draft'}</strong></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${t.type} \u2014 ${t.term} ${ttEntryYear(t)} \u2014 <strong style="color:${t.status==='posted'?'#16a34a':t.status==='saved'?'#b45309':'var(--muted)'};">${t.status==='posted'?'Posted':t.status==='saved'?'Saved (not posted)':'Draft'}</strong></div>
         </td>
         <td style="color:var(--muted);">${t.dateCreated}</td>
         <td>
@@ -39977,11 +40362,13 @@ function renderTimetableWholeGrid(){
 // Compact row label for the Whole Timetable's dense grid — grade's short
 // name (Settings > Grades, e.g. "GRD 10") plus the stream's own short code
 // (Settings > Streams, e.g. "N"), concatenated with no space: "GRD 10N".
+// Class names on timetables read "10 N", not "GRD 10 N".
+function ttNoGrd(v){ return String(v || '').replace(/^\s*(grade|grd)\.?\s*(?=\d)/i, ''); }
 function timetableCompactClassLabel(classObj){
   const gradeShort = GRADE_SHORT_NAMES[classObj.grade] || autoGradeShortName(classObj.grade);
   const streamObj = streams.find(s => s.name === classObj.stream);
   const streamShort = (streamObj && streamObj.short) || autoStreamShortName(classObj.stream);
-  return `${gradeShort}${streamShort}`;
+  return `${ttNoGrd(gradeShort)} ${streamShort}`.trim();
 }
 // Dense color-coded overview: every period of every day (lessons AND
 // breaks) as one small cell per class row, colored solidly by subject with
@@ -40684,7 +41071,7 @@ function ttSubjectClassLabel(key){
   const c = classObjFromKey(key);
   if(!c) return timetableClassKeyLabel(key).toUpperCase();
   const gradeShort = GRADE_SHORT_NAMES[c.grade] || autoGradeShortName(c.grade) || c.grade || "";
-  return `${gradeShort} ${c.stream || ""}`.trim().toUpperCase();
+  return `${ttNoGrd(gradeShort)} ${c.stream || ""}`.trim().toUpperCase();
 }
 // Every class that has `subject` in this day/period (a split lesson counts
 // once per class), sorted for a stable label.
@@ -41376,8 +41763,7 @@ function buildStreamsTimetablePdf(classes){
     });
 
     ttPdfDrawCornerLogo(doc, margin, dayW, headRowHeight, y);
-    const columnStyles = { 0:{ cellWidth:dayW } };
-    columnMeta.forEach((cm, i) => { columnStyles[i+1] = { cellWidth: (cm.type === "break" ? ttPdfBreakUnits(cm.period, 22) : 40) * restUnit }; });
+    const columnStyles = ttPdfColumnStyles(columnMeta, dayW, availWidth);
 
     doc.autoTable({
       startY:y, margin:{left:margin,right:margin}, tableWidth:availWidth,
@@ -41449,7 +41835,7 @@ function ttTeacherPdfClassLabel(classKey){
   const gradeShort = GRADE_SHORT_NAMES[c.grade] || autoGradeShortName(c.grade) || c.grade || "";
   const streamObj = streams.find(st => st.name === c.stream);
   const streamShort = (streamObj && streamObj.short) || autoStreamShortName(c.stream) || c.stream || "";
-  return `${gradeShort}${streamShort}`.trim();
+  return `${ttNoGrd(gradeShort)} ${streamShort}`.trim();
 }
 function buildTeachersTimetablePdf(onlyTeachers){
   const ttTeacherSet = onlyTeachers || teachersList;
@@ -41606,8 +41992,7 @@ function buildTeachersTimetablePdf(onlyTeachers){
       }catch(e){ /* unsupported image, skip */ }
     }
 
-    const columnStyles = { 0:{ cellWidth:dayW } };
-    columnMeta.forEach((cm, i) => { columnStyles[i+1] = { cellWidth: (cm.type === "break" ? ttPdfBreakUnits(cm.period, 22) : 40) * restUnit }; });
+    const columnStyles = ttPdfColumnStyles(columnMeta, dayW, availWidth);
 
     doc.autoTable({
       startY:y, margin:{left:margin,right:margin}, tableWidth:availWidth,
@@ -42093,8 +42478,7 @@ function buildSubjectsTimetablePdf(){
       }catch(e){ /* unsupported image, skip */ }
     }
 
-    const columnStyles = { 0:{ cellWidth:dayW } };
-    columnMeta.forEach((cm, i) => { columnStyles[i+1] = { cellWidth: (cm.type === "break" ? ttPdfBreakUnits(cm.period, 22) : 40) * restUnit }; });
+    const columnStyles = ttPdfColumnStyles(columnMeta, dayW, availWidth);
 
     doc.autoTable({
       startY:y, margin:{left:margin,right:margin}, tableWidth:availWidth,
@@ -42704,8 +43088,7 @@ function buildRoomsTimetablePdf(onlyRooms){
       }
       return row;
     });
-    const columnStyles = { 0:{ cellWidth:dayW } };
-    columnMeta.forEach((cm, i) => { columnStyles[i+1] = { cellWidth: (cm.type === "break" ? ttPdfBreakUnits(cm.period, 22) : 40) * restUnit }; });
+    const columnStyles = ttPdfColumnStyles(columnMeta, dayW, availWidth);
     doc.autoTable({
       startY:y, margin:{left:margin,right:margin}, tableWidth:availWidth,
       head, body, theme:"grid",
@@ -43595,6 +43978,9 @@ function renderTimetableNewModal(){
   const termOpts = TIMETABLE_TERM_OPTIONS.map(t =>
     `<option value="${t}" ${t===timetableNewFormData.term?'selected':''}>${t}</option>`
   ).join('');
+  const yearOpts = ttYearOptions().map(y =>
+    `<option value="${y}" ${y===timetableNewFormData.year?'selected':''}>${y}</option>`
+  ).join('');
   return `
     <div class="preview-overlay" onclick="if(event.target===this) closeTimetableNewModal()">
       <div class="preview-modal" style="max-width:440px;">
@@ -43609,6 +43995,9 @@ function renderTimetableNewModal(){
             </label>
             <label class="field"><span>Term</span>
               <select onchange="setTimetableNewField('term', this.value)">${termOpts}</select>
+            </label>
+            <label class="field"><span>Year</span>
+              <select onchange="setTimetableNewField('year', this.value)">${yearOpts}</select>
             </label>
           </div>
           <div style="margin-top:10px;font-size:12px;color:var(--muted);">
@@ -46118,6 +46507,7 @@ function importTtLessonsFromClasses(){
       l.teacher = match ? teacherFullName(match) : (c.teacher || "");
       l.subject = subj;
       l.classKeys = [key];
+      if(ttAllocationRow(subj, c)) l.perWeek = ttRequiredPeriods(subj, key).singles;
       l.id = `lsn_${Date.now()}_${added}`;
       ttLessonsList.push(l);
       existing.add(sig);
@@ -46206,7 +46596,7 @@ function ttAutoFillLessons(key, onlySubject, onlyTeacher){
       const r = (rows || []).find(x => same(x.subject, subj));
       if(r){ singles = Number(r.singles) || 0; doubles = Number(r.doubles) || 0; break; }
     }
-    if(singles === null){ singles = 4; }
+    if(singles === null){ singles = 4; }   // not on the Lessons Allocation sheet: edit in the lesson dialog
     add(subj, teacher, singles, 'Single');
     add(subj, teacher, doubles, 'Double');
   });
@@ -46869,7 +47259,7 @@ const BOM_TABS = [
   { key:"profile", label:"Manage Profile", icon:"fa-id-card" },
   { key:"committee", label:"Committee", icon:"fa-people-group" },
 ];
-let bomTab = "profile";
+let bomTab = "";
 function setBomTab(key){ bomTab = key; render(); }
 
 const BOM_POSITIONS = [
@@ -47081,8 +47471,7 @@ function renderBomPage(){
 
   return `
     ${pageHeader("Board of Management", "BOM members, meetings & minutes")}
-    ${toolbar}
-    ${body}
+    ${subCardView(bomTab, toolbar, body, 'setBomTab')}
   `;
 }
 
@@ -47135,7 +47524,7 @@ function renderStudentsPanel(){
     default: inner = renderAddStudentTab();
   }
 
-  return `${toolbar}${inner}`;
+  return subCardView(studentTab, toolbar, inner, 'setStudentTab');
 }
 
 // Shared Registration title bar — also shown on the standalone Classes/
@@ -52363,7 +52752,7 @@ function renderTranscriptPreview(){
   const profile = getSchoolProfile(currentSchool);
   const contactLines = [profile.address, profile.phone, profile.email, profile.website].filter(Boolean).map(l => `<div>${l}</div>`).join('');
 
-  const headCols = ['Exam','Term','Mean Marks','Mean Grade']
+  const headCols = ['Exam','Term','Mean Marks',(isEight44Grade(grade) ? 'Mean Grades' : 'Mean Grade')]
     .concat(transcriptOptions.showTotalPoints ? ['Total Points'] : [])
     .concat(transcriptOptions.showOverallPosition ? ['Overall Position'] : [])
     .concat(transcriptOptions.showStreamPosition ? ['Stream Position'] : []);
@@ -52747,7 +53136,7 @@ async function downloadTranscriptPdf(){
   y += 26;
   if(textX > marginLeft) y = Math.max(y, photoTop + photoSize + 16);   // table starts below the photo
 
-  const headers = ['Exam','Term','Mean Marks','Mean Grade']
+  const headers = ['Exam','Term','Mean Marks',(isEight44Grade(grade) ? 'Mean Grades' : 'Mean Grade')]
     .concat(transcriptOptions.showTotalPoints ? ['Total Points'] : [])
     .concat(transcriptOptions.showOverallPosition ? ['Overall Position'] : [])
     .concat(transcriptOptions.showStreamPosition ? ['Stream Position'] : []);
@@ -57374,7 +57763,7 @@ function renderFinance(){
     </div>
   `;
 
-  return `${titleBar}${tabRow}${body}${stepNav}`;
+  return `${titleBar}${subCardView(financeTab, tabRow, body + stepNav, 'setFinanceTab')}`;
 }
 
 function setLibrarySearch(v){
@@ -58745,7 +59134,7 @@ function renderBoarding(){
     case "reports": body = renderBoardingReportsTab(); break;
     default: body = renderBoardingDormsTab();
   }
-  return `<div class="stores-module">${tabRow}${body}</div>`;
+  return `<div class="stores-module">${subCardView(boardingTab, tabRow, body, 'setBoardingTab')}</div>`;
 }
 
 // ===================== STORES MODULE =====================
@@ -59289,7 +59678,7 @@ function renderStores(){
     case "reports": body = renderStoresReportsTab(); break;
     default: body = renderStoresInventoryTab();
   }
-  return `<div class="stores-module">${tabRow}${body}</div>`;
+  return `<div class="stores-module">${subCardView(storesTab, tabRow, body, 'setStoresTab')}</div>`;
 }
 
 // ===================== LABORATORY MODULE =====================
@@ -59323,7 +59712,7 @@ function studentLabPendingFines(admissionNumber){
   return labFines.filter(f => f.admissionNumber === admissionNumber && f.status === "Pending");
 }
 const LAB_URGENCY = ["Low","Normal","Urgent"];
-let labTab = "inventory";
+let labTab = "";
 let labSearch = "";
 let labRoomFilter = "";
 let labMsg = "";
@@ -59464,7 +59853,8 @@ function renderLaboratory(){
     default: body = renderLabInventoryTab();
   }
   const msg = labMsg ? `<div class="panel" style="padding:10px 14px;margin-bottom:16px;border-left:4px solid #0057FF;">${labEsc(labMsg)}</div>` : '';
-  return `<div class="stores-module">${tabRow}${msg}${body}</div>`;
+  if(currentUserRole === "Bursar") return `<div class="stores-module">${tabRow}${msg}${body}</div>`;
+  return `<div class="stores-module">${subCardView(labTab, tabRow, msg + body, 'setLabTab')}</div>`;
 }
 function labOpts(list, ph){ return `<option value="" selected disabled>${ph}</option>` + list.map(o => `<option value="${labEsc(o)}">${labEsc(o)}</option>`).join(''); }
 
@@ -59805,7 +60195,7 @@ function renderLibrary(){
     default: body = renderLibraryBooksTab();
   }
 
-  return `${tabRow}${body}`;
+  return subCardView(libraryTab, tabRow, body, 'setLibraryTab');
 }
 
 function toggleClub(name){
@@ -64788,7 +65178,7 @@ document.addEventListener('click', e => { if(e.target && e.target.closest && e.t
 document.addEventListener('keydown', e => { if(e.key === 'Escape') mCloseNav(); });
 function mOpenSheet(name){ mSheet = (mSheet === name ? null : name); renderMobileChrome(); if(mSheet === 'search'){ const i = document.getElementById('mSearchInput'); if(i) i.focus(); } }
 function mCloseSheet(){ mSheet = null; renderMobileChrome(); }
-function mGo(key){ mSheet = null; mCloseNav(); if(canAccessModule(key)){ if(key==='sysdev') sdMainTab = 'home'; active = key; } render(); }
+function mGo(key){ mSheet = null; mCloseNav(); if(canAccessModule(key)){ if(key===active) resetSubCards(key); if(key==='sysdev') sdMainTab = 'home'; active = key; } render(); }
 function mSearchModules(q){
   q = String(q || '').trim().toLowerCase();
   const el = document.getElementById('mSearchMods');
@@ -64962,9 +65352,42 @@ function _scrollRestore(s){
   }catch(_e){}
 }
 function render(){ invoicesDirty = true; const _snap = _focusSnapshot(), _sc = _scrollSnapshot(); __renderCore(); _focusRestore(_snap); _scrollRestore(_sc); }
+// Merit lists auto-fit their box: fewer columns = bigger text, more columns = smaller text. Text stays between
+// 75% and 160% of its normal size; below that the table scrolls sideways.
+function fitMeritTables(root){
+  (root || document).querySelectorAll('table.merit-table, table.kx-merit').forEach(t => {
+    const box = t.parentElement, cs = getComputedStyle(box);
+    const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if(!(room > 0)) return;   // not on screen
+    t.style.zoom = ''; t.style.minWidth = '0'; t.style.width = 'auto';
+    const natural = t.offsetWidth;
+    t.style.minWidth = ''; t.style.width = '';
+    if(natural) t.style.zoom = Math.min(1.6, Math.max(0.75, Math.floor(room / natural * 100) / 100));
+  });
+}
+window.addEventListener('resize', () => { fitMeritTables(); fitTimetables(); });
+window.addEventListener('orientationchange', () => setTimeout(() => { fitMeritTables(); fitTimetables(); }, 250));
+// Teacher's timetable: the whole sheet scales to the width of the screen, so it never scrolls sideways.
+function fitTimetables(){
+  document.querySelectorAll('.tp-paper[data-fit-width]').forEach(el => {
+    const room = el.parentElement.clientWidth, need = Number(el.dataset.fitWidth);
+    if(!(room > 0 && need > 0)) return;   // not on screen
+    el.style.width = room < need ? need + 'px' : '';
+    el.style.zoom = room < need ? Math.floor(room / need * 1000) / 1000 : '';
+  });
+}
+// some merit lists are drawn outside render() (pop-ups, tab switches), so fit whenever one appears
+if(window.MutationObserver){
+  let queued = false;
+  new MutationObserver(() => {
+    if(queued) return; queued = true;
+    requestAnimationFrame(() => { queued = false; fitMeritTables(); fitTimetables(); });
+  }).observe(document.documentElement, { childList:true, subtree:true });
+}
 function __renderCore(){
   uppercaseLiveNames();
   if(!canAccessModule(active)) active = firstAllowedModule();
+  if(subCardPage !== active){ resetSubCards(subCardPage); subCardPage = active; }
   const active_focus = document.activeElement;
   const activeId = active_focus && active_focus.id ? active_focus.id : null;
   const hasSelection = activeId && typeof active_focus.selectionStart === "number";
@@ -64977,6 +65400,7 @@ function __renderCore(){
   try{ renderMobileChrome(); }catch(e){ console.error(e); }
   document.getElementById('content').innerHTML = renderPage();
   try{ ttFitTeacherNames(document.getElementById('content')); }catch(e){}
+  try{ fitMeritTables(); fitTimetables(); }catch(e){}
   renderClassListPreviewModal();
   renderSmsModal();
   renderStudentProfileModal();
@@ -68097,6 +68521,120 @@ if(isLoggedIn){
   });
 })();
 </script>
+<style id="masms-card-focus-css">
+  .mf-hide{display:none !important;}
+  .mf-wide{grid-template-columns:minmax(0,1fr) !important;grid-template-areas:none !important;}
+  .mf-wide > *{grid-area:auto !important;grid-column:1 / -1 !important;}
+  .mf-bar{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap;}
+  .mf-bar button{border:1px solid #152c58;background:#152c58;color:#fff;font:600 13px/1 inherit;padding:9px 14px;cursor:pointer;}
+  .mf-bar button + button{background:#fff;color:#152c58;}
+  @media print{.mf-bar{display:none !important;}}
+</style>
+<script id="masms-card-focus">
+/* Card focus: clicking a card or sub card hides the others, in every module.
+   - Tab/tile cards (buttons): the other tiles of the same set are hidden; the content they open stays.
+   - Content cards (panels, stat cards): every other card is hidden.
+   Back undoes one step, "Show all cards" (or Esc) undoes all. Changing module resets. */
+(function(){
+  var CARDS = '.panel,.settings-card,.stat-card,.dash2-stat-card,.dash2-an-card,.dash2-an-sum-card,.hm-stat,.hm-card,.spc,' +
+    '.reg-card,.finance-tab-card,.library-tab-card,.teacher-home-tab-card,.action-card,.step-card,.bsms-mode-card,.bsms-method-card,.bsms-table-card,' +
+    '.club-card,.portal-card,.sp-card,.se-card,.tc-card,.kpi-card,.grade-group-card,.curriculum-switch-card,.profile-preview-card,.recent-payments-card,.ai-card,.tt-ribbon';
+  var CONTROLS = 'button,a,input,select,textarea,label,summary,option,[onclick],[contenteditable="true"],[draggable="true"]';
+  var ROOTS = ['content', 'portalAppRoot'];
+  var stack = [], observer = null;
+
+  function roots(){ return ROOTS.map(function(id){ return document.getElementById(id); }).filter(Boolean); }
+  function isTile(el){ return el.tagName === 'BUTTON' || el.hasAttribute('onclick'); }
+  function heading(el){
+    var h = el.querySelector('h1,h2,h3,h4,h5,.panel-title,.reg-card-label,.title,.step-card-label,.hm-stat-label,.stat-label,.dash2-stat-label');
+    return h ? h.textContent.replace(/[0-9]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+  }
+  // A card must be found again after the page is redrawn, so it is described rather than remembered.
+  function keyOf(root, el){
+    var cls = Array.prototype.filter.call(el.classList, function(c){ return c !== 'active' && c !== 'done' && c !== 'locked' && c.indexOf('mf-') !== 0; }).join('.');
+    var name = (isTile(el) && el.getAttribute('onclick')) || el.id || heading(el);
+    var base = el.tagName + '.' + cls + '|' + name;
+    var same = Array.prototype.filter.call(root.querySelectorAll(CARDS), function(c){ return c.tagName === el.tagName && c.classList[0] === el.classList[0]; });
+    return { base: base, nth: name ? -1 : same.indexOf(el) };
+  }
+  function find(root, key){
+    var all = root.querySelectorAll(CARDS);
+    for(var i = 0; i < all.length; i++){
+      var k = keyOf(root, all[i]);
+      if(k.base === key.base && k.nth === key.nth) return all[i];
+    }
+    return null;
+  }
+  function others(root, card){
+    if(isTile(card)) return Array.prototype.filter.call(card.parentElement.children, function(c){ return c !== card && c.matches(CARDS); });
+    return Array.prototype.filter.call(root.querySelectorAll(CARDS), function(c){ return c !== card && !c.contains(card) && !card.contains(c); });
+  }
+  function hidden(el){ return el.classList.contains('mf-hide'); }
+
+  function apply(){
+    if(observer) observer.disconnect();
+    var moduleNow = typeof active === 'string' ? active : '';
+    stack = stack.filter(function(s){ return s.module === moduleNow; });
+    roots().forEach(function(root){
+      root.querySelectorAll('.mf-hide,.mf-wide').forEach(function(e){ e.classList.remove('mf-hide', 'mf-wide'); });
+      var bar = root.querySelector('.mf-bar'); if(bar) bar.remove();
+    });
+    var kept = [];
+    for(var i = 0; i < stack.length; i++){
+      var s = stack[i], root = document.getElementById(s.root), card = root && find(root, s.key);
+      if(!card || hidden(card)) break;            // the page moved on: show everything from here
+      var list = others(root, card);
+      list.forEach(function(c){ c.classList.add('mf-hide'); });
+      list.forEach(function(c){                    // drop wrappers left empty, so no blank gaps remain
+        for(var p = c.parentElement; p && p !== root && !p.contains(card) && Array.prototype.every.call(p.children, hidden); p = p.parentElement) p.classList.add('mf-hide');
+      });
+      if(!isTile(card)) for(var a = card.parentElement; a && a !== root; a = a.parentElement){
+        if(Array.prototype.filter.call(a.children, function(c){ return !hidden(c); }).length === 1) a.classList.add('mf-wide');
+      }
+      kept.push(s);
+    }
+    stack = kept;
+    if(stack.length){
+      var host = document.getElementById(stack[stack.length - 1].root);
+      var el = document.createElement('div');
+      el.className = 'mf-bar';
+      el.innerHTML = '<button type="button" data-mf="back">&#8592; Back</button>' + (stack.length > 1 ? '<button type="button" data-mf="all">Show all cards</button>' : '');
+      host.insertBefore(el, host.firstChild);
+    }
+    watch();
+  }
+  function watch(){
+    if(!observer) observer = new MutationObserver(apply);
+    roots().forEach(function(r){ observer.observe(r, { childList: true, subtree: true }); });
+  }
+  function reset(){ if(stack.length){ stack = []; apply(); } }
+
+  document.addEventListener('click', function(e){
+    var t = e.target; if(!t || !t.closest) return;
+    var bar = t.closest('[data-mf]');
+    if(bar){ if(bar.getAttribute('data-mf') === 'all') stack = []; else stack.pop(); apply(); return; }
+    if(t.closest('.nav-item,.subbar-tab,#mChromeRoot')){ reset(); return; }   // menu: always start with every card showing
+    var card = t.closest(CARDS); if(!card) return;
+    var root = roots().filter(function(r){ return r.contains(card); })[0]; if(!root) return;
+    // Using a button, box or link INSIDE a card must not rearrange the screen.
+    var control = t.closest(CONTROLS);
+    if(control && control !== card && card.contains(control)) return;
+    if(!isTile(card) && String(window.getSelection ? window.getSelection() : '')) return;   // selecting text
+    if(!others(root, card).some(function(c){ return !hidden(c); })) return;                 // nothing to hide
+    var moduleNow = typeof active === 'string' ? active : '';
+    stack.push({ module: moduleNow, root: root.id, key: keyOf(root, card) });
+    setTimeout(function(){                         // after the card's own action has redrawn the page
+      apply();
+      var shown = root.querySelector('.mf-bar'); if(shown) shown.scrollIntoView({ block: 'nearest' });
+    }, 0);
+  }, true);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !(e.target.matches && e.target.matches('input,select,textarea'))) reset();
+  });
+  watch();
+})();
+</script>
 <script>/* MASMS on-device storage: keeps a full snapshot of the app's data on the phone/browser itself
    (IndexedDB, falling back to localStorage), restores it on start, and keeps one older copy.
    Works with no internet or server. Cloud sync (cloud-sync.js) still runs on top when signed in.
@@ -69104,6 +69642,44 @@ if(isLoggedIn){
   }
   return { fit: fit, isKey: isKey, apply: apply, options: options, init: init };
 });
+</script>
+<script>// Phones have no right-click: press and hold a timetable part to open its Print setup.
+(function () {
+  var timer = 0, firedAt = 0;
+  var css = document.createElement('style');
+  css.textContent = '@media (pointer:coarse){[oncontextmenu*="Setup"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}' +
+    '@media (max-width:700px),(max-height:500px){.preview-modal.tt-printsetup-scaled{transform:none;width:96vw;max-height:88vh;max-height:88dvh;overflow:auto}}';
+  document.head.appendChild(css);
+  function stop() { clearTimeout(timer); timer = 0; }
+  document.addEventListener('touchstart', function (e) {
+    stop();
+    var el = e.target.closest && e.target.closest('[oncontextmenu*="Setup"]');
+    if (!el || e.touches.length !== 1) return;
+    var x = e.touches[0].clientX, y = e.touches[0].clientY, t = e.target, fired = false;
+    function move(ev) {
+      var p = ev.touches[0];
+      if (ev.touches.length !== 1 || Math.abs(p.clientX - x) > 10 || Math.abs(p.clientY - y) > 10) stop();
+    }
+    // listen on the touched node itself: opening the dialog re-renders and detaches it
+    function end(ev) {
+      stop();
+      if (fired && ev.cancelable) ev.preventDefault();   // no tap after a long press
+      t.removeEventListener('touchmove', move); t.removeEventListener('touchend', end); t.removeEventListener('touchcancel', end);
+    }
+    t.addEventListener('touchmove', move, { passive: true });
+    t.addEventListener('touchend', end); t.addEventListener('touchcancel', end);
+    timer = setTimeout(function () {
+      fired = true; firedAt = Date.now();
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    }, 500);
+  }, { capture: true, passive: true });
+  // Android also raises its own contextmenu on long press: never open twice
+  document.addEventListener('contextmenu', function (e) {
+    if (!e.isTrusted) return;
+    if (Date.now() - firedAt < 1200) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else stop();
+  }, true);
+})();
 </script>
 </body>
 </html>

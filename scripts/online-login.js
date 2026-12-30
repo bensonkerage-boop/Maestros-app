@@ -200,7 +200,7 @@
   // ---- Location before sign-in ----
   // The Login Monitor shows where every login came from, so the phone's location must be on before anyone signs in. The permission prompt
   // appears as soon as the person taps the user name / password box (so the answer is ready by the time they press Log In), and again on
-  // Log In if it was not answered. A device with no location feature at all is not blocked. Set window.MASMS_REQUIRE_LOCATION = false to switch this off.
+  // Log In if it was not answered. A device that cannot give its location cannot sign in. Set window.MASMS_REQUIRE_LOCATION = false to switch this off.
   var locCache = null;
   function locMsg(kind){
     if(kind === 'denied') return 'Location is turned off for MASMS, and it must be on to log in. Open your phone Settings > Apps > MASMS > Permissions > Location > Allow, then come back and tap Log In. (In a web browser: tap the lock icon next to the address > Permissions > Location > Allow.)';
@@ -208,8 +208,9 @@
     return 'Your phone\'s Location (GPS) is switched off or unavailable. Pull down the top menu of your phone, turn Location on, then tap Log In again.';
   }
   function getLoc(){
-    if(window.MASMS_REQUIRE_LOCATION === false || typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve({ ok: true, skipped: true });
-    if(locCache && Date.now() - locCache.at < 300000) return Promise.resolve(locCache);
+    if(window.MASMS_REQUIRE_LOCATION === false) return Promise.resolve({ ok: true, skipped: true });
+    if(typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve({ ok: false, kind: 'unavailable' });
+    // asked afresh every time, so switching location off takes effect on the very next sign-in
     return new Promise(function(res){
       var done = false, t = null;
       function fin(v){ if(done) return; done = true; clearTimeout(t); res(v); }
@@ -219,8 +220,8 @@
           locCache = { ok: true, lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5, acc: Math.round(p.coords.accuracy || 0), at: Date.now() };
           window.MASMS_LAST_GPS = locCache; fin(locCache);
         }, function(e){ fin({ ok: false, kind: (e && e.code === 1) ? 'denied' : (e && e.code === 3) ? 'timeout' : 'unavailable' }); },
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
-      }catch(e){ fin({ ok: true, skipped: true }); }
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
+      }catch(e){ fin({ ok: false, kind: 'unavailable' }); }
     });
   }
   try{
@@ -229,6 +230,30 @@
       if((id === 'login_username' || id === 'login_password') && active()) getLoc();
     }, true);
   }catch(e){}
+
+  // A box that tells the person how to turn location on, and checks again when they have.
+  function locPrompt(kind){
+    var old = document.getElementById('masms_loc'); if(old) old.remove();
+    var box = document.createElement('div'); box.id = 'masms_loc';
+    box.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px');
+    box.innerHTML = '<div style="background:#fff;color:#0f172a;border-radius:14px;padding:20px;max-width:360px;width:100%;font:14px/1.5 sans-serif">' +
+      '<h3 style="margin:0 0 8px;font-size:18px">Turn on location to log in</h3><p id="masms_loc_msg" style="margin:0 0 14px"></p>' +
+      '<button type="button" id="masms_loc_go" style="width:100%;padding:11px;border:0;border-radius:8px;background:#1D4ED8;color:#fff;font-weight:700">Turn on location</button>' +
+      '<button type="button" id="masms_loc_no" style="width:100%;padding:9px;margin-top:8px;border:0;background:none;color:#475569">Cancel</button></div>';
+    document.body.appendChild(box);
+    var msg = box.querySelector('#masms_loc_msg'), btn = box.querySelector('#masms_loc_go');
+    msg.textContent = locMsg(kind);
+    box.querySelector('#masms_loc_no').onclick = function(){ box.remove(); };
+    btn.onclick = function(){
+      btn.disabled = true; btn.textContent = 'Checking…';
+      getLoc().then(function(l){
+        if(!l.ok){ btn.disabled = false; btn.textContent = 'Turn on location'; msg.textContent = locMsg(l.kind); return; }
+        box.remove();
+        var u = document.getElementById('login_username'), p = document.getElementById('login_password'), b = loginBtn();
+        if(u && u.value && p && p.value && b) b.click();
+      });
+    };
+  }
 
   var checking = false, gen = 0, busyT = [], dog = null, btnHtml = null;
   // The Log In button shows that something is happening (it used to look dead for up to 30 s while a slow server answered) and says
@@ -257,13 +282,13 @@
     var locP = getLoc(), locNow = null;
     locP.then(function(l){
       locNow = l;
-      if(!l.ok && l.kind !== 'timeout' && checking && myGen === gen){ gen++; endCheck(); say(locMsg(l.kind)); }
+      if(!l.ok && l.kind !== 'timeout' && checking && myGen === gen){ gen++; endCheck(); locPrompt(l.kind); }
     });
     // an attempt the watchdog gave up on must not open the sign-in later; and nobody signs in without the location answer
     var go = function(){
       if(myGen !== gen) return;
       var a = arguments;
-      function after(l){ if(myGen !== gen) return; endCheck(); if(!l.ok){ say(locMsg(l.kind)); return; } go0.apply(null, a); }
+      function after(l){ if(myGen !== gen) return; endCheck(); if(!l.ok){ locPrompt(l.kind); return; } go0.apply(null, a); }
       if(locNow) return after(locNow);
       checking = true; btnText('Waiting for location…');
       locP.then(after);

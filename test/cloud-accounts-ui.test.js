@@ -54,3 +54,22 @@ test('anyone else who is signed in to the app cannot open the cloud panel or sig
   expect(texts()).not.toContain('Sign out'); expect(texts()).not.toContain('Sync now');
   expect(document.body.textContent).toMatch(/Only the System Developer can connect or change the cloud sign-in/);
 });
+
+test('the platform owner can delete a registered school after typing its name; it leaves the dashboard list too', async () => {
+  setup({ username: 'boss', role: 'admin', tenant: 'default', tenantName: 'Platform', platform: true });
+  const base = window.fetch;
+  window.fetch = jest.fn((url, opt) => (/\/schools$/.test(url) && !(opt && opt.method === 'POST'))
+    ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ schools: [{ code: 'temp', name: 'Temp School', active: true, canDelete: true, deletable: false, users: 1, lastSaved: null }] }) })
+    : base(url, opt));
+  window.eval(`var sdSchools=[{id:1,name:'Temp School',cloudCode:'temp'},{id:2,name:'Keep School',cloudCode:'keep'}]; function removeSchool(n){ schools=schools.filter(x=>x!==n); }`);
+  await jest.advanceTimersByTimeAsync(10); await flush();
+  window.MASMS_CLOUD.click();
+  const press = async label => { [...document.querySelectorAll('button')].find(b => b.textContent === label).click(); await flush(); };
+  const deletes = () => window.fetch.mock.calls.filter(c => c[1] && c[1].method === 'DELETE').map(c => c[0]);
+  await press('All schools');
+  window.prompt = () => 'wrong name'; await press('Delete');
+  expect(deletes()).toEqual([]);
+  window.prompt = () => 'temp school'; await press('Delete');
+  expect(deletes()).toEqual([expect.stringMatching(/\/schools\/temp\?removed=1$/)]);
+  expect(window.eval('sdSchools.map(s => s.name)')).toEqual(['Keep School']);
+});

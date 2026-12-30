@@ -617,12 +617,20 @@
     }).catch(function(e){ alert(e.message); });
   }
 
+  function forgetRegistered(code,name){
+    if(typeof sdSchools==='undefined') return;
+    var gone=sdSchools.filter(function(s){ return s.cloudCode?s.cloudCode===code:s.name===name; }); if(!gone.length) return;
+    sdSchools=sdSchools.filter(function(s){ return gone.indexOf(s)<0; });
+    gone.forEach(function(s){ if(typeof removeSchool==='function'&&schools.indexOf(s.name)>=0) removeSchool(s.name); });
+    if(typeof render==='function') render();
+  }
+
   function openSchools(){
     api('GET','/schools').then(function(r){
       var rows=r.schools.map(function(x){
         return '<tr><td style="padding:6px 8px"><b>'+esc(x.name)+'</b><br><span style="color:#6b7a99">code: '+esc(x.code)+'</span></td><td style="padding:6px 8px">'+x.users+' users<br><span style="color:#6b7a99">'+(x.lastSaved?'saved '+esc(new Date(x.lastSaved).toLocaleString()):'no data yet')+'</span></td>'+
           '<td style="padding:6px 8px">'+'<span style="color:'+(x.status==='Active'?'#1a8a4a':'#d63a3a')+'"><b>'+esc(x.status||'')+'</b></span></td>'+
-          '<td style="padding:6px 8px;text-align:right;white-space:nowrap"><button type="button" data-u="'+esc(x.code)+'" style="'+BTN+'">Users</button> <button type="button" data-t="'+esc(x.code)+'" data-a="'+(x.active?1:0)+'" style="'+BTN+(x.active?';color:#d63a3a':'')+'">'+(x.active?'Suspend':'Restore')+'</button>'+(x.deletable?' <button type="button" data-del="'+esc(x.code)+'" data-n="'+esc(x.name)+'" style="'+BTN+';color:#d63a3a">Delete</button>':'')+'</td></tr>';
+          '<td style="padding:6px 8px;text-align:right;white-space:nowrap"><button type="button" data-u="'+esc(x.code)+'" style="'+BTN+'">Users</button> <button type="button" data-t="'+esc(x.code)+'" data-a="'+(x.active?1:0)+'" style="'+BTN+(x.active?';color:#d63a3a':'')+'">'+(x.active?'Suspend':'Restore')+'</button>'+(x.canDelete||x.deletable?' <button type="button" data-del="'+esc(x.code)+'" data-n="'+esc(x.name)+'" data-l="'+(x.deletable?0:1)+'" style="'+BTN+';color:#d63a3a">Delete</button>':'')+'</td></tr>';
       }).join('');
       var d=modal('<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Schools on this server</b><button type="button" class="x" style="'+BTN+'">Close</button></div>'+
         '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'+rows+'</table></div>'+
@@ -633,8 +641,14 @@
         api('POST','/schools',{name:f.n.value,adminUsername:f.u.value,adminPassword:f.p.value}).then(function(){ d.remove(); openSchools(); }).catch(function(e){ msg(d,e.message,true); }); };
       d.querySelectorAll('[data-u]').forEach(function(b){ b.onclick=function(){ d.remove(); openUsers(b.getAttribute('data-u')); }; });
       d.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){ var n=b.getAttribute('data-n');
-        if(!confirm('Delete "'+n+'" from the server? It is not in the list of registered schools. Its users, saved data and sign-in details are removed permanently.')) return;
-        api('DELETE','/schools/'+encodeURIComponent(b.getAttribute('data-del'))).then(function(){ d.remove(); openSchools(); }).catch(function(e){ msg(d,e.message,true); }); }; });
+        var code=b.getAttribute('data-del'), listed=b.getAttribute('data-l')==='1';
+        if(!listed){ if(!confirm('Delete "'+n+'" from the server? It is not in the list of registered schools. Its users, saved data and sign-in details are removed permanently.')) return; }
+        else {
+          var typed=prompt('Permanently delete "'+n+'"? Its users, saved data and sign-in details are removed from the server, and it is removed from your registered schools. This cannot be undone.\n\nType the school name to confirm:');
+          if(typed==null) return;
+          if(typed.trim().toLowerCase()!==n.trim().toLowerCase()){ msg(d,'The name did not match. Nothing was deleted.',true); return; }
+        }
+        api('DELETE','/schools/'+encodeURIComponent(code)+(listed?'?removed=1':'')).then(function(){ forgetRegistered(code,n); d.remove(); openSchools(); }).catch(function(e){ msg(d,e.message,true); }); }; });
       d.querySelectorAll('[data-t]').forEach(function(b){ b.onclick=function(){ var on=b.getAttribute('data-a')==='1';
         if(on&&!confirm('Suspend this school? Nobody there can sign in or sync until you restore it. Their data is kept.')) return;
         api('PATCH','/schools/'+encodeURIComponent(b.getAttribute('data-t')),{active:!on}).then(function(){ d.remove(); openSchools(); }).catch(function(e){ msg(d,e.message,true); }); }; });

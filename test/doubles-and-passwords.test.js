@@ -47,6 +47,13 @@ describe('no back-to-back doubles', () => {
       'function ttParallelSubjectsOf(){ return []; }',
       'function ttJointSubjectsOf(){ return new Set(); }',
       'function ttPlaceSupportivePrograms(){ return 0; }',
+      'let supportiveProgramsList = []; let ttLessonsList = [];',
+      constSrc('TT_LESSON_LENGTH'),
+      'function timetableClasses(){ return []; }',
+      'function ttSecondDouble(){ return false; }',
+      // every subject: one double on top of three singles where the subject takes doubles
+      'function ttAllocationRow(sj){ return { subject: sj, singles: 3, doubles: subjectDoublesPerWeek(sj) }; }',
+      ...['ttClassFromKey', 'ttRequiredPeriods', 'ttCellHasSubject', 'ttPlacedPeriods', 'ttRemainingPeriods'].map(fnSrc),
       'function timetableSubjectTimeOffAt(){ return ""; }',
       'function timetableClassTimeOffAt(day, pid){ return classOff(day, pid); }',
       'function timetableTeacherConflict(){ return false; }',

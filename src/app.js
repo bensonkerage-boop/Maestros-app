@@ -294,7 +294,8 @@ app.get('/api/schools', auth, platformOnly, wrap(async (req, res) => {
     const m = await s.getSnapshotMeta(snapKey(t.code));
     const rs = reg ? regStatus(reg, t) : undefined, registered = reg ? rs !== undefined : null;
     const status = t.active === false ? 'Suspended' : registered === false || rs === 'Inactive' ? 'Inactive' : 'Active';   // not in the registry = cannot sign in = shown Inactive
-    out.push({ code: t.code, name: t.name, active: t.active, registered, status, deletable: registered === false && t.code !== DEFAULT_TENANT && !owners.has(t.code) && t.code !== req.user.tenant, users: users.filter(u => u.tenant === t.code).length, lastSaved: m ? m.updatedAt : null, lastSavedBy: m ? m.updatedBy : null });
+    const canDelete = t.code !== DEFAULT_TENANT && !owners.has(t.code) && t.code !== req.user.tenant;
+    out.push({ code: t.code, name: t.name, active: t.active, registered, status, canDelete, deletable: registered === false && t.code !== DEFAULT_TENANT && !owners.has(t.code) && t.code !== req.user.tenant, users: users.filter(u => u.tenant === t.code).length, lastSaved: m ? m.updatedAt : null, lastSavedBy: m ? m.updatedBy : null });
   }
   res.set('Cache-Control', 'no-store');
   res.json({ schools: out });
