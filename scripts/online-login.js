@@ -178,11 +178,11 @@
     if(r.status === 400) return fail('Enter your username and password. (A fingerprint works once this device has signed in with a password.)');
     if((r.status === 409 || r.status === 403) && r.error) return fail(r.error);
     // A sales agent (kept in the System Developer's roster, not in a school): the server checks the details and sends the agent's own data.
-    var agentP = (window.MASMS_AGENT && MASMS_AGENT.login && r.status !== 429) ? (function(){ var u2 = document.getElementById('login_username'), p2 = document.getElementById('login_password'); return MASMS_AGENT.login(u2 ? u2.value.trim() : '', p2 ? p2.value.trim() : ''); })() : Promise.resolve({ ok: false });
+    var agentP = (role() !== 'staff' && window.MASMS_AGENT && MASMS_AGENT.login && r.status !== 429) ? (function(){ var u2 = document.getElementById('login_username'), p2 = document.getElementById('login_password'); return MASMS_AGENT.login(u2 ? u2.value.trim() : '', p2 ? p2.value.trim() : ''); })() : Promise.resolve({ ok: false });
     return agentP.then(function(ag){
       if(ag && ag.ok){ endCheck(); stamp(); go(); return; }
       if(ag && ag.status === 409 && ag.error) return fail(ag.error);
-      return learnerAccepted().then(function(ok){
+      return (role() ? Promise.resolve(false) : learnerAccepted()).then(function(ok){
         if(ok){ endCheck(); go(); return; }
         if(r.status === 429 || lastLearnerStatus === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
         var code = ' [staff ' + (r.status || '?') + ', learner ' + lastLearnerStatus + ']';
@@ -196,12 +196,19 @@
     });
   }
 
+  // The card tapped on the sign-in page ('learner', 'staff', 'sysadmin'), or '' when none was tapped. An account must belong to
+  // the tapped card (loginRoleGate), so only that kind of account is worth asking the server about.
+  function role(){ try{ return loginRole || ''; }catch(e){ return ''; } }
+
   // Run `go` only when the server can be reached and the cloud sign-in is valid; otherwise explain and stay on the login page.
   // ---- Location before sign-in ----
   // The Login Monitor shows where every login came from, so the phone's location must be on before anyone signs in. The permission prompt
   // appears as soon as the person taps the user name / password box (so the answer is ready by the time they press Log In), and again on
   // Log In if it was not answered. A device that cannot give its location cannot sign in. Set window.MASMS_REQUIRE_LOCATION = false to switch this off.
-  var locCache = null;
+  var locCache = null, locBusy = null;
+  var LOC_OK_KEY = 'masmsLocOk', LOC_WAIT = 1000;   // a phone that has given its location before waits this long at most
+  function locKnown(){ try{ return localStorage.getItem(LOC_OK_KEY) === '1'; }catch(e){ return false; } }
+  function locRemember(ok){ try{ if(ok) localStorage.setItem(LOC_OK_KEY, '1'); else localStorage.removeItem(LOC_OK_KEY); }catch(e){} }
   function locMsg(kind){
     if(kind === 'denied') return 'Location is turned off for MASMS, and it must be on to log in. Open your phone Settings > Apps > MASMS > Permissions > Location > Allow, then come back and tap Log In. (In a web browser: tap the lock icon next to the address > Permissions > Location > Allow.)';
     if(kind === 'timeout') return 'MASMS could not find your location in time. Make sure Location is switched on, move near a window or outside, and tap Log In again.';
@@ -210,19 +217,26 @@
   function getLoc(){
     if(window.MASMS_REQUIRE_LOCATION === false) return Promise.resolve({ ok: true, skipped: true });
     if(typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve({ ok: false, kind: 'unavailable' });
-    // asked afresh every time, so switching location off takes effect on the very next sign-in
-    return new Promise(function(res){
+    // one request at a time: tapping the two boxes and Log In all share the same answer
+    if(locBusy) return locBusy;
+    var p = new Promise(function(res){
       var done = false, t = null;
       function fin(v){ if(done) return; done = true; clearTimeout(t); res(v); }
-      t = setTimeout(function(){ fin({ ok: false, kind: 'timeout' }); }, 20000);
+      t = setTimeout(function(){ fin({ ok: false, kind: 'timeout' }); }, 10000);
       try{
         navigator.geolocation.getCurrentPosition(function(p){
           locCache = { ok: true, lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5, acc: Math.round(p.coords.accuracy || 0), at: Date.now() };
-          window.MASMS_LAST_GPS = locCache; fin(locCache);
-        }, function(e){ fin({ ok: false, kind: (e && e.code === 1) ? 'denied' : (e && e.code === 3) ? 'timeout' : 'unavailable' }); },
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
+          window.MASMS_LAST_GPS = locCache; locRemember(true);
+          // a sign-in that did not wait for this gets its place added to the Login Monitor now
+          try{ if(window.masmsGpsArrived) window.masmsGpsArrived(locCache); }catch(x){}
+          fin(locCache);
+        }, function(e){ if(e && e.code === 1) locRemember(false); fin({ ok: false, kind: (e && e.code === 1) ? 'denied' : (e && e.code === 3) ? 'timeout' : 'unavailable' }); },
+        { enableHighAccuracy: false, timeout: 7500, maximumAge: 120000 });   // a fix from the last 2 minutes answers at once
       }catch(e){ fin({ ok: false, kind: 'unavailable' }); }
     });
+    locBusy = p;
+    p.then(function(){ if(locBusy === p) locBusy = null; });
+    return p;
   }
   try{
     document.addEventListener('focusin', function(e){
@@ -288,11 +302,29 @@
     var go = function(){
       if(myGen !== gen) return;
       var a = arguments;
-      function after(l){ if(myGen !== gen) return; endCheck(); if(!l.ok){ locPrompt(l.kind); return; } go0.apply(null, a); }
+      function after(l){ if(myGen !== gen) return; endCheck(); if(!l.ok && !(l.kind === 'timeout' && locKnown())){ locPrompt(l.kind); return; } go0.apply(null, a); }
       if(locNow) return after(locNow);
       checking = true; btnText('Waiting for location…');
-      locP.then(after);
+      // a phone that has worked before is not kept waiting for a slow GPS: it logs in and the location is added when it arrives
+      var answered = false, once = function(l){ if(answered) return; answered = true; after(l); };
+      locP.then(once);
+      if(locKnown()) setTimeout(function(){ once({ ok: false, kind: 'timeout' }); }, LOC_WAIT);
     };
+    // Learner / Student-Parents card: one request. No server ping, data sync, staff check or agent check first.
+    if(role() === 'learner' && !unlinked()){
+      learnerAccepted().then(function(ok){
+        if(myGen !== gen) return;
+        if(ok){ go(); return; }
+        var fail = function(msg){ endCheck(); say(msg); };
+        if(lastLearnerStatus === 429) return fail('Too many sign-in attempts from this network. Wait about 15 minutes and try again.');
+        if(lastLearnerStatus === 0 || lastLearnerStatus >= 500){
+          if(lastLearnerStatus) why = { kind: 'http', status: lastLearnerStatus };
+          return failNet(fail);
+        }
+        fail('Incorrect user name or password. Staff should tap the Teacher & Staff card.');
+      });
+      return;
+    }
     // A device that is not connected to a school yet already knows what comes next (connect it), so the separate "is the server up?"
     // round trip is skipped: the connect request itself fails with the right message if the server cannot be reached.
     var cc = window.MASMS_CLOUD, firstTime = !unlinked() && !!cc && !!cc.signedIn && !cc.signedIn();
@@ -300,7 +332,7 @@
     var spec = null;
     if(!firstTime && !unlinked() && cc && cc.signedIn && cc.signedIn() && !typedSysDev() && !(cc.isPlatform && cc.isPlatform())){
       var su = document.getElementById('login_username'), sp = document.getElementById('login_password');
-      if(su && sp && su.value.trim() && sp.value.trim()){ spec = staffConnect(); spec.catch(function(){}); }
+      if(role() !== 'sysadmin' && su && sp && su.value.trim() && sp.value.trim()){ spec = staffConnect(); spec.catch(function(){}); }
     }
     (firstTime ? Promise.resolve('rejected') : ping()).then(function(st){
       if(myGen !== gen) return;
@@ -327,6 +359,8 @@
             return fail(r.error || 'Could not connect this device to the MASMS server. Check the connection and try again.');
           }, function(e){ failNet(fail); });
         }
+        // System Admin card (a sales agent; the developer was handled above): no school staff search.
+        if(role() === 'sysadmin') return staffAnswer({ status: 401 }, fail, go, false);
         staffConnect().then(function(r){ return staffAnswer(r, fail, go, false); }, function(e){ failNet(fail); });
         return;
       }
@@ -347,6 +381,7 @@
       if(skipVerify){ syncDone.then(proceed); return; }
       // The server's answer (already on its way) is used when it accepts the details. Only when it refuses, the sync is awaited and the
       // server asked again, so a person added a moment ago on this device and not yet uploaded is still found.
+      if(role() === 'sysadmin'){ syncDone.then(function(){ return staffAnswer({ status: 401 }, fail2, proceed, true); }); return; }
       var first = spec || staffConnect();
       first.then(function(r){ return r && r.token ? r : syncDone.then(function(){ return staffConnect(); }); })
         .then(function(r){ var ok = r && r.token; return (ok ? syncDone : Promise.resolve()).then(function(){ return staffAnswer(r, fail2, proceed, true); }); },

@@ -6319,14 +6319,14 @@ function renderLoginPage(){
             <label for="login_username">${_ui.label}</label>
             <div class="nl-inwrap">
               <span class="nl-lead"><i class="fa-regular fa-user"></i></span>
-              <input id="login_username" type="text" placeholder="${_ui.hint}" autocomplete="username">
+              <input id="login_username" type="text" placeholder="${_ui.hint}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
             </div>
           </div>
           <div class="nl-field">
             <label for="login_password">Password</label>
             <div class="nl-inwrap pw">
               <span class="nl-lead"><i class="fa-solid fa-lock"></i></span>
-              <input id="login_password" type="password" placeholder="Enter your password" autocomplete="current-password">
+              <input id="login_password" type="password" placeholder="Enter your password" autocomplete="current-password" enterkeyhint="go">
               <button type="button" class="nl-eye" aria-label="Show or hide password" title="Show / hide password" onclick="toggleResetPwVisibility('login_password', this)"><i class="fa-solid fa-eye"></i></button>
             </div>
           </div>
@@ -6822,6 +6822,7 @@ function recordLoginAudit(username, outcome, extra){
     tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || "")
   }, extra || {});
   try{ const g = window.MASMS_LAST_GPS; if(g && Date.now() - g.at < 900000) entry.gps = { lat:g.lat, lng:g.lng, acc:g.acc }; }catch(_e){}
+  if(!entry.gps) window.masmsGpsWaiting = entry;
   loginAuditLog.push(entry); persistLoginAudit();
   lookupLoginGeo().then(g => {
     entry.geoPending = false; entry.geo = g; persistLoginAudit();
@@ -6829,6 +6830,13 @@ function recordLoginAudit(username, outcome, extra){
   });
   return entry;
 }
+// The GPS point can arrive after the person is already in: add it to that login's record.
+window.masmsGpsArrived = function(g){
+  const entry = window.masmsGpsWaiting;
+  if(!entry || g.at - Date.parse(entry.at) > 60000) return;
+  window.masmsGpsWaiting = null;
+  entry.gps = { lat:g.lat, lng:g.lng, acc:g.acc }; persistLoginAudit();
+};
 function submitLoginCore(e){
   if(e) e.preventDefault();
   const el = document.getElementById('login_username');
@@ -6954,6 +6962,13 @@ function recordDataProtectionChoice(username, choice){
   try{ localStorage.setItem("maestroDataProtectionLog", JSON.stringify(dataProtectionLog.slice(-500))); }catch(_e){}
 }
 function dpEsc(v){ return String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+// The notice is shown until the person agrees, then not again for that user name on this device.
+// Raise DP_VERSION whenever the wording changes, so that everyone is asked again.
+const DP_VERSION = 1, DP_KEY = 'masmsDpAccepted';
+function dpList(){ try{ const l = JSON.parse(localStorage.getItem(DP_KEY)); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
+function dpId(name){ return DP_VERSION + ':' + String(name || '').trim().toLowerCase(); }
+function dpAccepted(name){ return dpList().includes(dpId(name)); }
+function dpRemember(name){ try{ localStorage.setItem(DP_KEY, JSON.stringify(dpList().filter(x => x !== dpId(name)).concat(dpId(name)).slice(-50))); }catch(e){} }
 function showDataProtectionNotice(){
   const u = document.getElementById('login_username');
   const p = document.getElementById('login_password');
@@ -6961,6 +6976,7 @@ function showDataProtectionNotice(){
     loginError = "Enter your user name and password.";
     renderLoginPage(); return;
   }
+  if(dpAccepted(u.value)){ lookupLoginGeo(); submitLoginCore(); return; }   // already agreed on this device
   if(document.getElementById('dpNoticeOverlay')) return;
   const ov = document.createElement('div');
   ov.id = 'dpNoticeOverlay';
@@ -6995,7 +7011,7 @@ function showDataProtectionNotice(){
   document.getElementById('dpAgree').focus();
   const close = () => ov.remove();
   document.getElementById('dpAgree').onclick = () => {
-    recordDataProtectionChoice(u.value.trim(), "agreed");
+    recordDataProtectionChoice(u.value.trim(), "agreed"); dpRemember(u.value);
     close(); submitLoginCore();
   };
   document.getElementById('dpDisagree').onclick = () => {

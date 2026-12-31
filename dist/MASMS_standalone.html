@@ -7178,6 +7178,7 @@ function recordLoginAudit(username, outcome, extra){
     tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || "")
   }, extra || {});
   try{ const g = window.MASMS_LAST_GPS; if(g && Date.now() - g.at < 900000) entry.gps = { lat:g.lat, lng:g.lng, acc:g.acc }; }catch(_e){}
+  if(!entry.gps) window.masmsGpsWaiting = entry;
   loginAuditLog.push(entry); persistLoginAudit();
   lookupLoginGeo().then(g => {
     entry.geoPending = false; entry.geo = g; persistLoginAudit();
@@ -7185,6 +7186,13 @@ function recordLoginAudit(username, outcome, extra){
   });
   return entry;
 }
+// The GPS point can arrive after the person is already in: add it to that login's record.
+window.masmsGpsArrived = function(g){
+  const entry = window.masmsGpsWaiting;
+  if(!entry || g.at - Date.parse(entry.at) > 60000) return;
+  window.masmsGpsWaiting = null;
+  entry.gps = { lat:g.lat, lng:g.lng, acc:g.acc }; persistLoginAudit();
+};
 function submitLoginCore(e){
   if(e) e.preventDefault();
   const el = document.getElementById('login_username');

@@ -45,7 +45,7 @@ function sandbox(extra = '') {
     'let invoices = []; let invoicesDirty = true;',
     fnSrc('buildPaymentIndex'), 'const sumPaymentAmounts = list => list.reduce((t, p) => t + parseAmountKsh(p.amount), 0);',
     lineFn('feeItemIsLunch'), lineFn('feeItemActiveForDayscholars'), fnSrc('feeItemBills'),   // which fee items a learner is billed (day scholars only get the active ones)
-    fnSrc('studentAccountSummary'), fnSrc('feeTermStartDate'), fnSrc('studentOverdueSince'), fnSrc('refreshInvoices'),
+    lineFn('studentOpeningArrears'), fnSrc('studentAccountSummary'), fnSrc('feeTermStartDate'), fnSrc('studentOverdueSince'), fnSrc('refreshInvoices'),
     fnSrc('arrearsOutstandingBucket'), fnSrc('computeFeeArrears'),
     extra,
   ].join('\n');
@@ -231,5 +231,22 @@ describe('source-level guards', () => {
   test('receipt and voucher deletion is only offered for cancelled records', () => {
     expect(src).toMatch(/p\.status==='Cancelled' \? `<button class="link-btn danger" onclick="removePaymentRecord/);
     expect(src).toMatch(/exp\.status==='Cancelled' \? `<button class="link-btn danger" onclick="removeExpenseEntry/);
+  });
+});
+
+describe('opening arrears (balance brought forward)', () => {
+  const ctx = sandbox();
+  const owed = (s, term) => run(ctx, `studentOpeningArrears(${JSON.stringify(s)}, ${JSON.stringify(term)})`);
+  const s = { openingArrears: 1500, openingArrearsTerm: 'Term 1' };
+
+  test('counts in the term it was entered for, and in the all-terms view', () => {
+    expect(owed(s, 'Term 1')).toBe(1500);
+    expect(owed(s, '')).toBe(1500);
+  });
+  test('is not charged again in another term', () => {
+    expect(owed(s, 'Term 2')).toBe(0);
+  });
+  test('a learner with none owes nothing extra', () => {
+    expect(owed({}, '')).toBe(0);
   });
 });

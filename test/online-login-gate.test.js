@@ -12,6 +12,9 @@ const portalStatus = b => (b.username === '4501' && b.password === 'welcome') ||
 
 function setup({ cloudToken } = {}) {
   jest.useFakeTimers();
+  // jsdom has no GPS: give the sign-in a phone that answers with a location, as the app requires one
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+    getCurrentPosition: ok => ok({ coords: { latitude: -1.28, longitude: 36.82, accuracy: 20 } }) } });
   localStorage.clear(); if (cloudToken) localStorage.setItem('masmsCloudToken', cloudToken);
   window.fetch = jest.fn((url, opt) => {
     const ok = (j, status = 200) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(j) });
