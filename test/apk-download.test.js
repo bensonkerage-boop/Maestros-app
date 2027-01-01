@@ -1,8 +1,8 @@
 // The Download Android app button must hand the browser a real APK file, from the website's own address when it is bundled.
 const fs = require('fs'), path = require('path');
 const rd = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
-test('the button is a file download of MASMS.apk', () => {
-  for (const f of ['pwa/landing.src.html', 'pwa/landing.html']) expect(rd(f)).toMatch(/id="dlApk" href="\/api\/android-apk" download="MASMS\.apk"/);
+test('the button has no download attribute, so a "not published" answer is never saved as a file', () => {
+  for (const f of ['pwa/landing.src.html', 'pwa/landing.html']) expect(rd(f)).toMatch(/id="dlApk" href="\/api\/android-apk" class=/);
 });
 test('Vercel serves /downloads/*.apk as an Android package attachment, and ships it with the API function', () => {
   const v = JSON.parse(rd('vercel.json')), h = v.headers.find(x => /downloads/.test(x.source));

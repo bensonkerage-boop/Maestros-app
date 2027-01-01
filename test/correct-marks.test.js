@@ -4,8 +4,12 @@ const vm = require('vm');
 const src = fs.readFileSync(require('path').join(__dirname, '../source/MAESTRO_MASMS_FINAL.html'), 'utf8');
 const seg = src.slice(src.indexOf('// ---- Correct Marks (Exams hub card) ----'), src.indexOf('function renderMarksEntryTab(){'));
 
-function makeCtx(locked){
+// The year list depends on today's date, so every test runs on a fixed one.
+const clockAt = iso => class extends Date { constructor(...a){ super(...(a.length ? a : [iso])); } };
+
+function makeCtx(locked, today = '2026-08-22T12:00:00'){
   const ctx = {
+    Date: clockAt(today),
     MARKS_EDIT_ROLES: ['Administrator'], currentUserRole: 'Administrator', currentUserName: 'Alfred Ariemba',
     studentPerformanceYear: '2026', termDates: { 2025: {} }, examTerms: [{ term: 'Term 1', groups: [{ exam: 'OPENER', rows: [{ class: 'Grade 10' }] }] }],
     students: [{ admissionNumber: '1001', firstName: 'Jane', lastName: 'Kamau', grade: 'Grade 10', stream: 'A', gender: 'Female' }],
@@ -31,7 +35,11 @@ test('search card has year and exam drop-downs, ADM NO and OK', () => {
   expect(html).toMatch(/<span>Exam Name<\/span>[\s\S]*<select/);
   expect(html).toMatch(/<span>ADM NO<\/span>[\s\S]*<input/);
   expect(html).toMatch(/>OK<\/button>/);
-  expect(c.__api.correctMarksYears()).toEqual(['2026', '2025', '2024']);
+});
+
+test('years run from this year back to 2024, newest first', () => {
+  expect(makeCtx(false).__api.correctMarksYears()).toEqual(['2026', '2025', '2024']);
+  expect(makeCtx(false, '2027-01-01T12:00:00').__api.correctMarksYears()).toEqual(['2027', '2026', '2025', '2024']);
 });
 
 test('OK opens the learner page; Save keeps the original mark and records who corrected it', () => {

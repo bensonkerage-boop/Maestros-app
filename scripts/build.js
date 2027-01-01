@@ -25,7 +25,7 @@ module.exports = { injectDark, injectLocal, injectLanding };
 if (require.main !== module) return;
 async function bundleApk() {
   const out = path.join(pub, 'downloads', 'MASMS.apk'), local = path.join(root, 'downloads', 'MASMS.apk'), e = process.env;
-  const url = e.APK_URL || (/^[\w.-]+\/[\w.-]+$/.test(e.GITHUB_REPOSITORY || '') ? 'https://github.com/' + e.GITHUB_REPOSITORY + '/releases/download/android-latest/MASMS.apk' : '');
+  const url = require('./landing').apkUrl(root);
   try {
     let buf = null;
     if (fs.existsSync(local)) buf = fs.readFileSync(local);

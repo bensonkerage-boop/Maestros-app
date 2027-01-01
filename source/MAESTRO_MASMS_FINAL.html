@@ -4797,6 +4797,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   .nl-submit:hover{background:#1e40af}.nl-submit:active{background:#1e3a8a}
   .nl-submit:focus-visible{outline:2px solid rgba(29,78,216,.5);outline-offset:2px}
   .nl-card .login-error-banner{border-radius:12px;margin:0 0 14px}
+  .nl-card .login-error-banner.is-info{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+  .nl-card .login-error-banner.is-info i{color:#334155}
   .nl-or{position:relative;margin:16px 0;text-align:center;font-size:11px;color:#94a3b8;font-weight:500}
   .nl-or:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #e2e8f0}
   .nl-or span{position:relative;background:#FDF4DC;padding:0 12px}
@@ -6334,12 +6336,12 @@ function renderLoginPage(){
             <label class="nl-remember" for="login_remember"><input id="login_remember" type="checkbox"> Remember password</label>
             <button type="button" class="nl-forgot" onclick="openResetPassword()">Forgot password?</button>
           </div>
-          ${loginError ? `<div class="login-error-banner"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}
+          ${loginError ? `<div class="login-error-banner${loginError.startsWith('Couldn’t reach MASMS') ? ' is-info' : ''}" role="status"><i class="fa-solid fa-circle-exclamation"></i> ${loginError}</div>` : ''}
           <button type="submit" class="nl-submit"><span>Log In</span><i class="fa-solid fa-arrow-right"></i></button>
         </form>
 
         ${fpLoginButtonHtml()}
-        ${window.MASMS_LANDING && location.protocol !== 'file:' ? `<a class="nl-apk" href="/api/android-apk" download="MASMS.apk"><i class="fa-solid fa-download"></i> Download the Android app</a>` : ''}
+        ${window.MASMS_LANDING && location.protocol !== 'file:' ? `<a class="nl-apk" href="/api/android-apk"><i class="fa-solid fa-download"></i> Download the Android app</a>` : ''}
         <div class="nl-legal"><a href="#" onclick="openMaestroLegalOverlay();return false;"><i class="fa-solid fa-scale-balanced"></i> Maestro Legal: terms, privacy &amp; licence</a></div>
         <footer class="nl-foot">© MASMS 2026 · Secure Institutional Access</footer>
       </main>

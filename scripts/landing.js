@@ -128,4 +128,4 @@ function injectLanding(html, root) {
   const i = m.index + m[0].length;
   return html.slice(0, i) + '\n' + block + html.slice(i);
 }
-module.exports = { injectLanding, landingHtml };
+module.exports = { injectLanding, landingHtml, apkUrl };

@@ -46,7 +46,7 @@
     if(why.kind === 'http' && why.status >= 500) return 'Your internet is working, but the MASMS server has a problem (server error ' + why.status + ', code: http' + why.status + '). Wait a minute and try again. If it keeps happening, the System Developer must check the server settings on the host (MONGODB_URI, JWT_SECRET, SYSDEV_USERNAME and SYSDEV_PASSWORD).';
     if(why.kind === 'http') return 'Your internet is working, but the MASMS server address did not answer correctly (code: http' + why.status + '). Check that the app points to the right MASMS site.';
     if(why.kind === 'notmasms') return 'No internet connection to the MASMS server: the address answered with something that is not MASMS. If you use public Wi-Fi, open its sign-in page first; otherwise check that the app points to the right MASMS site.';
-    if(why.kind === 'timeout') return 'The MASMS server did not answer in time. Other websites may open normally because only this address is not getting through on this network. Tap Log In again; if it keeps failing, switch between Wi-Fi and mobile data (or try another SIM). (code: timeout)';
+    if(why.kind === 'timeout') return 'Couldn’t reach MASMS. Tap Log In to try again.';
     return 'No internet connection to the MASMS server. Check that mobile data or Wi-Fi is on. If other websites open but MASMS does not, your network provider (for example Airtel) may be blocking or slowing this address: try another network, or ask the school to use its own domain name for MASMS. (code: ' + (why.kind || 'net') + ')';
   }
   // fetch that gives up after `ms` (a server that never answers must not leave the sign-in button dead)
@@ -281,7 +281,7 @@
     busyT.push(setTimeout(function(){ if(checking) btnText('Contacting the server…'); }, 3000));
     busyT.push(setTimeout(function(){ if(checking) btnText('Still trying…'); }, 12000));
     var mine = gen;
-    dog = setTimeout(function(){ if(checking && mine === gen){ gen++; endCheck(); say('Signing in is taking too long: the MASMS server is not answering on this network. Switch between Wi-Fi and mobile data and tap Log In again. (code: timeout)'); } }, 70000 * Math.max(nf(), 1.5));
+    dog = setTimeout(function(){ if(checking && mine === gen){ gen++; endCheck(); say('Couldn’t reach MASMS. Tap Log In to try again.'); } }, 70000 * Math.max(nf(), 1.5));
   }
   function endCheck(){
     checking = false; busyT.forEach(clearTimeout); busyT = []; clearTimeout(dog); dog = null;

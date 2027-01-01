@@ -1178,11 +1178,13 @@ function bundledApk() {
   const f = process.env.APK_FILE || path.join(__dirname, '..', 'public', 'downloads', 'MASMS.apk');
   try { return require('fs').statSync(f).size > 100 * 1024; } catch (e) { return false; }
 }
+// Same order as the website button (scripts/landing.js): APK_URL, "apkUrl" in server.config.json, then the GitHub repository.
 function apkUrl() {
   const e = process.env;
-  if (e.APK_URL) return e.APK_URL;
-  if (/^[\w.-]+\/[\w.-]+$/.test(e.GITHUB_REPOSITORY || '')) return 'https://github.com/' + e.GITHUB_REPOSITORY + '/releases/download/android-latest/MASMS.apk';
-  return '';
+  let cfg = ''; try { cfg = String(require('../server.config.json').apkUrl || ''); } catch (err) {}
+  const repo = e.GITHUB_REPOSITORY || (e.VERCEL_GIT_REPO_OWNER && e.VERCEL_GIT_REPO_SLUG ? e.VERCEL_GIT_REPO_OWNER + '/' + e.VERCEL_GIT_REPO_SLUG : '');
+  const u = (e.APK_URL || cfg || (/^[\w.-]+\/[\w.-]+$/.test(repo) ? 'https://github.com/' + repo + '/releases/download/android-latest/MASMS.apk' : '')).trim();
+  return /^https:\/\//.test(u) ? u : '';
 }
 app.get('/api/android-apk', (req, res) => {
   const u = bundledApk() ? APK_PATH : apkUrl();
