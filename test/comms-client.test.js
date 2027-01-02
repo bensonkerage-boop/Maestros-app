@@ -5,7 +5,7 @@ const a = src.indexOf('let commsStatus = {'), b = src.indexOf('// ---- Messaging
 const block = src.slice(a, b);
 function make(apiImpl, status = { sms: true, email: true }) {
   const calls = [];
-  const ctx = { window: { MASMS_CLOUD: { signedIn: () => true, api: (m, p, body) => { calls.push({ m, p, body }); return apiImpl(m, p, body); } }, addEventListener() {} }, smsCreditBalance: 100, render() {}, console };
+  const ctx = { window: { MASMS_CLOUD: { signedIn: () => true, api: (m, p, body) => { calls.push({ m, p, body }); return apiImpl(m, p, body); } }, addEventListener() {} }, smsCreditBalance: 100, currentUserRole: 'System Developer', render() {}, console };
   vm.createContext(ctx);
   vm.runInContext(block + '\ncommsStatus = ' + JSON.stringify(Object.assign({ loaded: true }, status)) + ';', ctx);
   ctx.calls = calls; return ctx;

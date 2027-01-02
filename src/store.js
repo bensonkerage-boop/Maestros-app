@@ -29,6 +29,9 @@ const txSchema = new mongoose.Schema({ id: { type: String, required: true, uniqu
 const walletSchema = new mongoose.Schema({ tenant: { type: String, required: true, unique: true }, balance: { type: Number, default: 0 }, used: { type: Number, default: 0 }, history: [mongoose.Schema.Types.Mixed], requests: [mongoose.Schema.Types.Mixed] }, { timestamps: true });
 
 class MongoStore {
+  loginModel() { return mongoose.models.Login || mongoose.model('Login', new mongoose.Schema({ id: { type: String, unique: true }, at: { type: String, index: true }, data: Object })); }
+  async saveLogin(e) { await this.loginModel().updateOne({ id: e.id }, { $setOnInsert: { at: e.at, data: e } }, { upsert: true }); }
+  async listLogins(limit) { return (await this.loginModel().find({}).sort({ at: -1 }).limit(limit).lean()).map(x => x.data); }
   photoModel() { return mongoose.models.Photo || mongoose.model('Photo', new mongoose.Schema({ key: { type: String, unique: true }, tenant: { type: String, index: true }, data: String }, { timestamps: true })); }
   async putPhoto(tenant, id, data) { await this.photoModel().updateOne({ key: tenant + '/' + id }, { $setOnInsert: { tenant, data } }, { upsert: true }); }
   async getPhoto(tenant, id) { const p = await this.photoModel().findOne({ key: tenant + '/' + id }).lean(); return p ? p.data : null; }
@@ -110,6 +113,8 @@ class MongoStore {
 }
 
 class MemoryStore {
+  async saveLogin(e) { const m = this.logins || (this.logins = new Map()); if (!m.has(e.id)) m.set(e.id, e); }
+  async listLogins(limit) { return [...(this.logins || new Map()).values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit); }
   async putPhoto(tenant, id, data) { (this.photos || (this.photos = new Map())).set(tenant + '/' + id, data); }
   async getPhoto(tenant, id) { return (this.photos && this.photos.get(tenant + '/' + id)) || null; }
   async deletePhotos(tenant) { for (const k of (this.photos || new Map()).keys()) if (k.startsWith(tenant + '/')) this.photos.delete(k); }

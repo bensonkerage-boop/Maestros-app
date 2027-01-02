@@ -5925,14 +5925,54 @@ const ALL_MODULE_KEYS = [...NAV_ITEMS.filter(n => n.key !== "sysdev" && n.key !=
 // System Developer is a platform-level account — it sees everything: every
 // school module plus the System Developer console itself.
 ROLE_MODULE_ACCESS["System Developer"] = [...ALL_MODULE_KEYS, "sysdev"];
-// Sales Agent is a platform-level login with only two places to go: the Dashboard (the DEMO SCHOOL's dashboard,
-// the only school data on an agent's device) and "My Schools" (the System Developer console trimmed to the schools
-// that agent registered, renderSystemDeveloperPage). No other school module opens for an agent.
-ROLE_MODULE_ACCESS["Sales Agent"] = ["dashboard", "sysdev"];
+// Sales Agent is a platform-level login: every sidebar module of the DEMO SCHOOL (the only school an agent can
+// open) plus "My Schools" (the System Developer console trimmed to the schools that agent registered,
+// renderSystemDeveloperPage). The System Developer console itself stays closed to them.
+const SALES_AGENT_SCHOOL = "DEMO SCHOOL";
+ROLE_MODULE_ACCESS["Sales Agent"] = [...ALL_MODULE_KEYS, "sysdev"];
+function keepAgentOnDemoSchool(){
+  if(currentUserRole === "Sales Agent" && currentSchool !== SALES_AGENT_SCHOOL) switchToSchool(SALES_AGENT_SCHOOL);
+}
+// Bursar: nearly every module; user accounts/settings and confidential medical alerts stay with administrators.
+const BURSAR_BLOCKED_MODULES = ["settings", "medicalalerts"];
+function hodModuleKeys(){
+  const own = teacherModuleKeys();
+  return Array.from(new Set(own.concat(["academics", "attendance"])));
+}
+// Office and support roles: only what the job needs. "registration" is the route the learner pages live on.
+const LIMITED_ROLE_MODULES = {
+  "Secretary": ["dashboard", "students", "registration", "communication", "announcements"],
+  "Accountant": ["dashboard", "finance", "reports"],
+  "Registrar": ["dashboard", "students", "registration", "subjects", "classes", "academics"],
+  "Examination Officer": ["dashboard", "examinations", "reports"],
+  "Matron": ["dashboard", "boarding", "medicalalerts", "announcements"],
+  "Security": ["announcements"],
+  "Cook": ["announcements"],
+  "Groundsman": ["announcements"],
+  "Read-only": ["announcements"],
+};
+// pages behind the registration route that a role must still not open
+const ROLE_BLOCKED_PAGES = { "Secretary": ["teachers", "classes", "subjects"], "Registrar": ["teachers"] };
+// Boarding Master permission: an administrator gives it to a named teacher or HOD (Settings > Users & Roles).
+const ACCOUNT_ADMIN_ROLES = ["System Developer", "Super Admin", "Administrator"];
+function canSeeFees(){ try{ return canAccessModule("finance"); }catch(_e){ return false; } }
+function hasBoardingPermission(){
+  return systemUsers.some(u => tNameEq(u.name, currentUserName) && u.status !== "Inactive" && u.boardingAccess === true);
+}
+function toggleBoardingPermission(idx){
+  if(!ACCOUNT_ADMIN_ROLES.includes(currentUserRole) || !systemUsers[idx]) return;
+  systemUsers = systemUsers.map((u, i) => i === idx ? { ...u, boardingAccess: !u.boardingAccess } : u);
+  render();
+}
 function allowedNavKeysForRole(role){
-  if(role === "Sales Agent") return ROLE_MODULE_ACCESS["Sales Agent"];   // exactly Dashboard + My Schools (no Terms & Privacy link either)
+  if(LIMITED_ROLE_MODULES[role]) return LIMITED_ROLE_MODULES[role].concat(["legal"]);
+  if(role === "Bursar") return ALL_MODULE_KEYS.filter(k => !BURSAR_BLOCKED_MODULES.includes(k)).concat(ALL_MODULE_KEYS.includes("legal") ? [] : ["legal"]);
+  if(role === "HOD"){
+    try{ return hodModuleKeys().concat(["legal"]); }catch(e){ return ["dashboard", "legal"]; }
+  }
+  if(role === "Sales Agent") return ROLE_MODULE_ACCESS["Sales Agent"].concat(["legal"]);
   if(role === "Teacher"){
-    try{ return teacherModuleKeys().concat(["legal"]); }catch(e){ return ["dashboard", "legal"]; }
+    try{ return (isDepartmentHead() ? hodModuleKeys() : teacherModuleKeys()).concat(["legal"]); }catch(e){ return ["dashboard", "legal"]; }
   }
   // Maestro Legal (terms, privacy, licence) is open to every staff role.
   const base = ROLE_MODULE_ACCESS[role] || ALL_MODULE_KEYS;
@@ -5983,9 +6023,9 @@ function attSubjectsForPicker(classIdx){
 function teacherModuleKeys(){
   const keys = ["dashboard", "timetable", "examinations", "announcements"];
   if(teacherProfileApplies()) keys.push("myprofile");
+  if(hasBoardingPermission()) keys.push("boarding");
   if(teacherAttendanceClassIdx().length) keys.push("attendance");
   if(teacherIsCocurricularInCharge()) keys.push("stores");
-  if(teacherIsBoardingMaster()) keys.push("boarding");
   if(medicalAlerts.some(medAlertIsMine)) keys.push("medicalalerts");
   if(teacherIsTransportInCharge()) keys.push("transport");
   return keys;
@@ -6002,10 +6042,11 @@ function schoolHasBoarding(){
 function canAccessModule(key){
   if(key === "myprofile") return teacherProfileApplies();   // only a teacher whose own profile the administrator asked them to fill in
   const moduleKey = MODULE_ROLLUP[key] || key;
-  if(moduleKey === "boarding" && !schoolHasBoarding()) return false;
+  if((ROLE_BLOCKED_PAGES[currentUserRole] || []).includes(key)) return false;
+  if(moduleKey === "boarding" && currentUserRole !== "Sales Agent" && !schoolHasBoarding()) return false;
   // Optional modules a System Developer switched off for this school
   try{
-    if(currentUserRole !== "System Developer" && SD_OPTIONAL_MODULES.some(m => m[0] === moduleKey) && !sdModuleOn(currentSchool, moduleKey)) return false;
+    if(currentUserRole !== "System Developer" && currentUserRole !== "Sales Agent" && SD_OPTIONAL_MODULES.some(m => m[0] === moduleKey) && !sdModuleOn(currentSchool, moduleKey)) return false;
   }catch(_e){}
   return allowedNavKeysForRole(currentUserRole).includes(moduleKey);
 }
@@ -6696,6 +6737,7 @@ function completeStaffLogin(u){
   loginError = "";
   pwChangePending = false;
   myProfileLoaded = null; myProfileMsg = "";
+  keepAgentOnDemoSchool();
   // A teacher whose profile is not finished lands on it first
   try{ if(u.role === "Teacher" && teacherProfileNeedsWork()) active = "myprofile"; }catch(_e){}
   try{ const k = loginPhoneKey(staffPhoneForUser(u) || u.phone); if(k) myPhoneKey = k; else if(!myPhoneKey && window.__loginPhoneKeyTyped) myPhoneKey = window.__loginPhoneKeyTyped; }catch(_e){}
@@ -13307,7 +13349,7 @@ function saSetPhoto(data){
 }
 function saPickPhoto(input){
   const file = input.files && input.files[0];
-  if(file) readImageShrunk(file, 300, false, saSetPhoto);
+  if(file) readImageShrunk(file, 480, false, saSetPhoto);
 }
 function saSaveAgent(e){
   e.preventDefault();
@@ -17110,10 +17152,10 @@ function renderTopbarRight(){
   const el = document.getElementById('topbarRight');
   if(!el) return;
   el.innerHTML = `
-    ${isSalesAgentRole() ? '' : `<div class="topbar-cell search-cell tb-search">
+    <div class="topbar-cell search-cell tb-search">
       <i class="fa-solid fa-magnifying-glass" style="cursor:pointer;" onclick="globalSearch()"></i>
       <input id="topbarSearchInput" type="text" placeholder="${t('searchPlaceholder')}" onkeydown="if(event.key==='Enter') globalSearch(event)">
-    </div>`}
+    </div>
     <div class="topbar-cell lang-cell">
       <i class="fa-solid fa-globe"></i>
       <select id="langSelect" onchange="setLang(this.value)" title="Language">
@@ -17212,7 +17254,7 @@ function renderNav(){
     }
   }
   const schoolLabel = document.getElementById('topbarSchool');
-  if(schoolLabel) schoolLabel.textContent = isSalesAgentRole() ? 'MASMS Sales' : currentSchool;
+  if(schoolLabel) schoolLabel.textContent = currentSchool;
   const titleEl = document.getElementById('topbarTitle');
   if(titleEl && activeItem) titleEl.textContent = navLabel(activeItem.key);
   renderAppFooter();
@@ -17220,7 +17262,7 @@ function renderNav(){
 // footer bar under every page
 function renderAppFooter(){
   const f = document.getElementById('appFooter'); if(!f) return;
-  const school = isSalesAgentRole() ? 'MASMS Sales' : (currentSchool || 'MASMS');
+  const school = currentSchool || 'MASMS';
   f.innerHTML = `<span>&copy; ${new Date().getFullYear()} ${dpEsc(school)}. All rights reserved.</span><span>${canAccessModule('legal') ? `<a onclick="go('legal')">Terms &amp; Privacy</a>` : ''}<span style="margin-left:14px;opacity:.7;">MASMS v2.0</span></span>`;
 }
 // hamburger: icons-only sidebar, remembered on this device
@@ -17357,6 +17399,24 @@ function renderReleasedExamsPanel(){
     deptTable(['Exam','Class','Term','Released on','Status'], rows, 'No exam has been released yet.'));
 }
 
+// Grade teachers see their whole grade, class teachers their stream. View only.
+function teacherFeeGroups(){
+  const groups = [];
+  Object.keys(gradeSupervisors || {}).forEach(g => { if(tNameEq(gradeSupervisors[g], currentUserName)) groups.push({ grade: g, stream: "" }); });
+  classesList.forEach(c => { if(tNameEq(c.teacher, currentUserName) && !groups.some(x => x.grade === c.grade && !x.stream)) groups.push({ grade: c.grade, stream: c.stream || "" }); });
+  return groups;
+}
+function renderTeacherFeeBalances(){
+  return teacherFeeGroups().map(g => {
+    const rows = studentsForGrade(g.grade, g.stream).map(st => ({ st, bal: bsmsStudentBalance(st) }));
+    const owing = rows.reduce((n, r) => n + Math.max(0, r.bal), 0);
+    return `<div class="panel" style="margin-top:18px;">
+      <div class="panel-header"><h3>Fee balances: ${dpEsc(g.grade)} ${dpEsc(g.stream)}</h3><span>Total owing: KSh ${owing.toLocaleString()}</span></div>
+      <div style="overflow:auto;max-height:380px;"><table style="width:100%;"><thead><tr><th>Adm No</th><th>Name</th><th>Stream</th><th style="text-align:right;">Balance (KSh)</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${dpEsc(String(r.st.admissionNumber))}</td><td>${dpEsc(fullName(r.st))}</td><td>${dpEsc(r.st.stream || "")}</td><td style="text-align:right;">${r.bal.toLocaleString()}</td></tr>`).join("") || '<tr><td colspan="4">No learners.</td></tr>'}</tbody></table></div>
+    </div>`;
+  }).join("");
+}
 function renderTeacherHomeDashboard(){
   const TEACHER_HOME_TABS = [
     { key:"dashboard", label:"Dashboard", icon:"fa-table-cells-large" },
@@ -17505,7 +17565,7 @@ function renderTeacherHomeDashboard(){
       <button type="button" class="btn-ghost" style="width:auto;padding:8px 16px;font-size:13px;" onclick="setTeacherHomeTab('dashboard')"><i class="fa-solid fa-arrow-left"></i> Back to Dashboard</button>
       <div style="font-size:16px;font-weight:700;"><i class="fa-solid ${curTab ? curTab.icon : 'fa-table-cells-large'}" style="color:var(--blue);margin-right:8px;"></i>${curTab ? curTab.label : ''}</div>
     </div>`;
-  return `${viewModeBadge}${teacherHomeTab === "dashboard" ? tabBar : sectionBar}${body}`;
+  return `${viewModeBadge}${teacherHomeTab === "dashboard" ? tabBar : sectionBar}${body}${teacherHomeTab === "dashboard" || teacherHomeTab === "myClass" ? renderTeacherFeeBalances() : ''}`;
 }
 
 // =====================================================================
@@ -20747,7 +20807,7 @@ function editStaffCardProfile(){
 }
 function pickStaffCardPhoto(input){
   const file = input.files && input.files[0];
-  if(file) readImageShrunk(file, 300, false, out => { _spcPhoto = out; });
+  if(file) readImageShrunk(file, 480, false, out => { _spcPhoto = out; });
 }
 function saveStaffCardProfile(){
   const who = staffCardPerson(), box = document.getElementById('spcPhone');
@@ -21778,7 +21838,7 @@ function renderAdminOverviewDashboard(showFee, showTopline, showFeatures){
   const termInfo = getCurrentTermInfo();
   // Sections the System Developer switched off for this school (School Dashboard Management)
   const dCfg = (typeof sdDashCfgFor === "function" && currentUserRole !== "System Developer") ? sdDashCfgFor(currentSchool) : sdDashCfgFor("");
-  if(!dCfg.fee) showFee = false;
+  if(!dCfg.fee || !canSeeFees()) showFee = false;   // money figures only for roles that may open Finance
   if(!dCfg.features) showFeatures = false;
   const dNotice = (dCfg.noticeOn && dCfg.notice.trim()) ? `<div style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:10px 14px;margin-bottom:14px;font-size:13.5px;font-weight:600;"><i class="fa-solid fa-bullhorn"></i>&nbsp; ${String(dCfg.notice).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</div>` : "";
 
@@ -29397,7 +29457,7 @@ function renderReports(){
   return `
     <div class="section-label">Generate</div>
     <div class="card-grid reports-grid">
-      ${REPORTS_LIST.filter(r => r.key !== 'boardingList' || schoolHasBoarding()).map(r => `
+      ${REPORTS_LIST.filter(r => (r.key !== 'boardingList' || schoolHasBoarding()) && (r.key !== 'feeRegister' || canSeeFees())).map(r => `
         <button class="action-card" onclick="generateReport('${r.key}')">
           <div class="icon-box"><i class="fa-solid ${r.icon}"></i></div>
           <div class="title">${r.label}</div>
@@ -29582,7 +29642,7 @@ const TEACHER_DEPARTMENTS = ["Pure Sciences","Applied Sciences","Technical Studi
 function pickTeacherPhoto(inputEl){
   const file = inputEl.files && inputEl.files[0];
   if(!file) return;
-  readImageShrunk(file, 300, false, function(out){
+  readImageShrunk(file, 480, false, function(out){
     teacherFormData.photo = out;
     render();
   });
@@ -32046,7 +32106,7 @@ function changeProfilePhoto(inputEl){
   const f = inputEl.files && inputEl.files[0];
   if(!f || !searchProfileStudent) return;
   const s = searchProfileStudent;
-  readImageShrunk(f, 300, false, function(out){
+  readImageShrunk(f, 480, false, function(out){
     studentPhotos[photoKey(s, students.indexOf(s))] = out;
     render();
   });
@@ -32302,7 +32362,7 @@ function renderStudentProfilePage(readOnly){
       <div class="sp-actions">
         ${readOnly ? `<button type="button" class="sp-alt" onclick="closeMyClassStudent()"><i class="fa-solid fa-arrow-left"></i> Back to my class</button>` : `
         <button type="button" class="sp-alt" onclick="closeStudentProfilePage()"><i class="fa-solid fa-arrow-left"></i> Back to results</button>
-        <button type="button" class="sp-alt" onclick="openParentFeeStatement('${adm}')"><i class="fa-solid fa-file-invoice"></i> Fee Statement</button>
+        ${canSeeFees() ? `<button type="button" class="sp-alt" onclick="openParentFeeStatement('${adm}')"><i class="fa-solid fa-file-invoice"></i> Fee Statement</button>` : ''}
         <button type="button" class="sp-del" onclick="deleteProfileStudent()"><i class="fa-solid fa-trash"></i> Delete Student</button>`}
       </div>
     </div>`;
@@ -32326,6 +32386,7 @@ function closeStudentProfile(){
 // Finds this student's fee invoice by admission number and returns a
 // short display string. Falls back gracefully when no invoice is on file.
 function studentFeeBalanceDisplay(s){
+  if(!canSeeFees()) return "Finance staff only";
   refreshInvoices();
   const inv = invoices.find(inv => inv.admissionNumber === s.admissionNumber) || invoices.find(inv => inv.student === fullName(s));
   if(!inv) return "No fee record on file";
@@ -32829,13 +32890,13 @@ function shrinkDataUrl(url, max, keepAlpha, cb){
     img.onload = function(){
       try{
         const k = Math.min(1, max / Math.max(img.width, img.height));
-        if(k === 1 && url.length < 150000){ cb(url); return; }
+        if(k === 1 && url.length < 250000){ cb(url); return; }
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
         const g = c.getContext('2d');
         if(!keepAlpha){ g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
         g.drawImage(img, 0, 0, c.width, c.height);
-        const out = keepAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.75);
+        const out = keepAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
         cb(out.length < url.length ? out : url);
       }catch(e){ cb(url); }
     };
@@ -32843,20 +32904,26 @@ function shrinkDataUrl(url, max, keepAlpha, cb){
     img.src = url;
   }catch(e){ cb(url); }
 }
+// One picture at a time: a class set of camera photos decoded all at once freezes (or closes) the app on a small phone.
+let imageQueue = Promise.resolve();
 function readImageShrunk(file, max, keepAlpha, cb){
-  const reader = new FileReader();
-  reader.onload = function(e){ shrinkDataUrl(e.target.result, max, keepAlpha, cb); };
-  reader.readAsDataURL(file);
+  imageQueue = imageQueue.then(() => new Promise(done => {
+    const next = () => setTimeout(done, 20);   // lets the screen respond between pictures
+    const reader = new FileReader();
+    reader.onload = function(e){ shrinkDataUrl(e.target.result, max, keepAlpha, url => { try{ cb(url); } finally { next(); } }); };
+    reader.onerror = next;
+    reader.readAsDataURL(file);
+  }));
 }
 // Shrinks photos/logos already saved at full size (runs quietly in the background; only looks at long strings)
 let _shrinkStoredBusy = false;
 function shrinkStoredImages(){
   if(_shrinkStoredBusy) return;
-  const LIMIT = 150000, jobs = [];
+  const LIMIT = 250000, jobs = [];
   const add = (get, set, max, alpha) => { const v = get(); if(typeof v === 'string' && v.length > LIMIT && v.indexOf('data:image/') === 0) jobs.push({ v, set, max, alpha }); };
   try{
-    Object.keys(studentPhotos || {}).forEach(k => add(() => studentPhotos[k], x => { studentPhotos[k] = x; }, 300, false));
-    [teachersList, staffList, bomMembers, students].forEach(list => (list || []).forEach(r => { if(r && typeof r === 'object') add(() => r.photo, x => { r.photo = x; }, 300, false); }));
+    Object.keys(studentPhotos || {}).forEach(k => add(() => studentPhotos[k], x => { studentPhotos[k] = x; }, 480, false));
+    [teachersList, staffList, bomMembers, students].forEach(list => (list || []).forEach(r => { if(r && typeof r === 'object') add(() => r.photo, x => { r.photo = x; }, 480, false); }));
     Object.keys(schoolProfiles || {}).forEach(n => { const pr = schoolProfiles[n]; if(!pr) return;
       ['logo','principalSignature','principalStamp'].forEach(f => add(() => pr[f], x => { pr[f] = x; }, 600, true));
       add(() => pr.watermark, x => { pr.watermark = x; }, 900, true); });
@@ -32895,7 +32962,7 @@ function pickRegPhoto(inputEl){
   const file = inputEl.files && inputEl.files[0];
   if(!file) return;
   regKeepTyped();
-  readImageShrunk(file, 300, false, function(out){
+  readImageShrunk(file, 480, false, function(out){
     regData.photo = out;
     render();
   });
@@ -32910,12 +32977,14 @@ function pickBulkPhotoFiles(inputEl){
 function uploadBulkPhotos(){
   if(!pendingBulkPhotoFiles || !pendingBulkPhotoFiles.length){ alert('Please choose file(s) first.'); return; }
   const files = Array.from(pendingBulkPhotoFiles);
+  pendingBulkPhotoFiles = null;
+  bulkPhotoMsg = `Resizing ${files.length} photo${files.length===1?'':'s'}, please wait…`; render();
   let matched = 0, remaining = files.length;
   const unmatched = [];
   files.forEach(file => {
     const base = file.name.replace(/\.[^/.]+$/, "");
     const student = students.find(s => (s.admissionNumber||'').toLowerCase() === base.toLowerCase());
-    readImageShrunk(file, 300, false, function(photoUrl){
+    readImageShrunk(file, 480, false, function(photoUrl){
       if(student){
         studentPhotos[student.admissionNumber] = photoUrl;
         matched++;
@@ -33230,7 +33299,7 @@ function renderPromoteStudentsPanel(){
 function pickPersonPhoto(inputEl, which){
   const file = inputEl.files && inputEl.files[0];
   if(!file) return;
-  readImageShrunk(file, 300, false, function(out){
+  readImageShrunk(file, 480, false, function(out){
     (which === 'bom' ? bomMemberFormData : staffFormData).photo = out;
     render();
   });
@@ -61808,7 +61877,28 @@ function splitPhones(raw){
 const last9 = x => String(x || '').replace(/\D/g, '').slice(-9);
 
 // items: [{ name, phone, message }]. One request per 100 texts, so each finishes well inside the server time limit. Returns { attempted, sent, units, failures:[{name,phone,error}] }.
+// SMS: the Principal and Deputy Principals send by right; anyone else only when one of them allows it (Settings > Users & Roles).
+const SMS_BY_RIGHT = ["Chief Principal", "Senior Principal", "Principal", "Deputy Principal", "Deputy Principal Administration", "Deputy Principal Academics", "Deputy Principal Boarding"];
+function holdsSmsRight(name){
+  return teachersList.some(t => tNameEq(teacherFullName(t), name) && SMS_BY_RIGHT.includes(t.responsibility));
+}
+function canSendSms(){
+  if(currentUserRole === "System Developer") return true;
+  if(currentUserRole === "Sales Agent") return false;
+  return holdsSmsRight(currentUserName) || systemUsers.some(u => tNameEq(u.name, currentUserName) && u.status !== "Inactive" && u.canSendSms === true);
+}
+function canGrantSms(){ return currentUserRole === "System Developer" || (currentUserRole !== "Sales Agent" && holdsSmsRight(currentUserName)); }
+function toggleSmsPermission(idx){
+  if(!canGrantSms() || !systemUsers[idx]) return;
+  systemUsers = systemUsers.map((u, i) => i === idx ? { ...u, canSendSms: !u.canSendSms } : u);
+  render();
+}
+const SMS_DENIED = "You are not allowed to send SMS. Ask the Principal or Deputy Principal for permission.";
 async function commsSendSms(items){
+  if(!canSendSms()){
+    alert(SMS_DENIED);
+    return { attempted: items.length, sent: 0, units: 0, failures: items.map(it => ({ name: it.name, phone: it.phone || "", error: "No permission to send SMS" })) };
+  }
   const msgs = [], failures = [];
   items.forEach(it => {
     const phones = splitPhones(it.phone);
@@ -64022,6 +64112,8 @@ function renderSettingsUsersRolesTab(){
       <div style="display:flex;gap:8px;align-items:center;">
         ${u.profileLocked ? resetEditButton('user', systemUsers.indexOf(u), u) : ''}
         ${u.role !== "System Developer" ? `<button class="btn-ghost" style="width:auto;padding:6px 10px;font-size:12px;" title="Reset to the welcome password; they must choose a new one at next login" onclick="resetUserPassword(${systemUsers.indexOf(u)})"><i class="fa-solid fa-key"></i> Reset password</button>` : ''}
+        ${u.role === "System Developer" || u.role === "Sales Agent" ? '' : holdsSmsRight(u.name) ? '<span style="font-size:11.5px;font-weight:700;color:var(--green);">SMS: allowed</span>' : `<button type="button" class="btn-ghost" style="width:auto;padding:6px 10px;font-size:12px;" ${canGrantSms() ? '' : 'disabled title="Only the Principal or Deputy Principal can change this"'} onclick="toggleSmsPermission(${systemUsers.indexOf(u)})">${u.canSendSms ? 'SMS: allowed (remove)' : 'Allow SMS'}</button>`}
+        ${(u.role === "Teacher" || u.role === "HOD") && schoolHasBoarding() ? `<button type="button" class="btn-ghost" style="width:auto;padding:6px 10px;font-size:12px;" onclick="toggleBoardingPermission(${systemUsers.indexOf(u)})">${u.boardingAccess ? 'Boarding Master (remove)' : 'Make Boarding Master'}</button>` : ''}
         <select onchange="setUserRole('${u.email}', this.value)" ${locked ? `disabled title="${lockTitle}"` : ''} style="padding:6px 10px;border-radius:0;border:1px solid rgba(47,95,168,0.25);font-family:inherit;font-size:12px;font-weight:700;color:var(--blue-dark);">
           ${roleChoices.map(r => `<option ${u.role===r?'selected':''}>${r}</option>`).join('')}
         </select>
@@ -64728,7 +64820,9 @@ function renderMedicalAlerts(){
 }
 
 function renderPage(){
-  if(currentUserRole === "Sales Agent" && !canAccessModule(active)) active = "dashboard";   // a Sales Agent only ever sees the Dashboard and My Schools
+  // Teachers and HODs never stay on a page left open by someone else on this device.
+  if((currentUserRole === "Teacher" || currentUserRole === "HOD") && ["finance","library","laboratory","boarding","settings","communication","ai","reports"].includes(active) && !canAccessModule(active)) active = "dashboard";
+  if(currentUserRole === "Sales Agent" && !canAccessModule(active)) active = "dashboard";
   if(active === "dashboard") return `<div class="dash-narrow">${teacherProfileBanner() + renderDashboard()}</div>`;   // dash-narrow: Arial Narrow text, one-line titles on phones
   let body;
   switch(active){
@@ -65013,7 +65107,7 @@ function _scrollRestore(s){
     window.scrollTo(s.win[0], s.win[1]);
   }catch(_e){}
 }
-function render(){ invoicesDirty = true; const _snap = _focusSnapshot(), _sc = _scrollSnapshot(); __renderCore(); _focusRestore(_snap); _scrollRestore(_sc); }
+function render(){ keepAgentOnDemoSchool(); invoicesDirty = true; const _snap = _focusSnapshot(), _sc = _scrollSnapshot(); __renderCore(); _focusRestore(_snap); _scrollRestore(_sc); }
 // Merit lists auto-fit their box: fewer columns = bigger text, more columns = smaller text. Text stays between
 // 75% and 160% of its normal size; below that the table scrolls sideways.
 function fitMeritTables(root){
@@ -67280,6 +67374,7 @@ if(isLoggedIn){
       if(at < 0) NAV_ITEMS.push(item); else NAV_ITEMS.splice(at, 0, item);
     }
     if(ALL_MODULE_KEYS.indexOf('ai') < 0) ALL_MODULE_KEYS.push('ai');
+    if(ROLE_MODULE_ACCESS['Sales Agent'] && ROLE_MODULE_ACCESS['Sales Agent'].indexOf('ai') < 0) ROLE_MODULE_ACCESS['Sales Agent'].push('ai');
     if(ROLE_MODULE_ACCESS['System Developer'] && ROLE_MODULE_ACCESS['System Developer'].indexOf('ai') < 0) ROLE_MODULE_ACCESS['System Developer'].push('ai');
     ['en','sw','fr'].forEach(function(l){ if(I18N[l]) I18N[l].ai = (l==='sw' ? 'Msaidizi wa AI' : l==='fr' ? 'Assistant IA' : 'AI Assistant'); });
   }catch(e){ console.error('AI module registration failed', e); return; }

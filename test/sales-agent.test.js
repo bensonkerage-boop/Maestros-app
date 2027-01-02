@@ -58,14 +58,20 @@ describe('Sales Agent access', () => {
 });
 
 describe('Sales Agent wiring in the source', () => {
-  test('role is limited to the registry console and hidden from school admins', () => {
-    expect(src).toMatch(/ROLE_MODULE_ACCESS\["Sales Agent"\] = \["dashboard", "sysdev"\];/);
+  test('agent gets every school module and My Schools, never anything developer-only; accounts stay hidden from school admins', () => {
+    expect(src).toMatch(/ROLE_MODULE_ACCESS\["Sales Agent"\] = \[\.\.\.ALL_MODULE_KEYS, "sysdev"\];/);
+    expect(src).toMatch(/ALL_MODULE_KEYS = \[\.\.\.NAV_ITEMS\.filter\(n => n\.key !== "sysdev"/);
     expect(src).toMatch(/u\.role !== "System Developer" && u\.role !== "Sales Agent"\)/);
   });
-  test('agent sees only the Dashboard and My Schools (no other module, no Terms & Privacy, no learner search)', () => {
-    expect(src).toMatch(/if\(role === "Sales Agent"\) return ROLE_MODULE_ACCESS\["Sales Agent"\];/);
-    expect(src).toMatch(/currentUserRole === "Sales Agent" && !canAccessModule\(active\)\) active = "dashboard"/);
-    expect(src).toMatch(/\$\{isSalesAgentRole\(\) \? '' : `<div class="topbar-cell search-cell tb-search">/);
+  test('agent is kept on the Demo School at sign-in and on every redraw', () => {
+    const calls = [];
+    const ctx = vm.createContext({ switchToSchool: n => { calls.push(n); ctx.currentSchool = n; } });
+    vm.runInContext('var currentUserRole = "Sales Agent", currentSchool = "ALPHA"; const SALES_AGENT_SCHOOL = "DEMO SCHOOL";' + fnSrc('keepAgentOnDemoSchool'), ctx);
+    ctx.keepAgentOnDemoSchool();
+    ctx.currentUserRole = 'Teacher'; ctx.currentSchool = 'ALPHA'; ctx.keepAgentOnDemoSchool();
+    expect(calls).toEqual(['DEMO SCHOOL']);
+    expect(fnSrc('completeStaffLogin')).toMatch(/keepAgentOnDemoSchool\(\);/);
+    expect(src).toMatch(/function render\(\)\{ keepAgentOnDemoSchool\(\);/);
   });
   test('sales-agent-only restrictions: no delete, no status change, no roster, pricing or switcher', () => {
     expect(fnSrc('sdRemoveSchool')).toMatch(/isSalesAgentRole\(\)\) return;/);

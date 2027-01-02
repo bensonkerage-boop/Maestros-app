@@ -160,6 +160,7 @@ app.use('/api', require('./comms').router);
 app.use('/api', require('./recover').router);
 app.use('/api', require('./ai-mark').router);
 app.use('/api', require('./photos')({ auth, wrap, getStore }));
+app.use('/api', require('./login-log')({ auth, platformOnly, wrap, getStore }));
 
 app.get('/api/health', wrap(async (req, res) => { await getStore(); res.json({ ok: true }); }));
 

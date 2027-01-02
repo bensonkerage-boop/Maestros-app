@@ -97,6 +97,8 @@
   function stamp(){ lsSet(STAMP_KEY, String(Date.now())); }
 
   function say(msg){
+    // rejected passwords never reached the log
+    if(/^Incorrect/.test(msg)){ try{ var n = document.getElementById('login_username'); recordLoginAudit(n ? n.value.trim() : '', 'failed'); }catch(e){} }
     try{ loginError = msg; renderLoginPage(); }catch(e){ alert(msg); }
   }
 
